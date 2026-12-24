@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
+- **Six speeds, two curves (`--transition-duration-*`, `--ease-out`, `--ease-drawer` in `app/kit.css`, `lib/motion.ts`)**: Every transition reads them; `tests/motion-tokens.test.ts` allows no other. What ran at 75 or 120ms runs at 100, a ticking figure at 400 instead of 500, and every hover fades at 150ms: ranked lists, `Item`, command rows and the sidebar had their own.
 - **The guides say what the kit does today**: sizes, props and parts in `docs/`, the skill, the docs pages and the comments are checked against the code, and what was said twice is said once. `tests/guides.test.ts` fails when they name a part, a prop, a token or a file that is gone.
 - **`Facts` folds before it cuts (`components/kit/facts.tsx`)**: One row starts where every label and chip fits its cell, read from what the strip holds. On a policy between 870 and 1020px the labels and the parent policy were cut.
 - **The order a list opens with is not a set sort (`defaultSort` on `ListTable`, `components/kit/{columns-menu,sort-head,data-table}.tsx`, `lib/sort-url.ts`)**: On a phone the pill reads "Sort" with no cross, its list marks that order by its name, and the arrow in the column head is quiet. Clearing any other sort goes back to it, with nothing in the address; `?sort=none` in older links is that order too.

@@ -119,7 +119,7 @@ export function useOptionList({ holdWidth = false } = {}) {
 export type OptionListState = ReturnType<typeof useOptionList>
 
 const TRIGGER =
-  "touch-hit relative flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-control bg-clip-padding py-0 pr-2 pl-2.5 text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) aria-expanded:text-foreground aria-invalid:border-danger-line not-disabled:not-data-disabled:not-aria-disabled:hover:bg-control-hover not-disabled:not-data-disabled:not-aria-disabled:aria-expanded:bg-control-hover data-[size=sm]:[&_svg:not([class*='size-'])]:size-3.5"
+  "touch-hit relative flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-control bg-clip-padding py-0 pr-2 pl-2.5 text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-out outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) aria-expanded:text-foreground aria-invalid:border-danger-line not-disabled:not-data-disabled:not-aria-disabled:hover:bg-control-hover not-disabled:not-data-disabled:not-aria-disabled:aria-expanded:bg-control-hover data-[size=sm]:[&_svg:not([class*='size-'])]:size-3.5"
 
 const RULE = <li role="separator" className="-mx-1 my-1 h-px bg-border" />
 
@@ -301,7 +301,7 @@ export function OptionList({
         {/* Last child: a FilterField with its own × hides it. */}
         <ChevronDownIcon
           className={cn(
-            "pointer-events-none size-4 shrink-0 transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[size=sm]/select-trigger:size-3.5",
+            "pointer-events-none size-4 shrink-0 transition-[color,rotate] duration-150 ease-out group-data-[size=sm]/select-trigger:size-3.5",
             field
               ? "text-current"
               : cn(
@@ -635,7 +635,7 @@ export function OptionRow({
             data-checked={selected ? "true" : undefined}
             aria-hidden
             className={cn(
-              "flex size-4 shrink-0 items-center justify-center rounded-(--radius-checkbox) border border-box-line bg-control transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "flex size-4 shrink-0 items-center justify-center rounded-(--radius-checkbox) border border-box-line bg-control transition-[color,background-color,border-color] duration-150 ease-out",
               selected
                 ? "border-transparent bg-primary text-primary-foreground"
                 : "group-disabled/option:bg-transparent"
@@ -643,7 +643,7 @@ export function OptionRow({
           >
             <CheckIcon
               className={cn(
-                "size-3.5 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                "size-3.5 transition-[scale,opacity] duration-150 ease-out",
                 selected ? "scale-100 opacity-100" : "scale-50 opacity-0"
               )}
             />

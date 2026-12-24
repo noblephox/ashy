@@ -210,7 +210,7 @@ export default function UnifiedDateCalendar(props: UnifiedDateCalendarProps) {
 
         <div className="flex flex-col gap-1.5 sm:mt-auto">
           {pickingEnd ? (
-            <p className="animate-in fade-in-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] px-1 text-center text-xs leading-4 text-muted-foreground sm:text-left">
+            <p className="animate-in fade-in-0 duration-150 ease-out px-1 text-center text-xs leading-4 text-muted-foreground sm:text-left">
               Pick end date
             </p>
           ) : null}

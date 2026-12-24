@@ -441,7 +441,7 @@ function FormStatus({ form }: { form: FormBarState }) {
               <button
                 type="button"
                 data-form-jump={problem.name}
-                className="touch-hit relative cursor-pointer rounded-sm transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:min-w-10 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:rounded-md pointer-coarse:border pointer-coarse:border-danger-edge pointer-coarse:bg-danger-bg pointer-coarse:px-2.5"
+                className="touch-hit relative cursor-pointer rounded-sm transition-[color,box-shadow] duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:min-w-10 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:rounded-md pointer-coarse:border pointer-coarse:border-danger-edge pointer-coarse:bg-danger-bg pointer-coarse:px-2.5"
                 onClick={(event) => {
                   const bar = event.currentTarget.closest<HTMLElement>(
                     "[data-slot=form-bar]"
@@ -701,7 +701,7 @@ export function FormBar({
               ref={keepErrorsFocus}
               data-slot="form-bar-errors"
               tabIndex={-1}
-              className="-mx-1 -my-0.5 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 justify-self-start rounded-sm px-1 py-0.5 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none fade-in-0 slide-in-from-bottom-1 focus-visible:ring-3 focus-visible:ring-halo motion-reduce:animate-none"
+              className="-mx-1 -my-0.5 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 justify-self-start rounded-sm px-1 py-0.5 duration-150 ease-out outline-none fade-in-0 slide-in-from-bottom-1 focus-visible:ring-3 focus-visible:ring-halo motion-reduce:animate-none"
             >
               <ul
                 role="alert"
@@ -735,9 +735,9 @@ export function FormBar({
                   key={statusKey}
                   className={cn(
                     // The line is as wide as the bar; its focus ring hugs the words.
-                    "-mx-1 -my-0.5 block w-fit rounded-sm px-1 py-0.5 transition-[color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-visible/status:ring-3 group-focus-visible/status:ring-halo",
+                    "-mx-1 -my-0.5 block w-fit rounded-sm px-1 py-0.5 transition-[color,box-shadow] duration-150 ease-out group-focus-visible/status:ring-3 group-focus-visible/status:ring-halo",
                     statusAnim.animate &&
-                      "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
+                      "animate-in duration-150 ease-out fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
                   )}
                 >
                   {status}

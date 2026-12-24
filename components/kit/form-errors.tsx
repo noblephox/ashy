@@ -56,7 +56,7 @@ export function DialogError({
       data-slot="dialog-error"
       tabIndex={-1}
       className={cn(
-        "flex animate-in items-center gap-3 rounded-lg border border-danger-edge bg-danger-bg px-3 py-2 text-sm leading-5 text-danger-fg duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 outline-none focus-visible:ring-3 focus-visible:ring-halo motion-reduce:animate-none",
+        "flex animate-in items-center gap-3 rounded-lg border border-danger-edge bg-danger-bg px-3 py-2 text-sm leading-5 text-danger-fg duration-150 ease-out fade-in-0 outline-none focus-visible:ring-3 focus-visible:ring-halo motion-reduce:animate-none",
         className
       )}
       {...props}

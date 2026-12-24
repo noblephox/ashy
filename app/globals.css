@@ -72,7 +72,7 @@
   --radius-3xl: max(0px, calc(var(--radius) * 2.2));
   --radius-4xl: max(0px, calc(var(--radius) * 2.6));
 
-  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: var(--ease-out);
 }
 
 @layer base {

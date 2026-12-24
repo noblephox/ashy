@@ -469,7 +469,7 @@ export function DateRangeField({
       !(field?.active && field.clearable) ? (
         <ChevronDownIcon
           className={cn(
-            "ml-auto size-4 shrink-0 transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "ml-auto size-4 shrink-0 transition-[color,rotate] duration-150 ease-out",
             field
               ? "text-current"
               : cn(

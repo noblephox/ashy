@@ -210,7 +210,7 @@ function PillRadios<T extends string>({
             SEGMENTED_PILL,
             "pointer-events-none absolute top-0 left-0 z-0",
             pill.animate &&
-              "transition-[transform,width,height] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              "transition-[transform,width,height] duration-150 ease-out"
           )}
         />
       ) : null}

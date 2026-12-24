@@ -105,7 +105,7 @@ export function Meter({
         >
           <div
             className={cn(
-              "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              "h-full rounded-full transition-[width,background-color] duration-300 ease-out motion-reduce:transition-none",
               barTone
             )}
             style={{ width: `${pct}%` }}
@@ -113,7 +113,7 @@ export function Meter({
         </div>
         <span
           className={cn(
-            "min-w-8 shrink-0 text-right text-xs leading-4 font-medium tabular-nums transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-has-[>[data-slot=meter]:not([data-hide-label])]/meter-stack:col-start-3",
+            "min-w-8 shrink-0 text-right text-xs leading-4 font-medium tabular-nums transition-colors duration-300 ease-out group-has-[>[data-slot=meter]:not([data-hide-label])]/meter-stack:col-start-3",
             valueTone ?? "text-foreground"
           )}
         >
@@ -132,7 +132,7 @@ export function Meter({
         <span className="shrink-0 tabular-nums">
           <span
             className={cn(
-              "font-medium transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "font-medium transition-colors duration-300 ease-out",
               valueTone
             )}
           >
@@ -154,7 +154,7 @@ export function Meter({
       >
         <div
           className={cn(
-            "h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "h-full rounded-full transition-[width,background-color] duration-300 ease-out motion-reduce:transition-none",
             barTone
           )}
           // A floor keeps a non-zero value visible.

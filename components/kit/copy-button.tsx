@@ -84,14 +84,14 @@ export function CopyButton({
       >
         <CopyIcon
           className={cn(
-            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-out",
             copied ? "scale-50 opacity-0" : "scale-100 opacity-100"
           )}
         />
         <CheckIcon
           data-copy-tick=""
           className={cn(
-            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-out",
             isColoredVariant ? "text-current" : "text-ok-icon",
             copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
           )}
@@ -102,7 +102,7 @@ export function CopyButton({
           <span
             aria-hidden={copied || undefined}
             className={cn(
-              "col-start-1 row-start-1 transition-[opacity,visibility] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "col-start-1 row-start-1 transition-[opacity,visibility] duration-150 ease-out",
               copied && "invisible opacity-0"
             )}
           >
@@ -111,7 +111,7 @@ export function CopyButton({
           <span
             aria-hidden={!copied || undefined}
             className={cn(
-              "col-start-1 row-start-1 transition-[opacity,visibility] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "col-start-1 row-start-1 transition-[opacity,visibility] duration-150 ease-out",
               !copied && "invisible opacity-0"
             )}
           >

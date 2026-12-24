@@ -102,7 +102,7 @@ export function RankedList({
             key={row.key}
             role="row"
             className={cn(
-              "col-span-full grid min-h-11 grid-cols-subgrid items-center gap-x-4 border-b border-(--divider) py-2 text-sm transition-colors duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] last:border-b-0 hover:bg-table-hover",
+              "col-span-full grid min-h-11 grid-cols-subgrid items-center gap-x-4 border-b border-(--divider) py-2 text-sm transition-colors duration-150 ease-out last:border-b-0 hover:bg-table-hover",
               CARD_INSET
             )}
           >
@@ -132,7 +132,7 @@ export function RankedList({
                 className="h-1.5 w-24 overflow-hidden rounded-full bg-track @max-[24rem]/ranked:hidden @[28rem]/ranked:w-36 @[40rem]/ranked:w-48"
               >
                 <div
-                  className="h-full rounded-full bg-chart-value transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                  className="h-full rounded-full bg-chart-value transition-[width,background-color] duration-300 ease-out motion-reduce:transition-none"
                   style={{ width: `${barScale(row.share ?? 0) * 100}%` }}
                 />
               </div>

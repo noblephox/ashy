@@ -14,52 +14,52 @@ export const metadata: Metadata = { title: "Motion" }
 const ALLOWED = [
   {
     what: "Slow route skeleton",
-    how: "animate-skeleton-in on PageSkeleton: 150ms delay, then 150ms cubic-bezier(0.22,1,0.36,1) opacity",
+    how: "animate-skeleton-in on PageSkeleton: 150ms delay, then 150ms ease-out opacity",
     why: "Warm navigations (< 150ms) never strobe a skeleton; cold loads (>= 150ms) fade in smoothly without shifting layout.",
   },
   {
     what: "Menus, popovers, selects",
-    how: "Base UI data-starting-style / data-ending-style: opacity + scale-95 + 6px slide, 100ms cubic-bezier(0.22,1,0.36,1)",
+    how: "Base UI data-starting-style / data-ending-style: opacity + scale-95 + 6px slide, 100ms ease-out",
     why: "Shows where the popup came from and animates smoothly on both open and close.",
   },
   {
     what: "Dialogs and sheets",
-    how: "fade + scale-[0.97] (dialog: 150ms in / 120ms out), slide from the edge (sheet: 250ms cubic-bezier(0.32,0.72,0,1))",
+    how: "fade + scale-[0.97] (dialog: 150ms in / 100ms out), slide from the edge (sheet: 250ms ease-drawer)",
     why: "Says the page underneath is waiting.",
   },
   {
     what: "Drawer",
-    how: "slide from the edge + swipe follow (250ms cubic-bezier(0.32,0.72,0,1); 0ms while swiping)",
+    how: "slide from the edge + swipe follow (250ms ease-drawer; 0ms while swiping)",
     why: "Tracks direct drag physics and settles cleanly onto snap points or off-screen.",
   },
   {
     what: "Tooltip",
-    how: "opacity + scale-95 + 4px slide (150ms in / 100ms out cubic-bezier(0.22,1,0.36,1); instant when warm)",
+    how: "opacity + scale-95 + 4px slide (150ms in / 100ms out ease-out; instant when warm)",
     why: "Confirms an icon or shortcut label without flashing when moving across adjacent triggers.",
   },
   {
     what: "Toast",
-    how: "transform + opacity + height, 200ms cubic-bezier(0.22,1,0.36,1) with stack expand and swipe dismiss",
+    how: "transform + opacity + height, 200ms ease-out with stack expand and swipe dismiss",
     why: "Announces background results at the viewport edge and clears without disturbing page layout.",
   },
   {
     what: "Accordion and Collapsible",
-    how: "panel height + opacity + chevron rotate, 200ms cubic-bezier(0.22,1,0.36,1)",
+    how: "panel height + opacity + chevron rotate, 200ms ease-out",
     why: "Shows disclosure opening in place instead of snapping surrounding content downward.",
   },
   {
     what: "Sidebar",
-    how: "width + edge slide, 200ms cubic-bezier(0.22,1,0.36,1) (first fold instant via data-sidebar-instant)",
+    how: "width + edge slide, 200ms ease-out (first fold instant via data-sidebar-instant)",
     why: "Keeps spatial orientation when collapsing to the icon rail or toggling off-canvas.",
   },
   {
     what: "BulkBar",
-    how: "fade-in-0 zoom-in-[0.98] slide-in-from-bottom-3 and symmetric exit, 150ms cubic-bezier(0.22,1,0.36,1)",
+    how: "fade-in-0 zoom-in-[0.98] slide-in-from-bottom-3 and symmetric exit, 150ms ease-out",
     why: "Draws the eye to where the actions appeared and clears smoothly when selection empties.",
   },
   {
     what: "Charts and value bars",
-    how: "one-shot chart draw-in (400ms), chart tooltip (120ms), Progress / RankedList / ShareBar fill (300ms) cubic-bezier(0.22,1,0.36,1)",
+    how: "one-shot chart draw-in (400ms), chart tooltip (100ms), Progress / RankedList / ShareBar fill (300ms) ease-out",
     why: "Shows live value changes and first-paint series proportions without replaying on unrelated re-renders.",
   },
   {
@@ -69,7 +69,7 @@ const ALLOWED = [
   },
   {
     what: "Row hover",
-    how: "row-host background, 150ms cubic-bezier(0.22,1,0.36,1)",
+    how: "row-host background, 150ms ease-out",
     why: "Tells a whole-row link from a plain row.",
   },
 ]
@@ -77,7 +77,7 @@ const ALLOWED = [
 const LOADING_TIERS = [
   {
     tier: "Fast / warm (< 150ms)",
-    behavior: "No skeleton painted; subtle 120ms opacity entrance (animate-page-enter)",
+    behavior: "No skeleton painted; subtle 100ms opacity entrance (animate-page-enter)",
     why: "CSS animation-fill-mode: both keeps PageSkeleton at opacity 0 during the 150ms delay, eliminating 1–3 frame skeleton strobes while animate-page-enter softens the arrival without layout shift.",
   },
   {

@@ -12,6 +12,7 @@ import {
 } from "recharts"
 
 import { formatNumber } from "@/lib/format"
+import { DURATION, EASE_OUT } from "@/lib/motion"
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const
@@ -24,10 +25,9 @@ type ChartAnimationEasing = NonNullable<
 
 // Recharts parses cubic-bezier(...) in both JS easing and tooltip CSS
 // transitions even though its AnimationTiming type only lists keywords.
-const CHART_ANIMATION_EASING =
-  "cubic-bezier(0.22, 1, 0.36, 1)" as ChartAnimationEasing
-const CHART_ANIMATION_DURATION = 400
-const CHART_TOOLTIP_DURATION = 120
+const CHART_ANIMATION_EASING = EASE_OUT as ChartAnimationEasing
+const CHART_ANIMATION_DURATION = DURATION.chart
+const CHART_TOOLTIP_DURATION = DURATION.quick
 // Hover-intent delay on cold entry so sweeping the pointer across a donut or
 // chart never blinks tooltips; moving across adjacent slices within the warm
 // window stays instant.
@@ -372,7 +372,7 @@ function ChartTooltipContent({
       className={cn(
         "grid min-w-32 items-start gap-1.5 rounded-lg border border-popup-line bg-popover bg-clip-border px-2.5 py-1.5 text-xs text-popover-foreground shadow-popup outline-hidden",
         shown
-          ? "animate-in fade-in-0 zoom-in-95 duration-120 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none"
+          ? "animate-in fade-in-0 zoom-in-95 duration-100 ease-out motion-reduce:animate-none"
           : "invisible opacity-0",
         className
       )}

@@ -78,7 +78,7 @@ export function ShowAllButton({
         data-icon="inline-start"
         aria-hidden
         className={cn(
-          "transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          "transition-transform duration-150 ease-out motion-reduce:transition-none",
           capped.expanded && "rotate-180"
         )}
       />

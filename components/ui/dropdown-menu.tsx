@@ -121,7 +121,7 @@ function DropdownMenuContent({
           data-slot="dropdown-menu-content"
           finalFocus={resolvedFinalFocus}
           className={cn(
-            "z-60 flex max-h-(--available-height) w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[min(max(var(--anchor-width),10rem),calc(100vw-2rem))] origin-(--transform-origin) flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-popup-line bg-popover bg-clip-border p-1 text-popover-foreground shadow-popup transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] outline-hidden data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
+            "z-60 flex max-h-(--available-height) w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[min(max(var(--anchor-width),10rem),calc(100vw-2rem))] origin-(--transform-origin) flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-popup-line bg-popover bg-clip-border p-1 text-popover-foreground shadow-popup transition-[opacity,translate,scale] duration-100 ease-out outline-hidden data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
             className
           )}
           {...props}
@@ -265,7 +265,7 @@ function DropdownMenuCheckboxItem({
         className={cn(
           "pointer-events-none absolute left-2 flex size-4 items-center justify-center",
           look === "box" &&
-            "rounded-(--radius-checkbox) border border-box-line text-primary-foreground transition-[color,background-color,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-checked/checkbox-item:border-transparent group-data-checked/checkbox-item:bg-primary not-group-data-checked/checkbox-item:bg-control not-group-data-checked/checkbox-item:group-data-disabled/checkbox-item:bg-transparent"
+            "rounded-(--radius-checkbox) border border-box-line text-primary-foreground transition-[color,background-color,border-color] duration-150 ease-out group-data-checked/checkbox-item:border-transparent group-data-checked/checkbox-item:bg-primary not-group-data-checked/checkbox-item:bg-control not-group-data-checked/checkbox-item:group-data-disabled/checkbox-item:bg-transparent"
         )}
         data-slot="dropdown-menu-checkbox-item-indicator"
       >
@@ -274,7 +274,7 @@ function DropdownMenuCheckboxItem({
             className={cn(
               "size-3.5",
               look === "box" &&
-                "scale-50 opacity-0 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-checked/checkbox-item:scale-100 group-data-checked/checkbox-item:opacity-100"
+                "scale-50 opacity-0 transition-[scale,opacity] duration-150 ease-out group-data-checked/checkbox-item:scale-100 group-data-checked/checkbox-item:opacity-100"
             )}
           />
         </MenuPrimitive.CheckboxItemIndicator>

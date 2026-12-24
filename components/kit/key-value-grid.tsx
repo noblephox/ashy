@@ -292,7 +292,7 @@ export function KeyValueGrid({
         <Collapsible>
           <CollapsibleTrigger className={DISCLOSURE_ROW}>
             <ChevronRightIcon
-              className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[panel-open]:rotate-90 motion-reduce:transition-none"
+              className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-data-[panel-open]:rotate-90 motion-reduce:transition-none"
               aria-hidden
             />
             Raw JSON

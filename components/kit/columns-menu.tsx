@@ -28,6 +28,7 @@ import type { ColumnVisibility } from "@/hooks/use-column-visibility"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMenuPoint, type MenuPoint } from "@/hooks/use-menu-point"
 import { num, plural } from "@/lib/format"
+import { DURATION } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 /**
@@ -352,7 +353,7 @@ export function SortSelect({
   )
 }
 
-const RESET_PILL_EXIT_MS = 150
+const RESET_PILL_EXIT_MS = DURATION.base
 
 /**
  * What sits directly under a table's `.surface` card — a balanced 3-zone row:
@@ -503,14 +504,14 @@ export function TableFooter({
               className={cn(
                 showResetPill
                   ? animateResetIn &&
-                      "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 zoom-in-95"
-                  : "pointer-events-none animate-out duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-out-0 fill-mode-forwards zoom-out-95",
+                      "animate-in duration-150 ease-out fade-in-0 zoom-in-95"
+                  : "pointer-events-none animate-out duration-150 ease-out fade-out-0 fill-mode-forwards zoom-out-95",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >
               <Columns3Icon
                 data-icon="inline-start"
-                className="size-4 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
+                className="size-4 text-muted-foreground transition-colors duration-150 ease-out group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
                 aria-hidden
               />
               <span className="tabular-nums">
@@ -520,7 +521,7 @@ export function TableFooter({
               </span>
               <RotateCcwIcon
                 data-icon="inline-end"
-                className="size-4 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
+                className="size-4 text-muted-foreground transition-colors duration-150 ease-out group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground"
                 aria-hidden
               />
             </Button>
@@ -538,7 +539,7 @@ export function TableFooter({
               <ListChecksIcon
                 data-icon="inline-start"
                 className={cn(
-                  "text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground",
+                  "text-muted-foreground transition-colors duration-150 ease-out group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground",
                   selectMode && "text-foreground"
                 )}
                 aria-hidden
@@ -561,7 +562,7 @@ export function TableFooter({
             >
               <Columns3Icon
                 data-icon="inline-start"
-                className="text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground"
+                className="text-muted-foreground transition-colors duration-150 ease-out group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground"
                 aria-hidden
               />
               <span>Columns</span>

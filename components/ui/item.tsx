@@ -47,7 +47,7 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-  "group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-hidden focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) [a]:transition-colors [a]:not-aria-disabled:not-data-disabled:cursor-pointer [button]:transition-colors [button]:not-disabled:not-aria-disabled:not-data-disabled:cursor-pointer",
+  "group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-150 outline-hidden focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) [a]:transition-colors [a]:not-aria-disabled:not-data-disabled:cursor-pointer [button]:transition-colors [button]:not-disabled:not-aria-disabled:not-data-disabled:cursor-pointer",
   {
     variants: {
       variant: {
@@ -57,7 +57,7 @@ const itemVariants = cva(
           "border-border bg-control bg-clip-padding [a]:not-aria-disabled:not-data-disabled:hover:bg-control-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-control-hover",
         muted:
           "border-transparent bg-subtle [a]:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover",
-        row: "rounded-none border-0 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [a]:not-aria-disabled:not-data-disabled:hover:bg-table-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-table-hover",
+        row: "rounded-none border-0 duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [a]:not-aria-disabled:not-data-disabled:hover:bg-table-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-table-hover",
       },
       size: {
         default: "gap-2.5 px-3 py-2.5",

@@ -74,7 +74,7 @@ export function SortHead({
             type="button"
             onClick={onSort}
             className={cn(
-              "group/sort touch-hit relative flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md transition-[color,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              "group/sort touch-hit relative flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md transition-[color,background-color,box-shadow] duration-150 ease-out outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               align === "end"
                 ? "-mr-1.5 -ml-3 flex-row-reverse pr-1.5"
                 : "-mr-3 -ml-1.5 pl-1.5",
@@ -92,7 +92,7 @@ export function SortHead({
             >
               <ArrowUpIcon
                 className={cn(
-                  "col-start-1 row-start-1 size-3 transition-[scale,rotate,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  "col-start-1 row-start-1 size-3 transition-[scale,rotate,opacity] duration-150 ease-out",
                   sorted
                     ? cn(
                         "scale-100",
@@ -106,7 +106,7 @@ export function SortHead({
               />
               <ArrowUpDownIcon
                 className={cn(
-                  "col-start-1 row-start-1 size-3 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  "col-start-1 row-start-1 size-3 transition-[scale,opacity] duration-150 ease-out",
                   sorted
                     ? "scale-75 opacity-0"
                     : "scale-100 opacity-(--idle-arrow,0.5) group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"

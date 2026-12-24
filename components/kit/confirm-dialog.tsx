@@ -303,7 +303,7 @@ export function ConfirmDialog({
               <span className="relative inline-flex items-center justify-center">
                 <span
                   className={cn(
-                    "transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    "transition-opacity duration-150 ease-out",
                     busy ? "opacity-0" : "opacity-100"
                   )}
                 >
@@ -312,7 +312,7 @@ export function ConfirmDialog({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "pointer-events-none absolute inset-0 inline-flex items-center justify-center transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    "pointer-events-none absolute inset-0 inline-flex items-center justify-center transition-opacity duration-150 ease-out",
                     busy ? "opacity-100" : "opacity-0"
                   )}
                 >

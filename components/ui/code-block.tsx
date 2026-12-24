@@ -15,7 +15,7 @@ import { CheckIcon, CopyIcon } from "lucide-react"
 
 const codeBlockVariants = cva(
   // Local edit: overflow-clip + WCAG AA text-danger-fg + isolated action ink.
-  "group/code-block relative flex w-full min-w-0 flex-col overflow-clip rounded-lg text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] has-[>[data-slot=code-block-content]:focus-visible]:ring-3 data-[size=sm]:text-xs",
+  "group/code-block relative flex w-full min-w-0 flex-col overflow-clip rounded-lg text-sm transition-[color,background-color,border-color,box-shadow] duration-150 ease-out has-[>[data-slot=code-block-content]:focus-visible]:ring-3 data-[size=sm]:text-xs",
   {
     variants: {
       variant: {
@@ -197,14 +197,14 @@ function CodeBlockCopyButton({
       <span aria-hidden className="inline-grid place-items-center">
         <CopyIcon
           className={cn(
-            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-out",
             copied ? "scale-50 opacity-0" : "scale-100 opacity-100"
           )}
         />
         <CheckIcon
           data-copy-tick=""
           className={cn(
-            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "col-start-1 row-start-1 transition-[scale,opacity] duration-150 ease-out",
             isColoredVariant ? "text-current" : "text-ok-icon",
             copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
           )}

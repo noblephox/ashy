@@ -201,7 +201,7 @@ const theme = EditorView.theme({
       lineHeight: "1.25rem",
       outline: "none",
       transition:
-        "color 150ms cubic-bezier(0.22,1,0.36,1), background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms cubic-bezier(0.22,1,0.36,1), box-shadow 150ms cubic-bezier(0.22,1,0.36,1)",
+        "color var(--transition-duration-150) var(--ease-out), background-color var(--transition-duration-150) var(--ease-out), border-color var(--transition-duration-150) var(--ease-out), box-shadow var(--transition-duration-150) var(--ease-out)",
     },
     "& .cm-textfield::placeholder": {
       color: "var(--placeholder)",
@@ -233,7 +233,7 @@ const theme = EditorView.theme({
       outline: "none",
       whiteSpace: "nowrap",
       transition:
-        "color 150ms cubic-bezier(0.22,1,0.36,1), background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms cubic-bezier(0.22,1,0.36,1), box-shadow 150ms cubic-bezier(0.22,1,0.36,1)",
+        "color var(--transition-duration-150) var(--ease-out), background-color var(--transition-duration-150) var(--ease-out), border-color var(--transition-duration-150) var(--ease-out), box-shadow var(--transition-duration-150) var(--ease-out)",
     },
     "& .cm-button:hover": {
       backgroundColor: "var(--control-hover)",
@@ -274,7 +274,7 @@ const theme = EditorView.theme({
       cursor: "pointer",
       outline: "none",
       transition:
-        "color 150ms cubic-bezier(0.22,1,0.36,1), background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms cubic-bezier(0.22,1,0.36,1), box-shadow 150ms cubic-bezier(0.22,1,0.36,1)",
+        "color var(--transition-duration-150) var(--ease-out), background-color var(--transition-duration-150) var(--ease-out), border-color var(--transition-duration-150) var(--ease-out), box-shadow var(--transition-duration-150) var(--ease-out)",
     },
     "& input[type=checkbox]:hover:not(:checked)": {
       borderColor: "var(--box-line-hover)",
@@ -325,7 +325,7 @@ const theme = EditorView.theme({
       cursor: "pointer",
       outline: "none",
       transition:
-        "color 150ms cubic-bezier(0.22,1,0.36,1), background-color 150ms cubic-bezier(0.22,1,0.36,1), border-color 150ms cubic-bezier(0.22,1,0.36,1), box-shadow 150ms cubic-bezier(0.22,1,0.36,1)",
+        "color var(--transition-duration-150) var(--ease-out), background-color var(--transition-duration-150) var(--ease-out), border-color var(--transition-duration-150) var(--ease-out), box-shadow var(--transition-duration-150) var(--ease-out)",
     },
     "& [name=close]:hover": {
       backgroundColor: "var(--state-hover)",

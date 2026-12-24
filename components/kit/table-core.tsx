@@ -1571,7 +1571,7 @@ export function TableCore<T, R>({
                 <TableBody
                   {...cutTextTitles}
                   className={cn(
-                    "transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    "transition-opacity duration-150 ease-out",
                     refreshDim && "opacity-60 dark:opacity-50"
                   )}
                 >
@@ -1745,7 +1745,7 @@ export function TableCore<T, R>({
                   tabIndex={-1}
                   data-table-home=""
                   className={cn(
-                    "divide-y transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    "divide-y transition-opacity duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                     refreshDim && "opacity-60 dark:opacity-50"
                   )}
                 >
@@ -1774,7 +1774,7 @@ export function TableCore<T, R>({
                           className={cn(
                             // minmax(0,1fr): a long name truncates instead of widening
                             // the track past the card (counts stay on screen).
-                            "@container/row grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-(--surface-pad) text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] in-[.table-dense]:py-2 has-[[aria-expanded=true]]:bg-table-hover",
+                            "@container/row grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-(--surface-pad) text-sm transition-colors duration-150 ease-out in-[.table-dense]:py-2 has-[[aria-expanded=true]]:bg-table-hover",
                             density === "compact" ? "py-2" : "py-2.5",
                             showSelectColumn &&
                               "grid-cols-[auto_minmax(0,1fr)] gap-x-0",

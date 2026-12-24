@@ -5,6 +5,7 @@ import { createContext, useEffect, useRef, useState } from "react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { TableCell, TableHead } from "@/components/ui/table"
 import type { RowSelection } from "@/hooks/use-row-selection"
+import { DURATION } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 /**
@@ -93,7 +94,7 @@ function siblingCheckbox(from: HTMLElement, step: 1 | -1): HTMLElement | null {
 }
 
 /** The BulkBar's own 150ms: the column comes and goes with it. */
-const SLIDE_MS = 150
+const SLIDE_MS = DURATION.base
 /**
  * Small grace window past `SLIDE_MS` so CSS animations that begin on the next
  * paint frame always reach 100% (`0px` / `1rem`) before React unmounts the

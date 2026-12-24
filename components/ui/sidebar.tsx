@@ -381,7 +381,7 @@ function Sidebar({
         <div
           data-slot="sidebar-gap"
           className={cn(
-            "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-out",
             "group-data-[collapsible=offcanvas]:w-0",
             "group-data-[side=right]:rotate-180",
             variant === "floating"
@@ -397,7 +397,7 @@ function Sidebar({
           inert={offcanvasCollapsed}
           aria-hidden={offcanvasCollapsed || undefined}
           className={cn(
-            "fixed inset-y-0 z-10 hidden h-dvh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+            "fixed inset-y-0 z-10 hidden h-dvh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-out data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
             // Adjust the padding for floating and inset variants.
             variant === "floating"
               ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+--spacing(4)+2px)]"
@@ -476,7 +476,7 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
       onClick={toggleSidebar}
       title="Toggle Sidebar"
       className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 cursor-pointer transition-[left,right,translate,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize md:flex ltr:-translate-x-1/2 rtl:translate-x-1/2 [[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
+        "absolute inset-y-0 z-20 hidden w-4 cursor-pointer transition-[left,right,translate,background-color] duration-200 ease-out group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize md:flex ltr:-translate-x-1/2 rtl:translate-x-1/2 [[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
         // eslint-disable-next-line no-restricted-syntax -- the off-canvas rail keeps the sidebar's own fill on hover: structure, not a state fill
         "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
         "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
@@ -521,7 +521,7 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-header"
       data-sidebar="header"
       className={cn(
-        "flex flex-col gap-2 border-b border-transparent px-4 py-3.5 transition-[padding,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:px-2",
+        "flex flex-col gap-2 border-b border-transparent px-4 py-3.5 transition-[padding,border-color] duration-200 ease-out group-data-[collapsible=icon]:px-2",
         className
       )}
       {...props}
@@ -535,7 +535,7 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-footer"
       data-sidebar="footer"
       className={cn(
-        "flex flex-col gap-2 border-t border-transparent px-4 py-3.5 transition-[padding,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:px-2 has-[[data-slot=sidebar-menu]:not([class*=-mx-2])]:px-2 [[data-mobile=true]_&]:pb-[calc(0.875rem+env(safe-area-inset-bottom))]",
+        "flex flex-col gap-2 border-t border-transparent px-4 py-3.5 transition-[padding,border-color] duration-200 ease-out group-data-[collapsible=icon]:px-2 has-[[data-slot=sidebar-menu]:not([class*=-mx-2])]:px-2 [[data-mobile=true]_&]:pb-[calc(0.875rem+env(safe-area-inset-bottom))]",
         className
       )}
       {...props}
@@ -664,7 +664,7 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-muted-foreground ring-sidebar-ring outline-hidden [transition:height_200ms_cubic-bezier(0.22,1,0.36,1),opacity_150ms_cubic-bezier(0.22,1,0.36,1)_75ms] group-has-data-[sidebar=group-action]/sidebar-group:pr-8 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:[transition:height_200ms_cubic-bezier(0.22,1,0.36,1),opacity_75ms_cubic-bezier(0.22,1,0.36,1)_0ms] focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-muted-foreground ring-sidebar-ring outline-hidden [transition:height_var(--transition-duration-200)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_var(--transition-duration-100)] group-has-data-[sidebar=group-action]/sidebar-group:pr-8 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:[transition:height_var(--transition-duration-200)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_0ms] focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
       },
@@ -688,7 +688,7 @@ function SidebarGroupAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "touch-hit absolute top-3.5 right-3 flex aspect-square w-5 cursor-pointer items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden [transition:transform_150ms_cubic-bezier(0.22,1,0.36,1),opacity_100ms_cubic-bezier(0.22,1,0.36,1)_100ms,background-color_150ms_cubic-bezier(0.22,1,0.36,1),color_150ms_cubic-bezier(0.22,1,0.36,1)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75 not-disabled:not-aria-disabled:hover:bg-sidebar-accent not-disabled:not-aria-disabled:hover:text-sidebar-accent-foreground focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground [&>svg]:size-4 [&>svg]:shrink-0",
+          "touch-hit absolute top-3.5 right-3 flex aspect-square w-5 cursor-pointer items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden [transition:transform_var(--transition-duration-150)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_var(--transition-duration-100),background-color_var(--transition-duration-150)_var(--ease-out),color_var(--transition-duration-150)_var(--ease-out)] group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-100 not-disabled:not-aria-disabled:hover:bg-sidebar-accent not-disabled:not-aria-disabled:hover:text-sidebar-accent-foreground focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
       },
@@ -746,7 +746,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 // clips it, the label truncates itself) and 8px between the rows, so two
 // never overlap.
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-button touch-hit relative flex w-full cursor-pointer items-center gap-2 overflow-hidden rounded-lg p-2 text-left text-sm font-medium whitespace-nowrap text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[width,height,padding,color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-has-data-[sidebar=menu-badge]/menu-item:pr-9 group-data-[collapsible=icon]:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-badge]/menu-item:pr-2 group-data-[variant=floating]:rounded-md not-disabled:not-aria-disabled:not-data-active:hover:bg-sidebar-accent not-disabled:not-aria-disabled:not-data-active:hover:text-sidebar-accent-foreground focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) not-data-active:not-data-disclosure-toggle:aria-expanded:bg-sidebar-accent not-data-active:not-data-disclosure-toggle:aria-expanded:text-sidebar-accent-foreground pointer-coarse:overflow-visible not-data-active:not-data-disclosure-toggle:data-open:bg-sidebar-accent not-data-active:not-data-disclosure-toggle:data-open:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span:not(.sr-only)]:truncate [&>span:not(.sr-only)]:whitespace-nowrap group-data-[collapsible=icon]:[&>span:not(.sr-only)]:text-clip!",
+  "peer/menu-button group/menu-button touch-hit relative flex w-full cursor-pointer items-center gap-2 overflow-hidden rounded-lg p-2 text-left text-sm font-medium whitespace-nowrap text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[color,background-color,width,height,padding] duration-[var(--transition-duration-150),var(--transition-duration-150),var(--transition-duration-200),var(--transition-duration-200),var(--transition-duration-200)] ease-out group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-has-data-[sidebar=menu-badge]/menu-item:pr-9 group-data-[collapsible=icon]:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-badge]/menu-item:pr-2 group-data-[variant=floating]:rounded-md not-disabled:not-aria-disabled:not-data-active:hover:bg-sidebar-accent not-disabled:not-aria-disabled:not-data-active:hover:text-sidebar-accent-foreground focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) not-data-active:not-data-disclosure-toggle:aria-expanded:bg-sidebar-accent not-data-active:not-data-disclosure-toggle:aria-expanded:text-sidebar-accent-foreground pointer-coarse:overflow-visible not-data-active:not-data-disclosure-toggle:data-open:bg-sidebar-accent not-data-active:not-data-disclosure-toggle:data-open:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span:not(.sr-only)]:truncate [&>span:not(.sr-only)]:whitespace-nowrap group-data-[collapsible=icon]:[&>span:not(.sr-only)]:text-clip!",
   {
     variants: {
       variant: {
@@ -836,9 +836,9 @@ function SidebarMenuAction({
         className: cn(
           "touch-hit absolute top-1.5 right-1 flex aspect-square w-5 cursor-pointer items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-3.5 peer-data-[size=sm]/menu-button:top-1 not-disabled:not-aria-disabled:hover:bg-sidebar-accent not-disabled:not-aria-disabled:hover:text-sidebar-accent-foreground not-disabled:not-aria-disabled:peer-data-active/menu-button:hover:bg-sidebar-action-hover not-disabled:not-aria-disabled:peer-data-[variant=outline]/menu-button:peer-data-active/menu-button:hover:bg-selected focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground peer-data-active/menu-button:aria-expanded:bg-sidebar-action-hover peer-data-[variant=outline]/menu-button:peer-data-active/menu-button:aria-expanded:bg-selected [&>svg]:size-4 [&>svg]:shrink-0",
           showOnHover
-            ? "[transition:transform_150ms_cubic-bezier(0.22,1,0.36,1),opacity_100ms_cubic-bezier(0.22,1,0.36,1)_0ms,background-color_150ms_cubic-bezier(0.22,1,0.36,1),color_150ms_cubic-bezier(0.22,1,0.36,1)] group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0"
-            : "[transition:transform_150ms_cubic-bezier(0.22,1,0.36,1),opacity_100ms_cubic-bezier(0.22,1,0.36,1)_100ms,background-color_150ms_cubic-bezier(0.22,1,0.36,1),color_150ms_cubic-bezier(0.22,1,0.36,1)]",
-          "group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0! group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75",
+            ? "[transition:transform_var(--transition-duration-150)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_0ms,background-color_var(--transition-duration-150)_var(--ease-out),color_var(--transition-duration-150)_var(--ease-out)] group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0"
+            : "[transition:transform_var(--transition-duration-150)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_var(--transition-duration-100),background-color_var(--transition-duration-150)_var(--ease-out),color_var(--transition-duration-150)_var(--ease-out)]",
+          "group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0! group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-100",
           className
         ),
       },
@@ -861,7 +861,7 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "pointer-events-none absolute right-2 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium text-sidebar-foreground tabular-nums transition-opacity delay-100 duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] select-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-75 peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-3.5 peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground",
+        "pointer-events-none absolute right-2 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium text-sidebar-foreground tabular-nums transition-opacity delay-100 duration-100 ease-out select-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 group-data-[collapsible=icon]:duration-100 peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-3.5 peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground",
         className
       )}
       {...props}

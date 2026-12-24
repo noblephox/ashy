@@ -245,7 +245,7 @@ function CardListView<T>({
           aria-busy={loading || undefined}
           style={facts}
           className={cn(
-            "min-w-0 transition-opacity duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "min-w-0 transition-opacity duration-150 ease-out",
             dim && "opacity-60 dark:opacity-50"
           )}
           // Left and right are the cards' own keys here: at the last card they

@@ -303,7 +303,7 @@ export function ErrorBlock({
   return (
     <div
       className={cn(
-        "relative overflow-clip rounded-lg border border-border bg-control-readonly transition-[border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] has-[>pre:focus-visible]:border-ring has-[>pre:focus-visible]:ring-3 has-[>pre:focus-visible]:ring-halo",
+        "relative overflow-clip rounded-lg border border-border bg-control-readonly transition-[border-color,box-shadow] duration-150 ease-out has-[>pre:focus-visible]:border-ring has-[>pre:focus-visible]:ring-3 has-[>pre:focus-visible]:ring-halo",
         className
       )}
     >

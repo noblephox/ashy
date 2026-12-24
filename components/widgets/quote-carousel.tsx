@@ -175,7 +175,7 @@ export function QuoteCarousel({
               aria-hidden
               className={cn(
                 SLIDE,
-                "pointer-events-none animate-out duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] fade-out-0 fill-mode-forwards select-none motion-reduce:hidden",
+                "pointer-events-none animate-out duration-200 ease-out fade-out-0 fill-mode-forwards select-none motion-reduce:hidden",
                 state.dir === 1 && "slide-out-to-left-2",
                 state.dir === -1 && "slide-out-to-right-2"
               )}
@@ -196,7 +196,7 @@ export function QuoteCarousel({
             className={cn(
               SLIDE,
               state.dir !== 0 &&
-                "animate-in duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none",
+                "animate-in duration-200 ease-out fade-in-0 motion-reduce:animate-none",
               state.dir === 1 && "slide-in-from-right-2",
               state.dir === -1 && "slide-in-from-left-2"
             )}

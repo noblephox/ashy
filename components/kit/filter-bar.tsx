@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/drawer"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { orderFilterBar } from "@/lib/filter-order"
+import { DURATION } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 export {
@@ -44,7 +45,7 @@ export {
   type FilterFieldState,
 } from "@/components/kit/filter-context"
 
-const RESET_EXIT_MS = 150
+const RESET_EXIT_MS = DURATION.base
 const SM_QUERY = "(min-width: 640px)"
 /**
  * A phone held sideways (844x390): wide, but too short for rows of pills
@@ -84,7 +85,7 @@ function useIsSmUp() {
 
 /** The pill every filter shares: one h-8 frame (h-10 on coarse pointers), with a stronger edge when set. */
 const PILL =
-  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border bg-clip-padding text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-coarse:h-10"
+  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border bg-clip-padding text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-out pointer-coarse:h-10"
 const PILL_OFF =
   "border-input bg-control text-muted-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:hover:text-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:has-[[aria-expanded=true]]:text-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:hover:bg-control-hover not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:has-[[aria-expanded=true]]:bg-control-hover"
 // Over its ×, the pill stays lit and the × takes one step more.
@@ -112,7 +113,7 @@ function CountBadge({ count }: { count: number }) {
       aria-hidden
       data-state={active ? "open" : "closed"}
       className={cn(
-        "pointer-events-none absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-xs leading-none font-medium text-card tabular-nums transition-[scale,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+        "pointer-events-none absolute -top-1 -right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-xs leading-none font-medium text-card tabular-nums transition-[scale,opacity] duration-150 ease-out",
         active ? "scale-100 opacity-100" : "scale-50 opacity-0"
       )}
     >
@@ -467,12 +468,12 @@ export function FilterBar({
                 "group min-w-20 cursor-pointer justify-center gap-1.5 border-dashed border-input bg-transparent px-2.5 text-muted-foreground outline-none hover:border-solid hover:bg-hover hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo",
                 showReset
                   ? animateResetIn &&
-                      "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                  : "pointer-events-none animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      "animate-in fade-in-0 zoom-in-95 duration-150 ease-out"
+                  : "pointer-events-none animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150 ease-out"
               )}
             >
               <RotateCcwIcon
-                className="size-3.5 shrink-0 text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-foreground"
+                className="size-3.5 shrink-0 text-muted-foreground transition-colors duration-150 ease-out group-hover:text-foreground"
                 aria-hidden
               />
               Reset
@@ -694,7 +695,7 @@ export function FilterField({
           className={cn(
             "col-start-2 row-start-1",
             animateClearIn &&
-              "animate-in fade-in-0 zoom-in-95 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              "animate-in fade-in-0 zoom-in-95 duration-150 ease-out",
             inSheet
               ? "mr-[5px] size-7"
               : "mr-[3px] pointer-coarse:mr-[5px] pointer-coarse:size-7"

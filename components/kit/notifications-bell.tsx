@@ -268,7 +268,7 @@ export function NotificationsBell({
               className={cn(
                 "absolute top-1.5 right-1.5 size-2 rounded-full bg-foreground ring-2 ring-(--surface)",
                 animateDot &&
-                  "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 zoom-in-50"
+                  "animate-in duration-150 ease-out fade-in-0 zoom-in-50"
               )}
             />
           ) : null}

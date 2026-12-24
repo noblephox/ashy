@@ -10,12 +10,13 @@ import {
 } from "react"
 
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { DURATION, EASE_OUT } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 const MIN_SKELETON_DWELL_MS = 500
-const SKELETON_REVEAL_MS = 150
-const ROUTE_CROSSFADE_MS = 200
-const FAST_ENTER_MS = 120
+const SKELETON_REVEAL_MS = DURATION.base
+const ROUTE_CROSSFADE_MS = DURATION.fold
+const FAST_ENTER_MS = DURATION.quick
 
 type RouteLoadingContextValue = {
   /**
@@ -62,7 +63,7 @@ function sanitizeGhostTree(root: HTMLElement) {
  *
  * - Initial SSR & instant cached navigations: zero animation (`frameAnim === "none"`).
  * - Fast dynamic loads (< 150ms where `PageSkeleton` never painted): applies
- *   `.animate-page-enter` (120ms opacity fade) once on `[data-slot="page-body"]`.
+ *   `.animate-page-enter` (100ms opacity fade) once on `[data-slot="page-body"]`.
  * - Slow dynamic loads (>= 150ms where `PageSkeleton` revealed): mounts a
  *   sanitized static ghost clone in `[data-slot="page-ghost"]`, holds until
  *   500ms dwell elapses (150ms fade-in + 350ms steady visibility), then
@@ -238,7 +239,7 @@ export function PageFrame({
           )
           timersRef.current.raf1 = window.requestAnimationFrame(() => {
             timersRef.current.raf1 = null
-            clone.style.transition = `opacity ${remainFadeIn}ms cubic-bezier(0.22, 1, 0.36, 1)`
+            clone.style.transition = `opacity ${remainFadeIn}ms ${EASE_OUT}`
             clone.style.opacity = "1"
           })
         }

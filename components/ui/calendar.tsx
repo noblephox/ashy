@@ -112,7 +112,7 @@ function CalendarWeeks({ className, ...props }: WeeksProps) {
       className={cn(
         "block",
         dir !== 0 &&
-          "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none",
+          "animate-in duration-150 ease-out fade-in-0 motion-reduce:animate-none",
         dir === 1 && "slide-in-from-right-2",
         dir === -1 && "slide-in-from-left-2",
         className
@@ -143,7 +143,7 @@ function CalendarCaptionLabel({
         className={cn(
           "block truncate",
           dir !== 0 &&
-            "animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none",
+            "animate-in duration-150 ease-out fade-in-0 motion-reduce:animate-none",
           dir === 1 && "slide-in-from-right-2",
           dir === -1 && "slide-in-from-left-2"
         )}

@@ -158,7 +158,7 @@ export function DayStrip({
                         }
                       }}
                       className={cn(
-                        "grid h-8 w-full cursor-pointer place-items-center rounded-sm transition-[opacity,box-shadow] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground pointer-coarse:h-10",
+                        "grid h-8 w-full cursor-pointer place-items-center rounded-sm transition-[opacity,box-shadow] duration-150 ease-out outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground pointer-coarse:h-10",
                         DAY_TONE[cell.status],
                         !isPicked && "hover:ring-1 hover:ring-box-line-hover",
                         isPicked && PICKED_MARK,

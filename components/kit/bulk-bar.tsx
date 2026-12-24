@@ -27,10 +27,11 @@ import { useMinimumBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
 import { num } from "@/lib/format"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
+import { DURATION } from "@/lib/motion"
 import { offPageCount } from "@/lib/selection"
 import { cn } from "@/lib/utils"
 
-const EXIT_MS = 150
+const EXIT_MS = DURATION.base
 
 /**
  * The selection chip is the button: Button's `label` variant (the label
@@ -513,7 +514,7 @@ export function BulkBar({
         ) : (
           <ChevronDownIcon
             aria-hidden
-            className="text-muted-foreground transition-[color,rotate] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-aria-expanded/button:rotate-180 group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground"
+            className="text-muted-foreground transition-[color,rotate] duration-150 ease-out group-not-disabled/button:group-not-aria-disabled/button:group-hover/button:text-foreground group-aria-expanded/button:rotate-180 group-not-disabled/button:group-not-aria-disabled/button:group-aria-expanded/button:text-foreground"
           />
         )}
       </DropdownMenuTrigger>
@@ -566,9 +567,9 @@ export function BulkBar({
       }}
       className={cn(
         isInline
-          ? "flex animate-in flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted p-1 pl-3 text-sm text-foreground duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none"
+          ? "flex animate-in flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted p-1 pl-3 text-sm text-foreground duration-150 ease-out fade-in-0 motion-reduce:animate-none"
           : cn(
-              "mx-auto flex w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border p-2 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
+              "mx-auto flex w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border p-2 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-out motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
               shownTrailing ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1",
               stacked && "grid gap-x-3",
               inBand

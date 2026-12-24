@@ -333,7 +333,7 @@ export function FieldNote({
       <FieldError
         id={id}
         key={typeof error === "string" ? error : "error"}
-        className="min-w-0 animate-in duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+        className="min-w-0 animate-in duration-150 ease-out fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
       >
         {error}
       </FieldError>
@@ -352,7 +352,7 @@ export function FieldNote({
       <div
         key={typeof was === "string" ? was : "was"}
         data-slot="field-was"
-        className="flex min-w-0 animate-in items-center gap-1 text-xs leading-normal font-normal text-muted-foreground duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+        className="flex min-w-0 animate-in items-center gap-1 text-xs leading-normal font-normal text-muted-foreground duration-150 ease-out fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
       >
         <CutText
           id={id}

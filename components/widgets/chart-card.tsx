@@ -183,7 +183,7 @@ export function ChartDetail({
         event.preventDefault()
         onClose()
       }}
-      className="grid min-w-0 animate-in grid-cols-[minmax(0,1fr)] gap-2 rounded-lg bg-muted p-3 duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in-0 motion-reduce:animate-none"
+      className="grid min-w-0 animate-in grid-cols-[minmax(0,1fr)] gap-2 rounded-lg bg-muted p-3 duration-150 ease-out fade-in-0 motion-reduce:animate-none"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 text-sm font-medium tabular-nums">

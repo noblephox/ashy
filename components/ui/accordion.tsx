@@ -53,7 +53,7 @@ function AccordionTrigger({
         >
           <ChevronDownIcon
             data-slot="accordion-trigger-icon"
-            className="pointer-events-none size-4 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-aria-expanded/accordion-trigger:rotate-180"
+            className="pointer-events-none size-4 shrink-0 transition-transform duration-200 ease-out group-aria-expanded/accordion-trigger:rotate-180"
           />
         </span>
       </AccordionPrimitive.Trigger>
@@ -72,7 +72,7 @@ function AccordionContent({
       // Local edit: Base UI height + opacity transition directly on Panel (no tw-animate-css fill-mode gap);
       // overflow-y-clip keeps horizontal focus rings visible while the 4px vertical halo buffer (-my-1 / pt-1 pb-3.5)
       // preserves flush top/bottom focus rings without changing resting layout height.
-      className="-my-1 h-(--accordion-panel-height) overflow-y-clip text-sm transition-[height,opacity,margin] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] data-ending-style:my-0 data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:my-0 data-starting-style:h-0 data-starting-style:opacity-0"
+      className="-my-1 h-(--accordion-panel-height) overflow-y-clip text-sm transition-[height,opacity,margin] duration-200 ease-out data-ending-style:my-0 data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:my-0 data-starting-style:h-0 data-starting-style:opacity-0"
       {...props}
     >
       <div
