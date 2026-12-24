@@ -1897,14 +1897,33 @@ body[data-has-form-bar]
 [data-select-slide="out"] [data-select-hit] {
   animation: select-box-out 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-/* The phone list: the box's own track opens and closes. Clip only during
-   the slide animation so resting checkboxes never slice focus rings or 44px touch targets. */
-[data-select-slide="in"] > li > [data-select-box] {
-  animation: select-track-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+/* The phone list: the box's own column, its gap to the row's text included, so
+   the text starts from and ends at its resting place. A transition: it turns
+   round where it is. Clipped only while it slides, so a resting checkbox keeps
+   its focus ring and its touch area. */
+[data-select-box] {
+  width: 1.75rem;
+  transition: width 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-select-slide] > li > [data-select-box] {
+  overflow: hidden;
+}
+[data-select-slide] > li > [data-select-box] > * {
+  transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-select-slide="out"] > li > [data-select-box] {
-  overflow: hidden;
-  animation: select-track-out 150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  width: 0;
+}
+[data-select-slide="out"] > li > [data-select-box] > * {
+  opacity: 0;
+}
+@starting-style {
+  [data-select-slide="in"] > li > [data-select-box] {
+    width: 0;
+  }
+  [data-select-slide="in"] > li > [data-select-box] > * {
+    opacity: 0;
+  }
 }
 @keyframes select-col-in {
   from {
@@ -1936,35 +1955,6 @@ body[data-has-form-bar]
     clip-path: inset(0);
   }
 }
-/* The row's 12px column gap closes with it. */
-@keyframes select-track-in {
-  from {
-    width: 0;
-    margin-inline-end: -0.75rem;
-    opacity: 0;
-  }
-  from,
-  99% {
-    overflow: hidden;
-  }
-  to {
-    width: 1rem;
-    margin-inline-end: 0;
-    overflow: visible;
-  }
-}
-@keyframes select-track-out {
-  from {
-    width: 1rem;
-    margin-inline-end: 0;
-  }
-  to {
-    width: 0;
-    margin-inline-end: -0.75rem;
-    opacity: 0;
-  }
-}
-
 /* Two-line clamp for wrapped cells without breaking .cell-line flex alignment
    or WebKit text-box-trim optical centring. */
 [data-cell-wrap="clamp-2"]:not(:has(> .cell-line)) {

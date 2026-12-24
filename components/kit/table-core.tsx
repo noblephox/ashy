@@ -1777,7 +1777,7 @@ export function TableCore<T, R>({
                             "@container/row grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-(--surface-pad) text-sm transition-colors duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] in-[.table-dense]:py-2 has-[[aria-expanded=true]]:bg-table-hover",
                             density === "compact" ? "py-2" : "py-2.5",
                             showSelectColumn &&
-                              "grid-cols-[auto_minmax(0,1fr)] gap-x-3",
+                              "grid-cols-[auto_minmax(0,1fr)] gap-x-0",
                             interactive && "row-host"
                           )}
                         >

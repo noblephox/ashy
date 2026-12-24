@@ -73,6 +73,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Select on a phone (`app/kit.css`)**: The rows slide from where they rest and back to it. They jumped 12px to the right before the slide, and 12px back after it.
 - **A date popup that is still loading (`components/kit/date-field.tsx`)**: It has the rows of presets and the button too, so on a phone it no longer grows by 90px when the calendar arrives.
 - **Loading forms (`components/kit/form-layout.tsx`)**: Their cards are as high as the real ones at any width and on touch, where they were up to 36px short. Edit no longer shows the detail page's loading page first. New `FormCardSkeleton` and `SkeletonField`: the page's own fields, unseen, in place of a list of heights.
 - **Loading pages (`components/kit/{states,phone-row,table-core}.tsx`, every `loading.tsx` of the demo)**: They stand where the page stands, at every width. The filter row wraps where the real one does, phone rows are as high as the real ones (they are the real `PhoneRow`, unseen), a title with several badges keeps their line, and an execution loads with room for its evidence at the right height. `PageSkeleton meta` takes the number of badges.

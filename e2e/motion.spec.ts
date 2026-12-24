@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test"
+
+/** Nothing jumps (docs/DESIGN_GUIDELINES.md, "Motion Budget"). */
+
+test("a phone row slides from where it rests and back to it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  const seen = await page.evaluate(async () => {
+    const frame = () => new Promise(requestAnimationFrame)
+    const rest = (ms: number) => new Promise((done) => setTimeout(done, ms))
+    const row = () =>
+      [...document.querySelectorAll<HTMLElement>("#main li")].find(
+        (li) => li.offsetHeight > 40
+      )!
+    const x = () => {
+      const texts = document.createTreeWalker(row(), NodeFilter.SHOW_TEXT)
+      for (let n = texts.nextNode(); n; n = texts.nextNode()) {
+        if (!n.textContent?.trim()) continue
+        if (n.parentElement!.closest(".sr-only,[data-select-box]")) continue
+        const range = document.createRange()
+        range.selectNodeContents(n)
+        return Math.round(range.getBoundingClientRect().x)
+      }
+    }
+    // Presses the button and holds the slide at one moment.
+    const press = async (label: string, at: number) => {
+      ;[...document.querySelectorAll<HTMLElement>("#main button")]
+        .find(
+          (b) => b.getClientRects().length && b.textContent!.trim() === label
+        )!
+        .click()
+      for (let i = 0; i < 300; i++) {
+        await frame()
+        const slide = row()
+          .querySelector("[data-select-box]")
+          ?.getAnimations()[0]
+        if (!slide) continue
+        slide.pause()
+        slide.currentTime = at
+        return slide
+      }
+      throw new Error(`${label}: nothing slides`)
+    }
+    const from = x()!
+    const slideIn = await press("Select", 0)
+    const start = x()! - from
+    slideIn.finish()
+    await rest(400)
+    const slideOut = await press("Done", 149.99)
+    const end = x()! - from
+    slideOut.finish()
+    await rest(400)
+    return { start, end, after: x()! - from }
+  })
+  expect(seen).toEqual({ start: 0, end: 0, after: 0 })
+})
