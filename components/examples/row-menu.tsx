@@ -28,7 +28,8 @@ export function RowMenuExample() {
           // Last, red, and followed by an Undo toast.
           destructive: {
             title: "Archived invoice 2041",
-            onUndo: () => toast.add({ title: "Restored invoice 2041" }),
+            // The toast says "Restored invoice 2041" itself.
+            onUndo: () => {},
           },
         },
       ]}

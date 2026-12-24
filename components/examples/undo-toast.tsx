@@ -12,9 +12,8 @@ export function UndoToastExample() {
       onClick={() =>
         toastUndo({
           title: "Revoked 3 API keys",
-          onUndo: () => {
-            // restore exactly those three keys
-          },
+          // Restores exactly those three keys. The toast says the rest.
+          onUndo: () => new Promise((done) => setTimeout(done, 1200)),
         })
       }
     >

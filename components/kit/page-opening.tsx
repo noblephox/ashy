@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react"
 import { usePathname } from "next/navigation"
 
+import { toastsWaitForPage } from "@/components/ui/toast"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { onPageOpening } from "@/lib/page-opening"
@@ -113,7 +114,12 @@ export function PageOpening() {
   }, [])
 
   useEffect(() => {
-    if (!pending) opening.current = null
+    if (!pending) return
+    toastsWaitForPage(true)
+    return () => {
+      opening.current = null
+      toastsWaitForPage(false)
+    }
   }, [pending])
 
   useEffect(() => {

@@ -64,7 +64,7 @@ export type RowMenuItem = {
    * the same, no toast here: the dialog's confirm raises the Undo toast.
    * Labels never end in "..." (docs/DESIGN_GUIDELINES.md §8).
    */
-  destructive?: { title: string; onUndo: () => void } | "dialog"
+  destructive?: { title: string; onUndo: () => void | Promise<void> } | "dialog"
   /** Start a new group above this item. */
   separatorBefore?: boolean
 }
