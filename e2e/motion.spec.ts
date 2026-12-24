@@ -129,3 +129,28 @@ test("the top bar and a slider stand where they stay, before any script loads", 
   expect(await places(early)).toEqual(await places(page))
   await context.close()
 })
+
+test("the navigation panel and its shade move as one", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  const speeds = await page.evaluate(async () => {
+    ;[...document.querySelectorAll<HTMLElement>("[data-slot=sidebar-trigger]")]
+      .find((b) => b.getClientRects().length)!
+      .click()
+    const speed = (slot: string) => {
+      const run = document
+        .querySelector(`[data-slot=${slot}]`)
+        ?.getAnimations()[0]
+      return run?.effect
+        ? [run.effect.getTiming().duration, run.effect.getTiming().easing]
+        : null
+    }
+    for (let i = 0; i < 200; i++) {
+      await new Promise(requestAnimationFrame)
+      const both = [speed("sheet-content"), speed("sheet-overlay")]
+      if (both.every(Boolean)) return both
+    }
+  })
+  expect(speeds?.[0]).toBeTruthy()
+  expect(speeds![0]).toEqual(speeds![1])
+})
