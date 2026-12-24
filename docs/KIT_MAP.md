@@ -140,6 +140,7 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 
 | Invariant | Guard |
 |---|---|
+| A copy button stands directly behind the text it copies (`PageHeader` `copy`, `CopyText`), glyph 5px from it and before any badge; a page header has at most one, and it copies the title | `tests/screen-guardrails.test.ts`, `e2e/detail-pages.spec.ts`; ESLint |
 | A chip given less room than its text truncates; it never paints past its box; in an `OverflowList` it is whole or folded | `e2e/cell-geometry.spec.ts`, `e2e/table-fit.spec.ts` |
 | A fold control looks like what it folds: a clean rounded bordered pill (`border-border bg-pill bg-clip-border text-label-fg`) over labels with no stacked-card strips (opens on hover), an outlined button over links | `e2e/cell-geometry.spec.ts` (`auditFoldControls`, every route), `e2e/fleet-demo.spec.ts` (hover), `tests/kit-components.test.tsx` |
 | A folded list is folded in its first paint: it never shows the full list and then collapses when the scripts arrive | `e2e/fold-first-paint.spec.ts` (scripts held back 600ms) |

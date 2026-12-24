@@ -18,7 +18,7 @@ import {
   levelOptions,
   levelRank,
 } from "@/app/demo/_lib/levels"
-import { CopyButton } from "@/components/kit/copy-button"
+import { CopyButton, CopyText } from "@/components/kit/copy-button"
 import { CutText } from "@/components/kit/cut-text"
 import { type Columns, DataTable } from "@/components/kit/data-table"
 import { Definition, DefinitionList } from "@/components/kit/definition"
@@ -569,14 +569,9 @@ export function LiveStreamScreen({
                         {selected.service}
                       </Definition>
                       <Definition label="Trace ID" mono>
-                        <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+                        <CopyText value={selected.traceId} label="trace ID">
                           <CutText>{selected.traceId}</CutText>
-                          <CopyButton
-                            value={selected.traceId}
-                            label="trace ID"
-                            size="icon-xs"
-                          />
-                        </span>
+                        </CopyText>
                       </Definition>
                       <Definition label="Latency" valueClassName="tabular-nums">
                         {withUnit(selected.latencyMs, "ms")}

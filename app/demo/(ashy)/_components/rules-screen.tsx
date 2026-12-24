@@ -25,7 +25,7 @@ import {
 import { ActionButton } from "@/components/kit/action-button"
 import { BulkButton, tableHome, useBulkRunner } from "@/components/kit/bulk-bar"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
-import { CopyButton } from "@/components/kit/copy-button"
+import { CopyText } from "@/components/kit/copy-button"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
@@ -772,16 +772,11 @@ export function RulesScreen({
                     </Definition>
                     <Definition label="Owner">{editingRule.owner}</Definition>
                     <Definition label="Expression" span mono>
-                      <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+                      <CopyText value={editingRule.expression} label="expression">
                         <span className="min-w-0 [overflow-wrap:anywhere]">
                           {editingRule.expression}
                         </span>
-                        <CopyButton
-                          value={editingRule.expression}
-                          label="expression"
-                          size="icon-xs"
-                        />
-                      </span>
+                      </CopyText>
                     </Definition>
                   </DefinitionList>
                   <Separator />

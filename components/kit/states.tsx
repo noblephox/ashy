@@ -1,7 +1,7 @@
 import { CircleAlertIcon, RefreshCwIcon, type LucideIcon } from "lucide-react"
 
 import { ActionButton } from "@/components/kit/action-button"
-import { CopyButton } from "@/components/kit/copy-button"
+import { CopyButton, CopyText } from "@/components/kit/copy-button"
 import { FormGrid } from "@/components/kit/form-layout"
 import { CardStack } from "@/components/kit/layout"
 import { PageSkeletonFrame } from "@/components/kit/page-frame"
@@ -210,14 +210,11 @@ export function ErrorState({
             {reference ? (
               <p className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                 <span>Reference</span>
-                <span className="font-mono select-all" translate="no">
-                  {reference}
-                </span>
-                <CopyButton
-                  value={reference}
-                  label="error reference"
-                  size="icon-xs"
-                />
+                <CopyText value={reference} label="error reference">
+                  <span className="font-mono select-all" translate="no">
+                    {reference}
+                  </span>
+                </CopyText>
               </p>
             ) : null}
           </div>

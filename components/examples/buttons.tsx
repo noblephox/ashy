@@ -11,7 +11,7 @@ import {
 
 import { previewOnly } from "@/components/docs/preview-only"
 import { ActionButton } from "@/components/kit/action-button"
-import { CopyButton } from "@/components/kit/copy-button"
+import { CopyText } from "@/components/kit/copy-button"
 import { LinkButton } from "@/components/kit/link-button"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
@@ -91,11 +91,12 @@ export function ButtonsExample() {
           All items
           <ChevronRightIcon data-icon="inline-end" aria-hidden />
         </LinkButton>
-        <span className="inline-flex items-center gap-1 text-xs leading-5">
-          <span translate="no" className="font-mono">
-            item-0417
-          </span>
-          <CopyButton value="item-0417" label="item ID" size="icon-xs" />
+        <span className="text-xs leading-5">
+          <CopyText value="item-0417" label="item ID">
+            <span translate="no" className="font-mono">
+              item-0417
+            </span>
+          </CopyText>
         </span>
       </div>
     </div>

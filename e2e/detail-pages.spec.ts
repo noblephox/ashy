@@ -511,3 +511,43 @@ test("a strip of facts folds before a label or a chip in it is cut", async ({
   }
   expect(cut).toEqual([])
 })
+
+test("a page header has at most one copy button, right behind the title and before the badges", async ({
+  page,
+}) => {
+  const seen: Record<string, number> = {}
+  for (const route of [
+    "/demo/items/item-001",
+    "/demo/executions/US-EAST/run-0240",
+    "/demo/reports/streams/str-001",
+    "/demo/reports/groups/grp-eu-payments",
+    "/demo/policies/pol-eu-payments",
+    "/demo/groups/grp-eu-payments",
+  ]) {
+    await page.goto(route, { waitUntil: "networkidle" })
+    const header = page.locator("main header").first()
+    const found = await header.evaluate((el) => {
+      const title = el.querySelector("h1")!
+      const end = title.getBoundingClientRect()
+      const badge = el
+        .querySelector("[data-slot=page-meta] > *")
+        ?.getBoundingClientRect()
+      return [...el.querySelectorAll('button[aria-label^="Copy"]')].map(
+        (button) => {
+          const glyph = button.querySelector("svg")!.getBoundingClientRect()
+          const beside = badge && badge.top < end.bottom && badge.left > end.left
+          return {
+            behindTitle: title.nextElementSibling!.contains(button),
+            toTitle: Math.round(glyph.left - end.right),
+            clear: !beside || badge.left - glyph.right >= 12,
+          }
+        }
+      )
+    })
+    seen[route] = found.length
+    expect(found.length, route).toBeLessThanOrEqual(1)
+    for (const one of found)
+      expect(one, route).toEqual({ behindTitle: true, toTitle: 4, clear: true })
+  }
+  expect(Object.values(seen).filter(Boolean)).toHaveLength(3)
+})

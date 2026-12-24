@@ -309,28 +309,19 @@ export function ExecutionDetailScreen({
 
   return (
     <>
-      <SetCrumb
-        segment={execution.key}
-        label={`${execution.service} · ${execution.key}`}
-      />
+      <SetCrumb segment={execution.key} label={execution.key} />
 
       <PageHeader
-        title={execution.service}
+        title={execution.key}
         mono
+        copy="run ID"
         back={{ href: "/demo/executions", label: "Executions" }}
         meta={
           <>
             <StatusBadge
               look={statusOf(FLEET_LEVEL_STATUSES, execution.level)}
             />
-            <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
-              <Tag mono>{execution.key}</Tag>
-              <CopyButton
-                value={execution.key}
-                label="execution key"
-                size="icon-xs"
-              />
-            </span>
+            <Tag mono>{execution.service}</Tag>
           </>
         }
         actions={[

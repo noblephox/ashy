@@ -223,6 +223,18 @@ const SHARED_STYLE_AND_CONTROL_RULES = [
   },
   {
     selector:
+      "JSXOpeningElement[name.name='PageHeader'] > JSXAttribute JSXIdentifier[name=/^Copy(Button|Text)$/]",
+    message:
+      'A page header has one copy button, right after its title: PageHeader copy="name". Never hand one in with the badges (docs/DESIGN_GUIDELINES.md, Icon Sizing & Copy Buttons).',
+  },
+  {
+    selector:
+      "JSXElement[openingElement.name.name=/^(StatusBadge|Badge|Tag|EntityChip|OverflowList)$/] ~ JSXElement[openingElement.name.name=/^Copy(Button|Text)$/]",
+    message:
+      "A copy button stands right behind the text it copies, before any badge (docs/DESIGN_GUIDELINES.md, Icon Sizing & Copy Buttons).",
+  },
+  {
+    selector:
       "JSXOpeningElement[name.name='CopyButton'] JSXAttribute[name.name='label'] :matches(Literal[value=/^copy\\s/i], TemplateElement[value.raw=/^copy\\s/i])",
     message:
       'CopyButton already prepends "Copy " to label for its aria-label and tooltip: pass the noun only (e.g. label="password", not label="Copy password").',
