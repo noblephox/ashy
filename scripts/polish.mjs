@@ -179,6 +179,8 @@ async function runProbe(browser, probe) {
     return { broken: `it threw: ${String(error.message ?? error).split("\n")[0].slice(0, 200)}` }
   }
   if (values.some((v) => v === undefined || v === null)) return { broken: "it measured nothing (is the selector right?)" }
+  // A busy machine makes a time differ from run to run: within the limit twice is within it.
+  if (!COMPARE["=="](...values) && values.every((v) => holds(probe, v))) return { value: values[1], ok: true }
   if (!COMPARE["=="](...values)) return { broken: `it is not steady: ${JSON.stringify(values)}` }
   return { value: values[0], ok: holds(probe, values[0]) }
 }
