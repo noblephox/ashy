@@ -77,6 +77,9 @@ const ADDS = [
   ["--danger-bg-hover", "--danger-bg", 1.14],
 ]
 
+/* R21: how far the step of a Dark badge off a lit row may be from its step at rest. */
+const PILL_STEP = 0.06
+
 /* R23: the fills of a control, each told from the others on every surface. On a
    white card disabled and at rest share the white: half strength tells them. */
 export const APART = 1.035
@@ -268,9 +271,9 @@ export function audit() {
             if (contrast(as("--row-divider"), under) < 1.13)
               fail("R21", where, `--row-divider only ${contrast(as("--row-divider"), under).toFixed(3)} < 1.13`)
             const minRowDist = cls === "dark" ? 0.036 : 0.025
-            for (const n of ["ok", "warn", "info", "danger"])
-              if (distance(as(`--${n}-bg`), rowBg) < minRowDist)
-                fail("R21", where, `--${n}-bg on --table-hover too close ${distance(as(`--${n}-bg`), rowBg).toFixed(3)}`)
+            for (const n of ["warn", "info", "danger"])
+              if (distance(standsAs(`--${n}-pill`, cls, set, rowBg), rowBg) < minRowDist)
+                fail("R21", where, `--${n}-pill on --table-hover too close ${distance(standsAs(`--${n}-pill`, cls, set, rowBg), rowBg).toFixed(3)}`)
           }
           if (cls === "dark" && contrast(as("--pill-bg"), under) < STANDS["--table-hover"])
             fail("R21", where, `--pill-bg on the ${spot} ${contrast(as("--pill-bg"), under).toFixed(3)} < ${STANDS["--table-hover"]}`)
@@ -293,6 +296,25 @@ export function audit() {
           const okIcons = [statusTokens(cls).ok].flatMap((x) => [x.icon, x.pageIcon, x.quietIcon])
           const okOn = (pill) => Math.min(...okIcons.map((c) => contrast(c, pill)))
           if (okOn(as("--pill-bg")) < 3) fail("R17", where, `--ok-icon on --pill-bg on the ${spot} ${ratio(okOn(as("--pill-bg")))} < 3`)
+          // On a lit and an open row, in a table or a popover, a badge keeps its look:
+          // Dark's lifts by the step it has at rest, Light's stays white and never
+          // darker than the row. Its text and icon stay readable (R1, R17, R21).
+          // The bare page has no rows.
+          for (const row of spot === "page" ? [] : ["--table-hover", "--table-open", "--accent"]) {
+            const ground = as(row)
+            for (const n of ["neutral", "warn", "info", "danger"]) {
+              const token = n === "neutral" ? "--pill-bg" : `--${n}-pill`
+              const pill = standsAs(token, cls, set, ground)
+              const [step, atRest] = [contrast(pill, ground), contrast(as(token), under)]
+              if (cls === "dark" ? pill[0] <= ground[0] || Math.abs(step - atRest) > PILL_STEP : n === "neutral" && pill[0] < ground[0])
+                fail("R21", where, `${token} stands ${step.toFixed(3)} off ${row} on the ${spot}, ${atRest.toFixed(3)} at rest`)
+              const ink = n === "neutral" ? labelFg : statusTokens(cls)[n].text
+              if (contrast(ink, pill) < 4.5)
+                fail("R1", where, `text of ${token} on ${row} on the ${spot} ${ratio(contrast(ink, pill))} < 4.5`)
+              if (n === "neutral" && okOn(pill) < 3)
+                fail("R17", where, `--ok-icon on ${token} on ${row} on the ${spot} ${ratio(okOn(pill))} < 3`)
+            }
+          }
           // And in a status box: rest, hover, latched, and neutral --pill-bg part cleanly (R23)
           // while clearing WCAG AA >= 4.5:1 text/icons and moving strictly in mode direction (R1/R21).
           if (BASES.some((x) => x.id === name)) for (const n of ["ok", "warn", "info", "danger"]) {

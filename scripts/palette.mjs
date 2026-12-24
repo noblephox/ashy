@@ -330,7 +330,7 @@ function surfaceBlocks() {
     )
   )
   out.push(`@supports (color: color-mix(in srgb, red, red)) {\n${out.pop()}}\n`)
-  // Inside Dark & Night active tab triggers, recess count tags (--label, --table-hover, --pill-bg)
+  // Inside Dark & Night active tab triggers, recess stepped fills (--label, --table-hover)
   // onto the captured parent track fill (--seg-track-bg) instead of stacking another white wash
   // onto --segment-pill (R1). Excludes .dark .light nested Light previews.
   rule(
@@ -338,7 +338,7 @@ function surfaceBlocks() {
       `.dark ${ACTIVE_SEG}:not(.dark .light *) > *`,
       `:is(${ALL_NIGHT_SIDEBAR}) ${ACTIVE_SEG} > *`,
     ],
-    ["--label: var(--seg-track-bg);", "--table-hover: var(--seg-track-bg);", "--pill-bg: var(--seg-track-bg);"]
+    ["--label: var(--seg-track-bg);", "--table-hover: var(--seg-track-bg);"]
   )
   // Popover rows hover to --accent (stronger than --table-hover): re-anchor --press
   // off --accent using --press-a so nested buttons clear >= 1.15:1 everywhere (incl. Dark Soft Mist).

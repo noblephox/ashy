@@ -111,11 +111,13 @@
   --color-table-hover: var(--table-hover);
   --color-table-open: var(--table-open);
   /* Neutral pill fill (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell"):
-     --card (white) in Light (including status boxes & hovered rows); in Dark &
-     Night rests steadily on --table-hover (no hover-row color shift), uses
-     --{status}-box-hover-a in Dark status boxes, and recesses onto
-     --seg-track-bg inside Dark/Night active tabs. */
+     see-through in Dark, so it lifts off a lit or open row as off a resting
+     one; white in Light. A badge of a status has the same with its own ink. */
   --color-pill: var(--pill-bg);
+  --color-pill-line: var(--pill-line);
+  --color-warn-pill: var(--warn-pill);
+  --color-info-pill: var(--info-pill);
+  --color-danger-pill: var(--danger-pill);
   /* Stepped neutral chip fill (e.g. ComboboxChip, Button variant="label");
      recesses onto --seg-track-bg inside Dark/Night active tabs. */
   --color-label: var(--label);
@@ -2408,15 +2410,8 @@ html[data-sidebar-auto-fold="1"]
   padding-block: 0.1875rem;
   margin-block: -0.1875rem;
 }
-.dark [data-slot="tag"]:not(.border-transparent),
-.dark [data-slot="badge"].bg-pill {
-  background-color: color-mix(in srgb, var(--wash) 6.5%, var(--surface));
-  border-color: color-mix(in srgb, var(--line-ink) calc(var(--line-a) * 0.9), transparent);
-  color: color-mix(in oklab, var(--foreground) 80%, var(--muted-foreground));
-}
-:is(:root:not(.dark), .light) :is([data-slot="tag"]:not(.border-transparent), [data-slot="badge"].bg-pill):not([data-slot="sidebar-inner"] *, [data-sidebar-surface] *) {
-  background-color: var(--card);
-  border-color: color-mix(in srgb, var(--line-ink) calc(var(--line-a) * 0.9), transparent);
+:root :is([data-slot="tag"]:not(.border-transparent), [data-slot="badge"].bg-pill) {
+  border-color: var(--pill-line);
   color: color-mix(in oklab, var(--foreground) 80%, var(--muted-foreground));
 }
 

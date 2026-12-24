@@ -220,7 +220,7 @@ export function MultiSelect({
         ) : asTags ? (
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1 py-1">
             {value.map((v) => (
-              <Tag key={v} size="compact" className="bg-label">
+              <Tag key={v} size="compact">
                 {textOf(v)}
               </Tag>
             ))}

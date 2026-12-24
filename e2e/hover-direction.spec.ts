@@ -488,3 +488,37 @@ test("the lines above and below a row look the same lit and at rest", async ({ p
     await page.mouse.move(0, 0)
   }
 })
+
+// VISION.md: "A badge keeps its look on every ground ... it never turns into a dark hole."
+test("a badge is as much lighter than a lit row as than a resting one", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "ashy_mode", value: "dark", url: baseURL! }])
+  await page.goto("/demo/executions")
+  const row = page.locator('[data-slot="table-body"] > tr').first()
+  await expect(row.locator('[data-slot="badge"], [data-slot="tag"]').first()).toBeVisible()
+  /** How much lighter each badge is than its row. */
+  const lifts = () =>
+    row.evaluate((tr) => {
+      const ctx = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!
+      const painted = (el: Element) => {
+        const fills: string[] = []
+        for (let up: Element | null = el; up; up = up.parentElement) fills.unshift(getComputedStyle(up).backgroundColor)
+        for (const fill of fills) {
+          ctx.fillStyle = fill
+          ctx.fillRect(0, 0, 1, 1)
+        }
+        return ctx.getImageData(0, 0, 1, 1).data[1]
+      }
+      return [...tr.querySelectorAll('[data-slot="badge"], [data-slot="tag"]:not(.border-transparent)')]
+        .filter((el) => el.getClientRects().length)
+        .map((el) => painted(el) - painted(tr))
+    })
+  const rest = await lifts()
+  expect(rest.length).toBeGreaterThan(1)
+  const steady = async () => (await lifts()).map((lift, i) => lift > 0 && Math.abs(lift - rest[i]) <= 3)
+  await row.hover()
+  await page.waitForTimeout(250)
+  expect(await steady()).toEqual(rest.map(() => true))
+  await row.evaluate((tr) => tr.setAttribute("data-active", "true"))
+  await page.waitForTimeout(250)
+  expect(await steady()).toEqual(rest.map(() => true))
+})

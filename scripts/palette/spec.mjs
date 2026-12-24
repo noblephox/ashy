@@ -154,6 +154,12 @@ export const NIGHT = {
    as a share of --wash; the states stack on it. Light's rest on the card. */
 export const CONTROL_REST = 0.095
 
+/* The fill of a badge or a tag in Dark, as a share of --wash: a step that reads
+   as "lighter than what it is on" and stays quieter than a control. In Light it
+   is white. The edge is this much of a separator's. */
+export const PILL = 0.065
+export const PILL_LINE = 0.9
+
 /* `--divider`: the hairline inside a card or between table rows, as a share of
    the separator's strength. A table head's own rule stays a full `--border`. */
 export const DIVIDER = 0.66
@@ -169,7 +175,8 @@ export const DIVIDER = 0.66
             anything, a lit row or an open control included)
    See-through: what appears under the pointer, and every other line, so a box's
    edge is laid on the box's own fill. Solid: what must not change as its row
-   lights up (labels, badges, the lines between rows), and whole rows (seams).
+   lights up (the lines between rows), what holds things, and whole rows (seams).
+   Dark's badges are see-through too: solid, they are dark holes in a lit row.
    A control: lit is one hover step on its own white (--control-ground; Dark's
    control is see-through, so nothing), pressed is pushed into the surface,
    disabled has no fill. Told apart everywhere (R23). */
@@ -184,7 +191,15 @@ export const ON_SURFACE = {
   "--table-hover": ["--wash", "--row-a", "--surface"],
   // The row whose details are open: the same step once more.
   "--table-open": ["--wash", "--row-a", "--table-hover"],
-  "--pill-bg": ["--wash", "--pill-bg-a", "--status-ground"],
+  // A badge or a tag, and a badge of a status. In Dark see-through: on a lit or
+  // an open row it stands off that row as it does off a resting one. In Light on
+  // white wherever it stands, lighter than any row: see-through it goes brown.
+  "--pill-ground": ["--card", "--clean-a", null],
+  "--pill-bg": ["--wash", "--pill-bg-a", "--pill-ground"],
+  "--pill-line": ["--line-ink", "--pill-line-a", null],
+  "--warn-pill": ["--warn-ink", "--warn-a", "--pill-ground"],
+  "--info-pill": ["--info-ink", "--info-a", "--pill-ground"],
+  "--danger-pill": ["--danger-ink", "--danger-a", "--pill-ground"],
   "--press": ["--wash", "--press-a", "--table-hover"],
   "--muted": ["--wash", "--quiet-a", "--surface"],
   "--secondary": ["--wash", "--quiet-a", "--surface"],

@@ -83,6 +83,7 @@
   --line-ink: oklch(0.162 0 0); /* #0e0e0e */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -132,7 +133,7 @@
   --night-on-card-label-ink: oklch(0.831 0 0); /* #c7c7c7 */
   --night-on-card-press-ink: oklch(0.635 0 0); /* #8b8b8b */
   --night-on-card-row-a: 8.20%;
-  --night-on-card-pill-bg-a: 8.20%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -149,6 +150,7 @@
   --night-line-ink: oklch(0.808 0 0); /* #c0c0c0 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -219,6 +221,7 @@
   --line-ink: oklch(0 0 0); /* #000000 */
   --line-a: 20.35%;
   --divider-a: 13.43%;
+  --pill-line-a: 18.32%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -268,7 +271,7 @@
   --night-on-card-label-ink: oklch(0.881 0 0); /* #d8d8d8 */
   --night-on-card-press-ink: oklch(0.67 0 0); /* #959595 */
   --night-on-card-row-a: 8.35%;
-  --night-on-card-pill-bg-a: 8.35%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -285,6 +288,7 @@
   --night-line-ink: oklch(0.985 0 0); /* #fafafa */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -355,6 +359,7 @@
   --line-ink: oklch(0.174 0.0403 61.2); /* #1d0b00 */
   --line-a: 21.55%;
   --divider-a: 14.22%;
+  --pill-line-a: 19.40%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -404,7 +409,7 @@
   --night-on-card-label-ink: oklch(0.882 0.0188 56); /* #e2d5cd */
   --night-on-card-press-ink: oklch(0.671 0.0166 56); /* #9e938c */
   --night-on-card-row-a: 8.35%;
-  --night-on-card-pill-bg-a: 8.35%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -421,6 +426,7 @@
   --night-line-ink: oklch(0.968 0.0185 56); /* #fff2e9 */
   --night-line-a: 16.45%;
   --night-divider-a: 10.86%;
+  --night-pill-line-a: 14.81%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -491,6 +497,7 @@
   --line-ink: oklch(0.187 0.0384 84); /* #1b1100 */
   --line-a: 21.95%;
   --divider-a: 14.49%;
+  --pill-line-a: 19.76%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -540,7 +547,7 @@
   --night-on-card-label-ink: oklch(0.881 0.0188 82); /* #ded7ca */
   --night-on-card-press-ink: oklch(0.67 0.0166 82); /* #9a958a */
   --night-on-card-row-a: 8.35%;
-  --night-on-card-pill-bg-a: 8.35%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -557,6 +564,7 @@
   --night-line-ink: oklch(0.98 0.0187 82); /* #fff8eb */
   --night-line-a: 16.15%;
   --night-divider-a: 10.66%;
+  --night-pill-line-a: 14.54%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -627,6 +635,7 @@
   --line-ink: oklch(0.157 0.0469 136.5); /* #041100 */
   --line-a: 21.45%;
   --divider-a: 14.16%;
+  --pill-line-a: 19.31%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -676,7 +685,7 @@
   --night-on-card-label-ink: oklch(0.878 0.0188 139); /* #d1dace */
   --night-on-card-press-ink: oklch(0.668 0.0166 139); /* #90978e */
   --night-on-card-row-a: 8.35%;
-  --night-on-card-pill-bg-a: 8.35%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -693,6 +702,7 @@
   --night-line-ink: oklch(0.983 0.0188 139); /* #f3fdf0 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -763,6 +773,7 @@
   --line-ink: oklch(0.185 0.0334 180.7); /* #001713 */
   --line-a: 21.95%;
   --divider-a: 14.49%;
+  --pill-line-a: 19.76%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -812,7 +823,7 @@
   --night-on-card-label-ink: oklch(0.878 0.0188 185); /* #cadbd8 */
   --night-on-card-press-ink: oklch(0.668 0.0166 185); /* #8a9896 */
   --night-on-card-row-a: 8.35%;
-  --night-on-card-pill-bg-a: 8.35%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -829,6 +840,7 @@
   --night-line-ink: oklch(0.982 0.0188 185); /* #ecfefb */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -899,6 +911,7 @@
   --line-ink: oklch(0.177 0.0347 228.9); /* #00131d */
   --line-a: 21.75%;
   --divider-a: 14.36%;
+  --pill-line-a: 19.58%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -948,7 +961,7 @@
   --night-on-card-label-ink: oklch(0.879 0.0188 228); /* #cbdae1 */
   --night-on-card-press-ink: oklch(0.669 0.0166 228); /* #8b979d */
   --night-on-card-row-a: 8.35%;
-  --night-on-card-pill-bg-a: 8.35%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -965,6 +978,7 @@
   --night-line-ink: oklch(0.969 0.0186 228); /* #e9f8ff */
   --night-line-a: 16.35%;
   --night-divider-a: 10.79%;
+  --night-pill-line-a: 14.72%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -1035,6 +1049,7 @@
   --line-ink: oklch(0.107 0.0434 259.9); /* #000313 */
   --line-a: 20.65%;
   --divider-a: 13.63%;
+  --pill-line-a: 18.59%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -1084,7 +1099,7 @@
   --night-on-card-label-ink: oklch(0.881 0.0188 277); /* #d4d7e5 */
   --night-on-card-press-ink: oklch(0.671 0.0166 277); /* #9395a0 */
   --night-on-card-row-a: 8.35%;
-  --night-on-card-pill-bg-a: 8.35%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -1101,6 +1116,7 @@
   --night-line-ink: oklch(0.961 0.0184 277); /* #eff1ff */
   --night-line-a: 16.60%;
   --night-divider-a: 10.96%;
+  --night-pill-line-a: 14.94%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -1171,6 +1187,7 @@
   --line-ink: oklch(0.121 0.0556 328.8); /* #100010 */
   --line-a: 20.75%;
   --divider-a: 13.70%;
+  --pill-line-a: 18.68%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -1220,7 +1237,7 @@
   --night-on-card-label-ink: oklch(0.883 0.0188 326); /* #dfd4df */
   --night-on-card-press-ink: oklch(0.672 0.0166 326); /* #9c939c */
   --night-on-card-row-a: 8.35%;
-  --night-on-card-pill-bg-a: 8.35%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -1237,6 +1254,7 @@
   --night-line-ink: oklch(0.979 0.0183 326); /* #fff4ff */
   --night-line-a: 16.25%;
   --night-divider-a: 10.73%;
+  --night-pill-line-a: 14.63%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -1307,6 +1325,7 @@
   --line-ink: oklch(0.162 0 0); /* #0e0e0e */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -1356,7 +1375,7 @@
   --night-on-card-label-ink: oklch(0.831 0 0); /* #c7c7c7 */
   --night-on-card-press-ink: oklch(0.635 0 0); /* #8b8b8b */
   --night-on-card-row-a: 8.20%;
-  --night-on-card-pill-bg-a: 8.20%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -1373,6 +1392,7 @@
   --night-line-ink: oklch(0.808 0 0); /* #c0c0c0 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -1443,6 +1463,7 @@
   --line-ink: oklch(0.336 0.0917 47.8); /* #5b2400 */
   --line-a: 18.45%;
   --divider-a: 12.18%;
+  --pill-line-a: 16.61%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -1492,7 +1513,7 @@
   --night-on-card-label-ink: oklch(0.835 0.0544 56); /* #e5c0a7 */
   --night-on-card-press-ink: oklch(0.639 0.0481 55.9); /* #a38570 */
   --night-on-card-row-a: 8.20%;
-  --night-on-card-pill-bg-a: 8.20%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.00%;
@@ -1509,6 +1530,7 @@
   --night-line-ink: oklch(0.812 0.0544 56); /* #deb9a0 */
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
+  --night-pill-line-a: 14.40%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -1579,6 +1601,7 @@
   --line-ink: oklch(0.362 0.0767 74.1); /* #553600 */
   --line-a: 19.55%;
   --divider-a: 12.90%;
+  --pill-line-a: 17.60%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -1628,7 +1651,7 @@
   --night-on-card-label-ink: oklch(0.831 0.0543 82); /* #dac5a0 */
   --night-on-card-press-ink: oklch(0.636 0.048 82); /* #9a896a */
   --night-on-card-row-a: 8.20%;
-  --night-on-card-pill-bg-a: 8.20%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.00%;
   --night-on-card-hover-a: 16.00%;
@@ -1645,6 +1668,7 @@
   --night-line-ink: oklch(0.809 0.0543 82); /* #d2be99 */
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
+  --night-pill-line-a: 14.40%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -1715,6 +1739,7 @@
   --line-ink: oklch(0.295 0.0942 139.7); /* #0c3700 */
   --line-a: 18.15%;
   --divider-a: 11.98%;
+  --pill-line-a: 16.34%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -1764,7 +1789,7 @@
   --night-on-card-label-ink: oklch(0.824 0.0544 139); /* #b4cfad */
   --night-on-card-press-ink: oklch(0.63 0.0481 139); /* #7b9175 */
   --night-on-card-row-a: 8.15%;
-  --night-on-card-pill-bg-a: 8.15%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -1781,6 +1806,7 @@
   --night-line-ink: oklch(0.802 0.0544 139); /* #adc7a6 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -1851,6 +1877,7 @@
   --line-ink: oklch(0.365 0.0677 176.8); /* #004a3d */
   --line-a: 19.60%;
   --divider-a: 12.94%;
+  --pill-line-a: 17.64%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -1900,7 +1927,7 @@
   --night-on-card-label-ink: oklch(0.823 0.0543 185); /* #9ed1ca */
   --night-on-card-press-ink: oklch(0.629 0.0479 184.9); /* #68938d */
   --night-on-card-row-a: 8.15%;
-  --night-on-card-pill-bg-a: 8.15%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -1917,6 +1944,7 @@
   --night-line-ink: oklch(0.8 0.0543 185); /* #97cac2 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -1987,6 +2015,7 @@
   --line-ink: oklch(0.345 0.076 237.7); /* #003e5c */
   --line-a: 19.00%;
   --divider-a: 12.54%;
+  --pill-line-a: 17.10%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -2036,7 +2065,7 @@
   --night-on-card-label-ink: oklch(0.826 0.0543 228); /* #a2cee2 */
   --night-on-card-press-ink: oklch(0.632 0.048 228.1); /* #6b90a1 */
   --night-on-card-row-a: 8.15%;
-  --night-on-card-pill-bg-a: 8.15%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -2053,6 +2082,7 @@
   --night-line-ink: oklch(0.804 0.0543 228); /* #9bc6db */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -2123,6 +2153,7 @@
   --line-ink: oklch(0.195 0.1009 264.5); /* #010c41 */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -2172,7 +2203,7 @@
   --night-on-card-label-ink: oklch(0.833 0.0544 277); /* #bfc6ec */
   --night-on-card-press-ink: oklch(0.637 0.0482 276.9); /* #8389a9 */
   --night-on-card-row-a: 8.20%;
-  --night-on-card-pill-bg-a: 8.20%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -2189,6 +2220,7 @@
   --night-line-ink: oklch(0.81 0.0544 277); /* #b7bee5 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -2259,6 +2291,7 @@
   --line-ink: oklch(0.241 0.1105 328.8); /* #390038 */
   --line-a: 16.20%;
   --divider-a: 10.69%;
+  --pill-line-a: 14.58%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -2308,7 +2341,7 @@
   --night-on-card-label-ink: oklch(0.838 0.0543 326); /* #ddbedd */
   --night-on-card-press-ink: oklch(0.641 0.0481 326); /* #9c839d */
   --night-on-card-row-a: 8.20%;
-  --night-on-card-pill-bg-a: 8.20%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -2325,6 +2358,7 @@
   --night-line-ink: oklch(0.815 0.0544 326); /* #d6b7d6 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -2395,6 +2429,7 @@
   --line-ink: oklch(0.438 0 0); /* #525252 */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -2444,7 +2479,7 @@
   --night-on-card-label-ink: oklch(0.774 0 0); /* #b5b5b5 */
   --night-on-card-press-ink: oklch(0.6 0 0); /* #808080 */
   --night-on-card-row-a: 8.00%;
-  --night-on-card-pill-bg-a: 8.00%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -2461,6 +2496,7 @@
   --night-line-ink: oklch(0.663 0 0); /* #939393 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -2531,6 +2567,7 @@
   --line-ink: oklch(0.514 0.1478 44.7); /* #a94300 */
   --line-a: 16.35%;
   --divider-a: 10.79%;
+  --pill-line-a: 14.72%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -2580,7 +2617,7 @@
   --night-on-card-label-ink: oklch(0.78 0.0698 55.9); /* #dbac8c */
   --night-on-card-press-ink: oklch(0.605 0.062 55.8); /* #9f785e */
   --night-on-card-row-a: 8.00%;
-  --night-on-card-pill-bg-a: 8.00%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.00%;
   --night-on-card-hover-a: 16.00%;
@@ -2597,6 +2634,7 @@
   --night-line-ink: oklch(0.669 0.0703 55.8); /* #b78a6b */
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
+  --night-pill-line-a: 14.40%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -2667,6 +2705,7 @@
   --line-ink: oklch(0.54 0.1161 71.2); /* #986100 */
   --line-a: 18.20%;
   --divider-a: 12.01%;
+  --pill-line-a: 16.38%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -2716,7 +2755,7 @@
   --night-on-card-label-ink: oklch(0.776 0.0696 81.9); /* #ccb283 */
   --night-on-card-press-ink: oklch(0.601 0.0615 81.8); /* #937d56 */
   --night-on-card-row-a: 8.00%;
-  --night-on-card-pill-bg-a: 8.00%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.00%;
   --night-on-card-hover-a: 16.00%;
@@ -2733,6 +2772,7 @@
   --night-line-ink: oklch(0.665 0.0697 81.8); /* #a99062 */
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
+  --night-pill-line-a: 14.40%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -2803,6 +2843,7 @@
   --line-ink: oklch(0.457 0.1475 140.7); /* #196a03 */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -2852,7 +2893,7 @@
   --night-on-card-label-ink: oklch(0.768 0.0698 139); /* #9dbf94 */
   --night-on-card-press-ink: oklch(0.594 0.062 139); /* #6c8864 */
   --night-on-card-row-a: 8.00%;
-  --night-on-card-pill-bg-a: 8.00%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -2869,6 +2910,7 @@
   --night-line-ink: oklch(0.657 0.0703 139); /* #7b9c72 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -2939,6 +2981,7 @@
   --line-ink: oklch(0.546 0.1021 176); /* #00836e */
   --line-a: 18.30%;
   --divider-a: 12.08%;
+  --pill-line-a: 16.47%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -2988,7 +3031,7 @@
   --night-on-card-label-ink: oklch(0.766 0.0693 184.8); /* #7fc2b9 */
   --night-on-card-press-ink: oklch(0.594 0.0609 184.7); /* #528a83 */
   --night-on-card-row-a: 8.00%;
-  --night-on-card-pill-bg-a: 8.00%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -3005,6 +3048,7 @@
   --night-line-ink: oklch(0.656 0.069 184.6); /* #5d9f96 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -3075,6 +3119,7 @@
   --line-ink: oklch(0.522 0.1194 239.9); /* #0071a7 */
   --line-a: 17.25%;
   --divider-a: 11.39%;
+  --pill-line-a: 15.53%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -3124,7 +3169,7 @@
   --night-on-card-label-ink: oklch(0.77 0.0695 228.2); /* #85bed7 */
   --night-on-card-press-ink: oklch(0.597 0.0614 228.4); /* #57879c */
   --night-on-card-row-a: 8.00%;
-  --night-on-card-pill-bg-a: 8.00%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -3141,6 +3186,7 @@
   --night-line-ink: oklch(0.66 0.0695 228.4); /* #639bb4 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -3211,6 +3257,7 @@
   --line-ink: oklch(0.461 0.1394 271.4); /* #3e4fa5 */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -3260,7 +3307,7 @@
   --night-on-card-label-ink: oklch(0.777 0.0699 276.9); /* #abb3e4 */
   --night-on-card-press-ink: oklch(0.603 0.0621 276.8); /* #777ea7 */
   --night-on-card-row-a: 8.00%;
-  --night-on-card-pill-bg-a: 8.00%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.05%;
@@ -3277,6 +3324,7 @@
   --night-line-ink: oklch(0.666 0.0705 276.8); /* #8991c0 */
   --night-line-a: 16.05%;
   --night-divider-a: 10.59%;
+  --night-pill-line-a: 14.45%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -3347,6 +3395,7 @@
   --line-ink: oklch(0.503 0.1707 328); /* #953694 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 0.00%;
   --clean-a: 100.00%;
   --overlay-band-ink: var(--on-card-wash);
@@ -3396,7 +3445,7 @@
   --night-on-card-label-ink: oklch(0.783 0.0698 326); /* #d0a9d1 */
   --night-on-card-press-ink: oklch(0.608 0.062 326.1); /* #967697 */
   --night-on-card-row-a: 8.00%;
-  --night-on-card-pill-bg-a: 8.00%;
+  --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
   --night-on-card-hover-a: 16.00%;
@@ -3413,6 +3462,7 @@
   --night-line-ink: oklch(0.672 0.0703 326.1); /* #ad87ad */
   --night-line-a: 16.00%;
   --night-divider-a: 10.56%;
+  --night-pill-line-a: 14.40%;
   --night-control-a: 9.50%;
   --night-clean-a: 0.00%;
   --night-control-ground: transparent;
@@ -3451,7 +3501,7 @@
   --on-card-label-ink: oklch(0.831 0 0); /* #c7c7c7 */
   --on-card-press-ink: oklch(0.635 0 0); /* #8b8b8b */
   --on-card-row-a: 8.20%;
-  --on-card-pill-bg-a: 8.20%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -3485,6 +3535,7 @@
   --line-ink: oklch(0.808 0 0); /* #c0c0c0 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -3532,7 +3583,7 @@
   --on-card-label-ink: oklch(0.882 0 0); /* #d8d8d8 */
   --on-card-press-ink: oklch(0.671 0 0); /* #959595 */
   --on-card-row-a: 8.35%;
-  --on-card-pill-bg-a: 8.35%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -3566,6 +3617,7 @@
   --line-ink: oklch(0.986 0 0); /* #fafafa */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -3613,7 +3665,7 @@
   --on-card-label-ink: oklch(0.883 0.013 56); /* #dfd6d0 */
   --on-card-press-ink: oklch(0.672 0.0111 56); /* #9b948f */
   --on-card-row-a: 8.35%;
-  --on-card-pill-bg-a: 8.35%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -3647,6 +3699,7 @@
   --line-ink: oklch(0.978 0.0128 56); /* #fff6ef */
   --line-a: 16.25%;
   --divider-a: 10.73%;
+  --pill-line-a: 14.63%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -3694,7 +3747,7 @@
   --on-card-label-ink: oklch(0.882 0.013 82); /* #dcd7cf */
   --on-card-press-ink: oklch(0.671 0.0111 82); /* #99958e */
   --on-card-row-a: 8.35%;
-  --on-card-pill-bg-a: 8.35%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -3728,6 +3781,7 @@
   --line-ink: oklch(0.986 0.0131 82); /* #fffaf1 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -3775,7 +3829,7 @@
   --on-card-label-ink: oklch(0.88 0.013 139); /* #d3dad1 */
   --on-card-press-ink: oklch(0.669 0.0111 139); /* #929790 */
   --on-card-row-a: 8.35%;
-  --on-card-pill-bg-a: 8.35%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -3809,6 +3863,7 @@
   --line-ink: oklch(0.984 0.0131 139); /* #f5fcf4 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -3856,7 +3911,7 @@
   --on-card-label-ink: oklch(0.88 0.013 185); /* #cedad8 */
   --on-card-press-ink: oklch(0.669 0.0111 185); /* #8e9796 */
   --on-card-row-a: 8.35%;
-  --on-card-pill-bg-a: 8.35%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.05%;
@@ -3890,6 +3945,7 @@
   --line-ink: oklch(0.984 0.0131 185); /* #f0fdfb */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -3937,7 +3993,7 @@
   --on-card-label-ink: oklch(0.88 0.013 228); /* #cfd9de */
   --on-card-press-ink: oklch(0.67 0.0111 228); /* #8e979b */
   --on-card-row-a: 8.35%;
-  --on-card-pill-bg-a: 8.35%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -3971,6 +4027,7 @@
   --line-ink: oklch(0.978 0.013 228); /* #effaff */
   --line-a: 16.15%;
   --divider-a: 10.66%;
+  --pill-line-a: 14.54%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4018,7 +4075,7 @@
   --on-card-label-ink: oklch(0.882 0.0131 277); /* #d6d8e1 */
   --on-card-press-ink: oklch(0.671 0.0111 277); /* #94959d */
   --on-card-row-a: 8.35%;
-  --on-card-pill-bg-a: 8.35%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -4052,6 +4109,7 @@
   --line-ink: oklch(0.973 0.0127 277); /* #f3f5ff */
   --line-a: 16.35%;
   --divider-a: 10.79%;
+  --pill-line-a: 14.72%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4099,7 +4157,7 @@
   --on-card-label-ink: oklch(0.883 0.013 326); /* #ddd6dd */
   --on-card-press-ink: oklch(0.672 0.0111 326); /* #9a949a */
   --on-card-row-a: 8.35%;
-  --on-card-pill-bg-a: 8.35%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -4133,6 +4191,7 @@
   --line-ink: oklch(0.985 0.013 326); /* #fff7ff */
   --line-a: 16.10%;
   --divider-a: 10.63%;
+  --pill-line-a: 14.49%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4180,7 +4239,7 @@
   --on-card-label-ink: oklch(0.831 0 0); /* #c7c7c7 */
   --on-card-press-ink: oklch(0.635 0 0); /* #8b8b8b */
   --on-card-row-a: 8.20%;
-  --on-card-pill-bg-a: 8.20%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -4214,6 +4273,7 @@
   --line-ink: oklch(0.808 0 0); /* #c0c0c0 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4261,7 +4321,7 @@
   --on-card-label-ink: oklch(0.833 0.0358 56); /* #dbc3b2 */
   --on-card-press-ink: oklch(0.638 0.0307 56); /* #9b877a */
   --on-card-row-a: 8.20%;
-  --on-card-pill-bg-a: 8.20%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -4295,6 +4355,7 @@
   --line-ink: oklch(0.81 0.0358 56); /* #d4bcab */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4342,7 +4403,7 @@
   --on-card-label-ink: oklch(0.831 0.0358 82); /* #d3c6ae */
   --on-card-press-ink: oklch(0.636 0.0307 82); /* #948976 */
   --on-card-row-a: 8.20%;
-  --on-card-pill-bg-a: 8.20%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -4376,6 +4437,7 @@
   --line-ink: oklch(0.808 0.0358 82); /* #ccbfa7 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4423,7 +4485,7 @@
   --on-card-label-ink: oklch(0.826 0.0358 139); /* #bbccb6 */
   --on-card-press-ink: oklch(0.632 0.0307 139); /* #818f7d */
   --on-card-row-a: 8.15%;
-  --on-card-pill-bg-a: 8.15%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.00%;
@@ -4457,6 +4519,7 @@
   --line-ink: oklch(0.804 0.0358 139); /* #b4c5af */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4504,7 +4567,7 @@
   --on-card-label-ink: oklch(0.825 0.0358 185); /* #adcec9 */
   --on-card-press-ink: oklch(0.631 0.0307 185); /* #75908c */
   --on-card-row-a: 8.15%;
-  --on-card-pill-bg-a: 8.15%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.05%;
@@ -4538,6 +4601,7 @@
   --line-ink: oklch(0.803 0.0358 185); /* #a6c7c1 */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4585,7 +4649,7 @@
   --on-card-label-ink: oklch(0.828 0.0358 228); /* #afccd9 */
   --on-card-press-ink: oklch(0.633 0.0307 228); /* #778e99 */
   --on-card-row-a: 8.15%;
-  --on-card-pill-bg-a: 8.15%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.05%;
@@ -4619,6 +4683,7 @@
   --line-ink: oklch(0.805 0.0358 228); /* #a8c4d2 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4666,7 +4731,7 @@
   --on-card-label-ink: oklch(0.832 0.0358 277); /* #c1c6e0 */
   --on-card-press-ink: oklch(0.636 0.0307 277); /* #868a9e */
   --on-card-row-a: 8.20%;
-  --on-card-pill-bg-a: 8.20%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -4700,6 +4765,7 @@
   --line-ink: oklch(0.809 0.0358 277); /* #babfd8 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4747,7 +4813,7 @@
   --on-card-label-ink: oklch(0.835 0.0358 326); /* #d6c1d6 */
   --on-card-press-ink: oklch(0.639 0.0307 326); /* #968696 */
   --on-card-row-a: 8.20%;
-  --on-card-pill-bg-a: 8.20%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -4781,6 +4847,7 @@
   --line-ink: oklch(0.812 0.0358 326); /* #cebace */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4828,7 +4895,7 @@
   --on-card-label-ink: oklch(0.775 0 0); /* #b6b6b6 */
   --on-card-press-ink: oklch(0.6 0 0); /* #808080 */
   --on-card-row-a: 8.05%;
-  --on-card-pill-bg-a: 8.05%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.90%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -4862,6 +4929,7 @@
   --line-ink: oklch(0.663 0 0); /* #939393 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4909,7 +4977,7 @@
   --on-card-label-ink: oklch(0.779 0.0586 56); /* #d5ae93 */
   --on-card-press-ink: oklch(0.603 0.0503 56); /* #997a64 */
   --on-card-row-a: 8.05%;
-  --on-card-pill-bg-a: 8.05%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.95%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -4943,6 +5011,7 @@
   --line-ink: oklch(0.668 0.0587 56); /* #b18c72 */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -4990,7 +5059,7 @@
   --on-card-label-ink: oklch(0.776 0.0586 82); /* #c9b38c */
   --on-card-press-ink: oklch(0.6 0.0503 82); /* #907e5e */
   --on-card-row-a: 8.05%;
-  --on-card-pill-bg-a: 8.05%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.95%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.00%;
@@ -5024,6 +5093,7 @@
   --line-ink: oklch(0.664 0.0587 82); /* #a6906a */
   --line-a: 16.00%;
   --divider-a: 10.56%;
+  --pill-line-a: 14.40%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -5071,7 +5141,7 @@
   --on-card-label-ink: oklch(0.769 0.0586 139); /* #a1bd9a */
   --on-card-press-ink: oklch(0.595 0.0503 139); /* #708669 */
   --on-card-row-a: 8.00%;
-  --on-card-pill-bg-a: 8.00%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.90%;
   --on-card-label-a: 16.00%;
   --on-card-hover-a: 16.05%;
@@ -5105,6 +5175,7 @@
   --line-ink: oklch(0.658 0.0588 139); /* #7f9b78 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -5152,7 +5223,7 @@
   --on-card-label-ink: oklch(0.768 0.0586 185); /* #89c0b8 */
   --on-card-press-ink: oklch(0.594 0.0502 185); /* #5b8882 */
   --on-card-row-a: 8.00%;
-  --on-card-pill-bg-a: 8.00%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.90%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -5186,6 +5257,7 @@
   --line-ink: oklch(0.656 0.0586 184.9); /* #679d96 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -5233,7 +5305,7 @@
   --on-card-label-ink: oklch(0.771 0.0586 228); /* #8dbdd2 */
   --on-card-press-ink: oklch(0.596 0.0503 228); /* #5f8597 */
   --on-card-row-a: 8.00%;
-  --on-card-pill-bg-a: 8.00%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.90%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -5267,6 +5339,7 @@
   --line-ink: oklch(0.659 0.0586 228.1); /* #6b9aaf */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -5314,7 +5387,7 @@
   --on-card-label-ink: oklch(0.777 0.0586 277); /* #adb4dd */
   --on-card-press-ink: oklch(0.601 0.0503 277); /* #797e9f */
   --on-card-row-a: 8.05%;
-  --on-card-pill-bg-a: 8.05%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.95%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -5348,6 +5421,7 @@
   --line-ink: oklch(0.666 0.0588 277); /* #8a91b8 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -5395,7 +5469,7 @@
   --on-card-label-ink: oklch(0.782 0.0586 326); /* #ccaccd */
   --on-card-press-ink: oklch(0.605 0.0503 326); /* #927892 */
   --on-card-row-a: 8.05%;
-  --on-card-pill-bg-a: 8.05%;
+  --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.95%;
   --on-card-label-a: 16.05%;
   --on-card-hover-a: 16.05%;
@@ -5429,6 +5503,7 @@
   --line-ink: oklch(0.67 0.0587 326); /* #a989a9 */
   --line-a: 16.05%;
   --divider-a: 10.59%;
+  --pill-line-a: 14.45%;
   --control-a: 9.50%;
   --clean-a: 0.00%;
   --overlay-band-ink: var(--background);
@@ -5494,6 +5569,7 @@
   --line-ink: var(--night-line-ink);
   --line-a: var(--night-line-a);
   --divider-a: var(--night-divider-a);
+  --pill-line-a: var(--night-pill-line-a);
   --control-a: var(--night-control-a);
   --clean-a: var(--night-clean-a);
   --control-ground: var(--night-control-ground);
@@ -7087,7 +7163,12 @@
   --accent: color-mix(in srgb, var(--wash) var(--hover-a), var(--surface));
   --table-hover: color-mix(in srgb, var(--wash) var(--row-a), var(--surface));
   --table-open: color-mix(in srgb, var(--wash) var(--row-a), var(--table-hover));
-  --pill-bg: color-mix(in srgb, var(--wash) var(--pill-bg-a), var(--status-ground));
+  --pill-ground: color-mix(in srgb, var(--card) var(--clean-a), transparent);
+  --pill-bg: color-mix(in srgb, var(--wash) var(--pill-bg-a), var(--pill-ground));
+  --pill-line: color-mix(in srgb, var(--line-ink) var(--pill-line-a), transparent);
+  --warn-pill: color-mix(in srgb, var(--warn-ink) var(--warn-a), var(--pill-ground));
+  --info-pill: color-mix(in srgb, var(--info-ink) var(--info-a), var(--pill-ground));
+  --danger-pill: color-mix(in srgb, var(--danger-ink) var(--danger-a), var(--pill-ground));
   --press: color-mix(in srgb, var(--wash) var(--press-a), var(--table-hover));
   --muted: color-mix(in srgb, var(--wash) var(--quiet-a), var(--surface));
   --secondary: color-mix(in srgb, var(--wash) var(--quiet-a), var(--surface));
@@ -7119,7 +7200,6 @@
 :where(:is(:is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])), .dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface]))) :is(.bg-segment-pill, .bg-segment-track > :is([data-slot="tabs-trigger"][data-active], [data-slot="segmented-item"][aria-checked="true"], [role="radio"][aria-checked="true"])) > *) {
   --label: var(--seg-track-bg);
   --table-hover: var(--seg-track-bg);
-  --pill-bg: var(--seg-track-bg);
 }
 
 :where([data-slot="popover-content"] .row-host) {

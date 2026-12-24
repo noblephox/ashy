@@ -28,9 +28,9 @@ export type Tone = "ok" | "warn" | "danger" | "info" | "neutral"
  */
 export const TONE_CLASS: Record<Tone, string> = {
   ok: "border-border bg-pill bg-clip-border text-label-fg [&>svg]:text-ok-icon",
-  warn: "border-warn-edge bg-warn-bg bg-clip-border text-warn-fg",
-  danger: "border-danger-edge bg-danger-bg bg-clip-border text-danger-fg",
-  info: "border-info-edge bg-info-bg bg-clip-border text-info-fg",
+  warn: "border-warn-edge bg-warn-pill bg-clip-border text-warn-fg",
+  danger: "border-danger-edge bg-danger-pill bg-clip-border text-danger-fg",
+  info: "border-info-edge bg-info-pill bg-clip-border text-info-fg",
   neutral: "border-border bg-pill bg-clip-border text-label-fg",
 }
 

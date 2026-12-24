@@ -40,7 +40,7 @@ describe("What is well is quiet", () => {
       [...TONE_CLASS.neutral.split(" "), "[&>svg]:text-ok-icon"].sort()
     )
     for (const tone of ["warn", "danger", "info"] as const)
-      expect(TONE_CLASS[tone]).toContain(`bg-${tone}-bg`)
+      expect(TONE_CLASS[tone]).toContain(`bg-${tone}-pill`)
   })
 
   it("holds on badges, feed icons and deltas alike", () => {

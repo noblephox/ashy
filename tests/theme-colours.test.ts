@@ -371,7 +371,7 @@ describe("theme colours", () => {
           expect(ash(name)[1], name).toBeLessThan(1e-3)
         else expect(ash(name)[1], name).toBeGreaterThan(5e-4)
       }
-      // --pill-bg is accent-independent (pure card white in Light; base-tinted --table-hover in Dark).
+      // --pill-bg is accent-independent (white in Light, a tinted share of --wash in Dark).
       expect(coral("--pill-bg"), "--pill-bg").toEqual(ash("--pill-bg"))
       if (mode === "light" || surface === "graphite")
         expect(ash("--pill-bg")[1], "--pill-bg").toBeLessThan(1e-3)
@@ -727,7 +727,8 @@ describe("theme colours", () => {
     expect(themes).toContain(":is(.bg-control, .bg-control-set, .bg-chip)")
     expect(themes).toContain('[data-slot="code-editor"].bg-control > *')
     expect(themes).toContain("--label: var(--seg-track-bg);")
-    expect(themes).toContain("--pill-bg: var(--seg-track-bg);")
+    // A count on the chosen tab lifts off it, as off a row.
+    expect(themes).not.toContain("--pill-bg: var(--seg-track-bg);")
     expect(themes).toContain("--input: var(--danger-box-input);")
     expect(themes).toContain("--primary-edge: var(--foreground);")
     expect(themes).not.toContain(

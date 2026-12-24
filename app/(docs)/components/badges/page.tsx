@@ -102,10 +102,9 @@ export default function BadgesPage() {
             <code>OverflowList</code> labels share one rounded bordered pill
             style (
             <code>rounded-full bg-pill border-border text-label-fg</code> using{" "}
-            <code>--pill-bg</code>, resting steadily on{" "}
-            <code>--table-hover</code> in Dark/Night and recessing on Dark/Night
-            active tabs so they stay readable, with no stacked-card strips
-            behind folded counts); <code>ComboboxChip</code> uses the stepped{" "}
+            <code>--pill-bg</code>, see-through in Dark, so they lift off a lit
+            row as off a resting one, with no stacked-card strips behind folded
+            counts); <code>ComboboxChip</code> uses the stepped{" "}
             <code>bg-label</code> fill inside inputs, while status{" "}
             <code>StatusBadge</code> tones wear{" "}
             <code>border-{"{status}"}-edge</code>.{" "}
