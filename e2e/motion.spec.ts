@@ -154,3 +154,21 @@ test("the navigation panel and its shade move as one", async ({ page }) => {
   expect(speeds?.[0]).toBeTruthy()
   expect(speeds![0]).toEqual(speeds![1])
 })
+
+test("a tab shows its content at once", async ({ page }) => {
+  await page.goto("/demo/system", { waitUntil: "networkidle" })
+  const faint = await page.evaluate(async () => {
+    const tab = document.querySelector<HTMLElement>(
+      "[data-slot=tabs-trigger]:not([data-active])"
+    )!
+    tab.click()
+    const seen: string[] = []
+    for (let i = 0; i < 12; i++) {
+      await new Promise(requestAnimationFrame)
+      const panel = document.querySelector("[data-slot=tabs-content]")
+      seen.push(panel ? getComputedStyle(panel).opacity : "none")
+    }
+    return seen.filter((opacity) => opacity !== "1")
+  })
+  expect(faint).toEqual([])
+})
