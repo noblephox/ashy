@@ -13,7 +13,7 @@ import {
 import { demoApi } from "@/app/demo/_lib/api"
 import { demoEntities } from "@/app/demo/_lib/entities"
 import { ITEM_STATUS } from "@/app/demo/_lib/filters"
-import { LEVELS, LOAD_WARN } from "@/app/demo/_lib/levels"
+import { LEVELS, LOAD_WARN, loadTone } from "@/app/demo/_lib/levels"
 import type {
   RoutingRule,
   WorkspaceItem,
@@ -187,7 +187,11 @@ export function ItemDetailScreen({
               label: "p95 latency",
               value: withUnit(item.latencyMs, "ms"),
             },
-            { label: "Error rate", value: `${decimal(item.errorRate, 2)}%` },
+            {
+              label: "Error rate",
+              value: `${decimal(item.errorRate, 2)}%`,
+              tone: loadTone(item.errorRate, LOAD_WARN.errorRate),
+            },
             {
               label: "Updated",
               value: <Time iso={item.updatedAt} mode="ago" />,

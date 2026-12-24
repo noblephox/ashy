@@ -45,6 +45,12 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
     const n = hub.groups.filter((group) => group[key] > 0).length
     return n ? `In ${plural(n, "alert group")}` : "None now"
   }
+  const worstFirst = [...hub.groups].sort(
+    (a, b) =>
+      b.criticalStreams - a.criticalStreams ||
+      b.warnStreams - a.warnStreams ||
+      a.healthPct - b.healthPct
+  )
   const lowest = [...hub.groups].sort((a, b) => a.healthPct - b.healthPct)[0]
   const mostFired = Math.max(1, ...hub.topChecks.map((check) => check.count))
   return (
@@ -130,7 +136,7 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
         note={plural(hub.groups.length, "alert group")}
       >
         <CappedList<ReportGroupSummary>
-          items={hub.groups}
+          items={worstFirst}
           cap={8}
           noun="groups"
           moreHref="/demo/groups"

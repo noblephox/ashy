@@ -398,7 +398,11 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
             {
               label: "Matched streams",
               value: streams.length,
-              hint: okCount ? `${formatNumber(okCount)} normal` : "None normal",
+              hint: !okCount
+                ? "None normal"
+                : okCount === streams.length
+                  ? "All normal"
+                  : `${formatNumber(okCount)} normal`,
             },
             {
               label: "Critical",

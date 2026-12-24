@@ -28,21 +28,29 @@ import { ActivityScreen } from "@/app/demo/(ashy)/_components/activity-screen"
 import { DEMO_NOTIFICATIONS_EVENT } from "@/app/demo/(ashy)/_components/demo-bell"
 import { ExecutionDetailScreen } from "@/app/demo/(ashy)/_components/execution-detail-screen"
 import { GroupsScreen } from "@/app/demo/(ashy)/_components/groups-screen"
+import { ItemDetailScreen } from "@/app/demo/(ashy)/_components/item-detail-screen"
 import { ItemFormScreen } from "@/app/demo/(ashy)/_components/item-form-screen"
+import { LiveStreamScreen } from "@/app/demo/(ashy)/_components/live-stream-screen"
 import { OverviewScreen } from "@/app/demo/(ashy)/_components/overview-screen"
+import { ReportGroupScreen } from "@/app/demo/(ashy)/_components/report-group-screen"
 import { ReportStreamScreen } from "@/app/demo/(ashy)/_components/report-stream-screen"
+import { ReportsHubScreen } from "@/app/demo/(ashy)/_components/reports-hub-screen"
 import { RulesScreen } from "@/app/demo/(ashy)/_components/rules-screen"
 import { SchedulesScreen } from "@/app/demo/(ashy)/_components/schedules-screen"
 import { SettingsScreen } from "@/app/demo/(ashy)/_components/settings-screen"
 import {
   getExecution,
+  getGroupReport,
+  getReportsHub,
   getStreamReport,
   listGroups,
   listSchedules,
+  listTelemetry,
   resetFleetStore,
 } from "@/app/demo/_lib/fleet-store"
 import {
   DEMO_NOW,
+  getItem,
   getOverview,
   getSettings,
   listActivity,
@@ -81,6 +89,42 @@ describe("F3 demo fixes", () => {
     expect(queue.textContent).toContain("96%")
     expect(queue.textContent).toContain("Nearly full")
     expect(queue.querySelector(".text-warn-label")).not.toBeNull()
+  })
+
+  it("figures say what matters: worst group first, critical before normal, one limit for errors", () => {
+    const wrap = (node: React.ReactNode) =>
+      render(<AshyProvider now={DEMO_NOW}>{node}</AshyProvider>)
+
+    // Reports: the groups with critical streams lead the list.
+    const hub = wrap(<ReportsHubScreen hub={getReportsHub()} />)
+    const facts = within(screen.getByRole("list", { name: "Alert groups" }))
+      .getAllByRole("listitem")
+      .map((row) => Number(/(\d+) critical/.exec(row.textContent!)?.[1] ?? 0))
+    expect(facts[0]).toBeGreaterThan(0)
+    expect(facts).toEqual([...facts].sort((a, b) => b - a))
+    hub.unmount()
+
+    // A group whose streams are all normal does not say the number twice.
+    const group = getReportsHub().groups.find((g) => !g.criticalStreams && !g.warnStreams)!
+    const report = wrap(<ReportGroupScreen report={getGroupReport(group.groupId)!} />)
+    expect(screen.getByText("All normal")).toBeInTheDocument()
+    report.unmount()
+
+    // Live stream leads with what is critical.
+    const stream = wrap(<LiveStreamScreen initial={listTelemetry()} />)
+    expect(
+      screen.getByText("Events by level").parentElement!.textContent
+    ).toMatch(/\d+critical/)
+    stream.unmount()
+
+    // An item's error rate turns amber at a limit, as its CPU does.
+    for (const [status, amber] of [["failed", true], ["active", false]] as const) {
+      const item = listItems({}).items.find((i) => i.status === status)!
+      const page = wrap(<ItemDetailScreen initial={getItem(item.id)!} />)
+      const cell = screen.getByText("Error rate").parentElement!
+      expect(cell.querySelector(".text-warn-label") !== null).toBe(amber)
+      page.unmount()
+    }
   })
 
   it("F3-1: Overview Unread alerts updates immediately when bell notifications change", async () => {

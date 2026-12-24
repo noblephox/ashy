@@ -119,10 +119,15 @@ export function healthClass(pct: number): string | undefined {
       : undefined
 }
 
-/** From how many percent a load is worth a look: the one set for meters and figures. */
-export const LOAD_WARN = { cpu: 75, memory: 80, queue: 75 } as const
+/** From how many percent a load or an error rate is worth a look: the one set for meters and figures. */
+export const LOAD_WARN = {
+  cpu: 75,
+  memory: 80,
+  queue: 75,
+  errorRate: 2,
+} as const
 
-/** A load figure's text tone (`KpiStripItem`/`Facts` `tone`), amber where its meter is. */
+/** Such a figure's text tone (`KpiStripItem`/`Facts` `tone`), amber where its meter is. */
 export function loadTone(pct: number, warnAt: number): "warn" | "default" {
   return pct >= warnAt ? "warn" : "default"
 }

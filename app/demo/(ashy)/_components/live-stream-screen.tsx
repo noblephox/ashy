@@ -160,7 +160,7 @@ function TelemetryLiveStrip({
       maxLatency,
       total: len,
       noisy: byLevel.warn + byLevel.danger,
-      normal: byLevel.ok,
+      critical: byLevel.danger,
       levels: EVENT_LEVELS.map((severity) => ({
         severity,
         n: byLevel[severity],
@@ -228,8 +228,8 @@ function TelemetryLiveStrip({
       </LiveFigure>
       <LiveFigure
         label="Events by level"
-        value={summary.normal}
-        unit={LEVELS.ok.label.toLowerCase()}
+        value={summary.critical}
+        unit={LEVELS.danger.label.toLowerCase()}
         caption={`Last ${plural(summary.total, "event")}`}
       >
         <ShareBar
