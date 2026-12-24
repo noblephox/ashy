@@ -1,12 +1,14 @@
 import { createElement } from "react"
 import { describe, expect, it } from "vitest"
 
-import { contentWidth } from "@/components/kit/cell-width"
+import { contentWidth, keptWidth } from "@/components/kit/cell-width"
 import {
   columnOptionsOf,
   flattenTanStackLeafColumns,
   type Columns,
 } from "@/components/kit/data-table"
+import { EntityChip } from "@/components/kit/entity-chip"
+import { NameLine } from "@/components/kit/name-line"
 import {
   MAX_FIT_PX,
   SELECT_COLUMN_WIDTH,
@@ -191,13 +193,20 @@ describe("resolveTableColumnBudget", () => {
     expect(at20.overflowFallback).toBe(true)
     expect(at20.minTableWidth).toBe(260)
 
-    // Select Mode checkbox scales from 40px (@16px) to 50px (@20px): 140 + 120 + 50 = 310.
-    const at20Select = visibleIds(cols, 290, {
-      rootFontPx: 20,
-      selectColumn: true,
-    })
-    expect(at20Select.overflowFallback).toBe(true)
-    expect(at20Select.minTableWidth).toBe(310)
+    // The checkbox's room scales from 40px (@16px) to 50px (@20px): a third
+    // column of 40px needs 140 + 120 + 40 + 50 = 350. It costs a column that
+    // can go, never a table that scrolls while nothing is ticked.
+    const third = [...cols, { id: "n", priority: 2 as const, width: "w-8" }]
+    const options = { rootFontPx: 20, selectColumn: true }
+    const reveals = computeColumnRevealBreakpoints(third, options)
+    expect(reveals.get("n")!.revealPx).toBe(600)
+    const legacy = [
+      ...cols,
+      { id: "n", width: "w-8", className: "hidden @[100px]:table-cell" },
+    ]
+    expect(visibleIds(legacy, 349, options).visible).not.toContain("n")
+    expect(visibleIds(legacy, 350, options).visible).toContain("n")
+    expect(visibleIds(cols, 290, options).overflowFallback).toBe(false)
   })
 
   it("matches legacy hidden md:table-cell visibility against viewportWidth without false overflow", () => {
@@ -472,7 +481,7 @@ describe("columns as wide as what they hold", () => {
   })
 
   it("gives room to cut names first, then to flexible columns by need, then by grow", () => {
-    // Floors: 180 + 104 + 80 + 120 + 92 = 576.
+    // Floors: 180 + 104 + 140 + 120 + 92 = 636; the owner's least is 80.
     const at = (container: number) => widthsAt(COLUMNS, container)
     expect(at(576).get("owner")).toBe(80)
     expect(at(606).get("owner")).toBe(110)
@@ -496,14 +505,54 @@ describe("columns as wide as what they hold", () => {
     expect(at.get("name")).toBeGreaterThanOrEqual(220)
   })
 
-  it("lets what the cells hold change widths, never which columns show", () => {
+  it("lets long text in a flexible column change widths, never which columns show", () => {
     const long = COLUMNS.map((col) =>
-      col.wrap || !col.width ? { ...col, cellPx: 600 } : col
+      !col.width ? { ...col, cellPx: 600 } : col
     )
     for (const width of [500, 575, 576, 800])
       expect([...resolveTableColumnBudget(long, width).hiddenIds]).toEqual([
         ...resolveTableColumnBudget(COLUMNS, width).hiddenIds,
       ])
+  })
+
+  it("drops the least important column before an id, a chip or a name is cut, the checkbox counted", () => {
+    // Live stream's shape: a sized service, a `fit` id, a message, a figure.
+    const columns: ColumnBudgetItem[] = [
+      { id: "level", width: "w-24", cellPx: 116 },
+      { id: "service", width: "w-36", wrap: "truncate", cellPx: 172, keepPx: 172 },
+      { id: "trace", priority: 2, width: "fit", wrap: "truncate", cellPx: 92 },
+      { id: "message", minWidth: 200, wrap: "truncate", cellPx: 360 },
+      { id: "latency", priority: 2, width: "w-20", headPx: 96, cellPx: 80 },
+    ]
+    for (const selectColumn of [false, true])
+      for (let width = 600; width <= 900; width += 4) {
+        const { hiddenIds } = resolveTableColumnBudget(columns, width, {
+          selectColumn,
+        })
+        const shown = columns.filter((col) => !hiddenIds.has(col.id))
+        const widths = widthsAt(shown, width, selectColumn ? 40 : 0)
+        expect(widths.get("service")).toBe(172)
+        expect(widths.get("trace") ?? 92).toBe(92)
+        expect(hiddenIds.has("latency")).toBe(
+          width < 116 + 172 + 92 + 200 + 96 + (selectColumn ? 40 : 0)
+        )
+      }
+  })
+
+  it("squeezes names, and only then scrolls, when no column is left to go", () => {
+    const columns: ColumnBudgetItem[] = [
+      { id: "name", minWidth: 140, wrap: "truncate", keepPx: 220, cellPx: 220 },
+      { id: "owner", width: "fit", wrap: "truncate", cellPx: 200 },
+      { id: "status", width: "fit", cellPx: 100 },
+    ]
+    const at = (width: number) => resolveTableColumnBudget(columns, width)
+    expect(at(520).overflowFallback).toBe(false)
+    expect(widthsAt(columns, 520).get("owner")).toBe(200)
+    // 200px missing of the 80 + 120 the two can give: both are at their least.
+    expect(at(320).overflowFallback).toBe(false)
+    expect(widthsAt(columns, 320).get("owner")).toBeCloseTo(80, 0)
+    expect(widthsAt(columns, 320).get("name")).toBeCloseTo(140, 0)
+    expect(at(319).minTableWidth).toBe(320)
   })
 
   it("cuts a head only when it is absurdly long", () => {
@@ -544,6 +593,30 @@ describe("contentWidth", () => {
     expect(
       contentWidth(createElement("div", null, "a", createElement(() => null)))
     ).toBeNull()
+  })
+
+  it("knows what a cell must show whole: ids and chips, not text or labels", () => {
+    const id = createElement("span", { className: "font-mono text-xs" }, "tr_100000")
+    expect(keptWidth(id)).toBe(contentWidth(id))
+    expect(keptWidth(createElement("div", null, id))).toBeGreaterThan(60)
+    expect(keptWidth("Partition checkpoint committed")).toBe(0)
+    expect(keptWidth(createElement(Tag, null, "Batch"))).toBe(0)
+    const chip = createElement(
+      EntityChip,
+      { href: "/items/1", icon: null } as never,
+      "order-webhook"
+    )
+    expect(keptWidth(chip)).toBe(contentWidth(chip))
+    const name = (props: Omit<Parameters<typeof NameLine>[0], "children">) =>
+      createElement(NameLine, props as never, "checkout_core")
+    expect(keptWidth(name({}))).toBe(0)
+    // A name's id is part of it, a tag behind it is not.
+    expect(
+      keptWidth(name({ mono: true, trailing: createElement(Tag, null, "Batch") }))
+    ).toBe(contentWidth(name({ mono: true })))
+    expect(keptWidth(name({ mono: true, secondary: "run-0240" }))).toBeGreaterThan(
+      keptWidth(name({ mono: true }))
+    )
   })
 
   it("gives a ticking time one width", () => {

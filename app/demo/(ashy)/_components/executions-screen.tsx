@@ -275,7 +275,6 @@ export function ExecutionsScreen({
         sort: "service",
         hideable: false,
         priority: 1,
-        minWidth: 216,
         wrap: "truncate",
         cell: (row) => (
           <NameLine mono secondary={row.key}>

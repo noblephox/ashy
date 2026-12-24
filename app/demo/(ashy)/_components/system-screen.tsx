@@ -240,8 +240,6 @@ export function SystemScreen({
         sort: "target",
         priority: 2,
         width: "fit",
-        // Duration, then Region, go before the names are cut.
-        minWidth: 180,
         wrap: "truncate",
         cell: (row) => (
           <span className="text-muted-foreground">{row.target}</span>
@@ -322,7 +320,6 @@ export function SystemScreen({
         header: "Target ID",
         priority: 3,
         width: "fit",
-        minWidth: 112,
         wrap: "truncate",
         cell: (row) => (
           <span
@@ -339,7 +336,6 @@ export function SystemScreen({
         sort: "actor",
         priority: 2,
         width: "fit",
-        minWidth: 100,
         wrap: "truncate",
         cell: (row) => (
           <span className="text-muted-foreground">{row.actor}</span>

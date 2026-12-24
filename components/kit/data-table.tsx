@@ -28,7 +28,6 @@ import {
   type SortingState,
 } from "@tanstack/react-table"
 
-import { contentWidth } from "@/components/kit/cell-width"
 import {
   DEFAULT_PAGE_SIZE,
   DEFAULT_PAGE_SIZE_OPTIONS,
@@ -500,16 +499,10 @@ function DataTableView<TData extends RowData>({
         const cell = row.getAllCellsByColumnId()[id]
         const def = cell?.column.columnDef.cell
         if (typeof def === "string") return def
-        if (!cell || !isPlainFunction(def)) return null
-        return (def as (context: unknown) => React.ReactNode)(cell.getContext())
-      },
-      measure: (row) => {
-        const cell = row.getAllCellsByColumnId()[id]
-        const def = cell?.column.columnDef.cell
-        if (typeof def === "string") return contentWidth(def)
-        if (!cell || !isPlainFunction(def)) return null
-        return contentWidth(
-          (def as (context: unknown) => React.ReactNode)(cell.getContext())
+        if (!cell || !isPlainFunction(def)) return undefined
+        return (
+          (def as (context: unknown) => React.ReactNode)(cell.getContext()) ??
+          null
         )
       },
     }))

@@ -51,7 +51,8 @@ function extractNodeText(node: React.ReactNode): string {
 /**
  * THE chip / badge list (docs/DESIGN_GUIDELINES.md §6): items wrap to at most
  * `lines` lines (default 2), then one "+N more" control whose popover lists
- * **all** of them (searchable past `searchAt`, default 20).
+ * **all** of them (searchable past `searchAt`, default 20). An item is whole
+ * or folded, never cut: with no room for the first, the control says "3 tags".
  * 100 chips never grow a row or a field past two lines.
  *
  * The control looks like what it folds, so a reader can tell text from
@@ -119,9 +120,6 @@ export function OverflowList({
     probed.map((item) => (isValidElement(item) ? item.key : "")).join("|") +
     (texts ? `#${texts.slice(0, probeLimit).join("|")}` : "")
   const [fit, setFit] = useState(probeLimit)
-  // When even one item plus "+N more" can't share the last line, the first
-  // item is squeezed (its chip truncates) instead of hiding every item.
-  const [squeeze, setSqueeze] = useState<number | null>(null)
   const [measured, setMeasured] = useState(false)
   // Whether the items are things to click (links, buttons) or to read.
   const [clickable, setClickable] = useState(false)
@@ -142,7 +140,6 @@ export function OverflowList({
       const fold = measureFold(host, list, lines, cap, n)
       setClickable(fold.clickable)
       setFit(fold.fit)
-      setSqueeze(fold.squeeze)
       setMeasured(true)
     }
     measure()
@@ -243,9 +240,6 @@ export function OverflowList({
               "flex max-w-full min-w-0",
               measured && lines === 1 && "shrink-0"
             )}
-            style={
-              i === 0 && squeeze !== null ? { maxWidth: squeeze } : undefined
-            }
           >
             {item}
           </li>

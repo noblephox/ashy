@@ -207,6 +207,54 @@ test("/demo/rules?sort=name at 1024px: Select Mode keeps wrapped row heights and
   }
 })
 
+for (const [route, columns] of [
+  ["/demo/rules", ["targetItemName"]],
+  ["/demo/stream", ["service", "traceId"]],
+  ["/demo/system", ["target"]],
+  ["/demo/executions", ["service", "groupNames"]],
+] as const) {
+  test(`${route}: a column goes before an id, a chip or a target is cut`, async ({
+    page,
+  }) => {
+    test.slow()
+    await page.route("**/api/**", (r) =>
+      r.request().method() === "GET" ? r.fallback() : r.abort()
+    )
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    await page.evaluate(() => document.fonts.ready)
+    const sweep = async (mode: string) => {
+      const cut: string[] = []
+      for (let width = 660; width <= 1460; width += 20) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.waitForTimeout(120)
+        const n = await page
+          .locator(columns.map((id) => `td[data-col-id="${id}"]`).join())
+          .evaluateAll(
+            (cells) =>
+              cells.filter((cell) =>
+                [cell, ...cell.querySelectorAll("*")].some(
+                  (el) =>
+                    !el.closest("[data-fold-probe]") &&
+                    el.clientWidth > 0 &&
+                    getComputedStyle(el).textOverflow !== "clip" &&
+                    el.scrollWidth > el.clientWidth + 1
+                )
+              ).length
+          )
+        if (n) cut.push(`${mode} ${width}: ${n}`)
+      }
+      return cut
+    }
+    expect(await sweep("rest")).toEqual([])
+    if (route !== "/demo/rules") return
+    await page.locator("tbody td").nth(1).click({ button: "right" })
+    await page.getByRole("menuitem", { name: "Select", exact: true }).click()
+    await expect(page.locator('[data-select-mode="true"]')).not.toHaveCount(0)
+    expect(await sweep("selecting")).toEqual([])
+  })
+}
+
 test("/demo/items at 768px: in Select Mode a tag goes before the name beside it is cut", async ({
   page,
 }) => {

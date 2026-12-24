@@ -430,8 +430,7 @@ export function RulesScreen({
       {
         accessorKey: "name",
         header: "Rule",
-        // Channel goes before a name and its trigger take two lines.
-        meta: { hideable: false, priority: 1, minWidth: 312, wrap: "clamp-2" },
+        meta: { hideable: false, priority: 1, wrap: "clamp-2" },
         cell: ({ row }) => (
           <NameLine mono wrap trailing={<Tag>{row.original.trigger}</Tag>}>
             {row.original.name}
@@ -450,8 +449,7 @@ export function RulesScreen({
       {
         accessorKey: "targetItemName",
         header: "Target item",
-        // Channel, then Matches, go before the names are cut.
-        meta: { priority: 2, width: "fit", minWidth: 160, wrap: "truncate" },
+        meta: { priority: 2, width: "fit", wrap: "truncate" },
         cell: ({ row }) => (
           <demoEntities.Chip
             to={{ kind: "item", id: row.original.targetItemId }}
@@ -463,7 +461,7 @@ export function RulesScreen({
       {
         accessorKey: "channel",
         header: "Channel",
-        meta: { priority: 3, width: "fit", minWidth: 112, wrap: "truncate" },
+        meta: { priority: 4, width: "fit", wrap: "truncate" },
         cell: ({ row }) => (
           <span
             translate="no"

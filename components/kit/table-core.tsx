@@ -17,7 +17,7 @@ import { ListChecksIcon } from "lucide-react"
 
 import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
 import { useAshy } from "@/components/kit/ashy-context"
-import { contentWidth, measuringAt } from "@/components/kit/cell-width"
+import { contentWidth, keptWidth, measuringAt } from "@/components/kit/cell-width"
 import {
   SortSelect,
   hasOrder,
@@ -46,6 +46,7 @@ import {
   buildTableBudgetCss,
   columnCellPx,
   columnHeadPx,
+  FIT_WIDTH,
   columnHeadStyle,
   columnWrapContentClass,
   parseLegacyResponsiveVisibility,
@@ -176,12 +177,11 @@ export type TableProps<T> = {
 
 /** A column as the core draws it: a `ListColumn` over the rows it is handed. */
 export type CoreColumn<R> = ListColumn<R> & {
-  /** The widest-cell measure for one row (px on one line); null: can't be known. Default: `contentWidth` of `cell`. */
-  measure?: (row: R, index: number) => number | null
   /** The head is a sort button (its width counts the arrow). */
   sortable?: boolean
   /** The cell's elements to read, not draw (its StatusBadge, its name's
-   *  text): `cell` when that wraps them in a component. Default: `cell`. */
+   *  text, how wide it is): `cell` when that wraps them in a component.
+   *  undefined: they can't be known. Default: `cell`. */
   read?: (row: R, ctx: { index: number }) => React.ReactNode
 }
 
@@ -881,10 +881,11 @@ export function TableCore<T, R>({
               Boolean(c.wrap) ||
               (!c.width && parseWidthClassPx(c.className) === null)
           )
-          .map((c) => c.id)
+          .flatMap((c) => [c.id, `keep:${c.id}`])
       ),
     [shown]
   )
+  // `<id>` is a column's widest cell, `keep:<id>` its widest identifier or chip.
   const cellPx = useColumnWidthsSeen(
     useMemo(() => {
       const widest: Record<string, number> = {}
@@ -892,23 +893,35 @@ export function TableCore<T, R>({
       measuringAt(panelNow, () =>
         shown.forEach((c, at) => {
           if (!measureRows.length || c.cellKind === "menu") return
-          let width = 0
-          for (let index = 0; index < measureRows.length; index++) {
-            const row = measureRows[index]
-            const cell = c.measure
-              ? c.measure(row, index)
-              : contentWidth(c.cell(row, { index }))
-            if (cell === null) return
-            width = Math.max(width, cell)
-          }
-          widest[c.id] = columnCellPx(width, {
+          // A `fit` column shows its cells whole anyway.
+          const mayCut = c.width !== FIT_WIDTH && lockedWidthIds.has(c.id)
+          const edge = {
             left: at === 0 && !alwaysSelectColumn,
             right: at === shown.length - 1,
-          })
+          }
+          let width = 0
+          let kept = 0
+          for (let index = 0; index < measureRows.length; index++) {
+            const row = measureRows[index]
+            const node = (c.read ?? c.cell)(row, { index })
+            const cell = node === undefined ? null : contentWidth(node)
+            if (cell === null) return
+            width = Math.max(width, cell)
+            if (mayCut) kept = Math.max(kept, keptWidth(node))
+          }
+          widest[c.id] = columnCellPx(width, edge)
+          if (kept > 0) widest[`keep:${c.id}`] = columnCellPx(kept, edge)
         })
       )
       return widest
-    }, [measureRows, shown, useFixedLayout, panelNow, alwaysSelectColumn]),
+    }, [
+      measureRows,
+      shown,
+      useFixedLayout,
+      panelNow,
+      alwaysSelectColumn,
+      lockedWidthIds,
+    ]),
     lockedWidthIds
   )
   const budgetItems = useMemo<ColumnBudgetItem[]>(
@@ -934,12 +947,15 @@ export function TableCore<T, R>({
                   rightEdge: at === shown.length - 1,
                 }),
           cellPx: cellPx[c.id],
+          keepPx: cellPx[`keep:${c.id}`],
         }
       }),
     [shown, cellPx, alwaysSelectColumn]
   )
   const budgetScopeId = useId()
+  const selectColumn = Boolean(selection)
   const budget = useTableColumnBudget(surfaceRef, budgetItems, {
+    selectColumn,
     enabled: hasBudgetRules && showDesktopTable,
   })
   const hiddenIds = budget.measured ? budget.hiddenIds : undefined
@@ -948,11 +964,12 @@ export function TableCore<T, R>({
       (useFixedLayout
         ? buildColumnWidthCss(budgetScopeId, budgetItems, {
             rootFontPx: budget.rootFontPx,
+            selectColumn,
             hiddenIds,
           })
         : "") +
       (hasBudgetRules && !hiddenIds
-        ? buildTableBudgetCss(budgetScopeId, budgetItems)
+        ? buildTableBudgetCss(budgetScopeId, budgetItems, { selectColumn })
         : ""),
     [
       useFixedLayout,
@@ -961,6 +978,7 @@ export function TableCore<T, R>({
       budget.rootFontPx,
       budgetScopeId,
       budgetItems,
+      selectColumn,
     ]
   )
   // The columns the table has no room for stay out of the DOM.

@@ -277,7 +277,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
             ? "Override"
             : `Inherited from ${entry.inheritedFrom ?? "BasePolicy"}`,
         header: "Source",
-        meta: { priority: 3, minWidth: 140, grow: 1.5, wrap: "truncate" },
+        meta: { priority: 3, width: "fit", wrap: "truncate" },
         cell: ({ row }) =>
           row.original.overridden ? (
             <Tag>Override</Tag>

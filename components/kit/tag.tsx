@@ -53,8 +53,8 @@ export function Tag({
         className
       )}
     >
-      {/* Text truncates when the tag is given less room than it needs
-          (OverflowList's squeezed first item); icons keep their size. */}
+      {/* Text truncates when the tag is given less room than it needs;
+          icons keep their size. */}
       {Children.map(children, (child) =>
         typeof child === "string" || typeof child === "number" ? (
           <span className="min-w-0 truncate">{child}</span>
