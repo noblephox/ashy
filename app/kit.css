@@ -613,6 +613,26 @@
     appearance: none;
   }
 }
+/* Typed text level with the selects, dates and pills beside it: Chrome lays
+   14px Inter in an input 1px lower than in a button. An unseen 0.05px of room
+   under it tips it up a pixel, on screens above 1x only (at exactly 1x it
+   would lift Safari and Firefox too). Mono and 16px text and the palette's
+   44px line are level as they are. In the utilities layer, so the padding an
+   InputGroup gives its input still wins. */
+@layer utilities {
+  @media (min-resolution: 1.01dppx) and (pointer: fine) and (width >= 40rem) {
+    input:is(
+      [data-slot="input"],
+      [data-slot="input-group-control"],
+      [data-slot="sidebar-input"]
+    ):not(.font-mono) {
+      padding-bottom: calc(--spacing(1) + 0.05px);
+    }
+    input[data-slot="number-field-input"] {
+      padding-bottom: 0.05px;
+    }
+  }
+}
 /* Browser autofill wears the field's own fill, opaque. Unlayered: a field's
    shadow utilities would win over it. */
 input:-webkit-autofill,
