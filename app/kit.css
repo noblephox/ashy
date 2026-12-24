@@ -1918,11 +1918,23 @@ body[data-has-form-bar]
 [data-slot="table-head"][data-cell="select"] {
   --select-col: inherit;
 }
-[data-slot="table"][data-select-slide="in"] {
-  animation: select-col-in var(--transition-duration-150) var(--ease-out);
-}
+/* Each of them runs the slide itself. Safari does not lay a column out again
+   when a value it only inherits moves: the checkbox column stayed 0px wide. */
 [data-slot="table"][data-select-slide="out"] {
   --select-col: 0px;
+}
+[data-slot="table"][data-select-slide="in"],
+[data-select-slide="in"] > :is(colgroup, thead),
+[data-select-slide="in"] > colgroup > col,
+[data-select-slide="in"] > thead > tr,
+[data-select-slide="in"] > thead > tr > [data-cell="select"] {
+  animation: select-col-in var(--transition-duration-150) var(--ease-out);
+}
+[data-slot="table"][data-select-slide="out"],
+[data-select-slide="out"] > :is(colgroup, thead),
+[data-select-slide="out"] > colgroup > col,
+[data-select-slide="out"] > thead > tr,
+[data-select-slide="out"] > thead > tr > [data-cell="select"] {
   animation: select-col-out var(--transition-duration-150) var(--ease-out);
 }
 [data-select-slide="in"] [data-cell="select"] + :is(td, th) {

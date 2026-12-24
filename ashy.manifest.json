@@ -14,7 +14,7 @@
     "app/api/[...path]/route.ts": "0d8f7940357d8154aebfe0816bf07bbb3eff5bab30c6e50961bec9f741e9529b",
     "app/globals.css": "46b0fa5152054220a94d933405ef3824f61ece63b210fa58f181d7012692baa4",
     "app/healthz/route.ts": "2a29ce02853ed6395dcfd9e9ec5b323a0bbfe19436a20a23d28eee11250d0d5d",
-    "app/kit.css": "4af91e45ed2faaf69a23722bb48526ecb2a060a7f59e7a8362ea1a40a7683bee",
+    "app/kit.css": "7e07fda53b38be204eef0bf271335b9cd3e319a91d4832ba3cd5448c3ea2521c",
     "app/layout.tsx": "edbfd0e021be7c1f055b81dd2da99515e514e3b5c8f83ab378faf4ca4e1f6bd4",
     "app/login/page.tsx": "c33c23c342b04a046b3193bcf21dd831cd1366041b37e67611575814f3c83bcd",
     "app/studio/layout.tsx": "6cc8d75561e4412278e168f5d5810bee49befccb72a6d1bcf7768f9d3176ff2d",
