@@ -10,6 +10,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group"
+import { LIST_HEIGHT, ListScrollBar } from "@/components/ui/scroll-area"
 import { useInSidebarSurface } from "@/components/ui/sidebar-surface"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { deferEscapeToTooltip, onDismissShellOverlays } from "@/lib/shortcuts"
@@ -230,9 +231,9 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   return (
     <ScrollAreaPrimitive.Root
       data-slot="widget-scroll"
-      className="relative flex min-h-0 flex-col"
+      className={cn("relative flex min-h-0 flex-col", LIST_HEIGHT)}
     >
-      <ScrollAreaPrimitive.Viewport className="no-scrollbar max-h-[min(--spacing(69.5),var(--available-height))] min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain outline-hidden group-has-[>:is([data-slot=input-group],[data-slot=combobox-input])]/combobox-content:max-h-[min(--spacing(69.5),calc(var(--available-height)---spacing(9)))] data-[has-overflow-y]:pr-2.5">
+      <ScrollAreaPrimitive.Viewport className="no-scrollbar max-h-[min(var(--two-line-list-h,var(--list-h)),var(--available-height))] min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain outline-hidden group-has-[>:is([data-slot=input-group],[data-slot=combobox-input])]/combobox-content:max-h-[min(var(--two-line-list-h,var(--list-h)),calc(var(--available-height)---spacing(9)))] data-[has-overflow-y]:pr-2.5">
         <ScrollAreaPrimitive.Content className="min-w-0">
           <ComboboxPrimitive.List
             data-slot="combobox-list"
@@ -244,16 +245,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
           />
         </ScrollAreaPrimitive.Content>
       </ScrollAreaPrimitive.Viewport>
-      <ScrollAreaPrimitive.Scrollbar
-        orientation="vertical"
-        data-slot="scroll-area-scrollbar"
-        className="absolute top-0 right-0 bottom-0 flex w-2 touch-none justify-center py-0.5 select-none"
-      >
-        <ScrollAreaPrimitive.Thumb
-          data-slot="scroll-area-thumb"
-          className="w-1 rounded-full bg-scrollbar transition-colors hover:bg-scrollbar-hover"
-        />
-      </ScrollAreaPrimitive.Scrollbar>
+      <ListScrollBar />
     </ScrollAreaPrimitive.Root>
   )
 }

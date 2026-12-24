@@ -481,7 +481,15 @@ function AllPopover({
             </div>
           ) : null}
         </div>
-        <FadeScroll contain className="max-h-72" label={`All ${noun}`}>
+        {/* Over the popup's own padding: a chip is cut at its edge. */}
+        <FadeScroll
+          contain
+          className={cn(
+            "-mx-2 -mt-1.5 max-h-73 rounded-none px-2 pt-1.5",
+            truncated ? "-mb-1.5 pb-1.5" : "-mb-2 pb-2"
+          )}
+          label={`All ${noun}`}
+        >
           {visible.length ? (
             // One item per row: long names read in full width,
             // no ragged two-per-line wrap.

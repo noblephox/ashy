@@ -166,7 +166,12 @@ export function FoldedBreakdown({
         </div>
       </div>
       <div className="border-t border-border pt-1.5">
-        <FadeScroll contain label={row.label} className="max-h-60">
+        {/* Over the popup's own padding: a part is cut at its edge. */}
+        <FadeScroll
+          contain
+          label={row.label}
+          className="-mx-2.5 -my-1.5 max-h-59 rounded-none px-2.5 py-1.5"
+        >
           <ul data-slot="donut-folded-list" className="grid gap-1">
             {visible.map((part) => (
               <li

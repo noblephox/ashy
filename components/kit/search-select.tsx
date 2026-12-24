@@ -208,7 +208,11 @@ export function SearchSelect({
         anchor={anchor}
         collisionPadding={collisionPadding}
         finalFocus={finalFocus}
-        className="w-(--anchor-width) max-w-[calc(100vw-2rem)] min-w-72"
+        className={cn(
+          "w-(--anchor-width) max-w-[calc(100vw-2rem)] min-w-72",
+          // Half of the sixth row (48px each) shows.
+          twoLine && "[--two-line-list-h:17.375rem]"
+        )}
       >
         <ComboboxEmpty className="text-sm leading-5">No {noun} match</ComboboxEmpty>
         <ComboboxList>

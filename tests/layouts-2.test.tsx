@@ -549,7 +549,7 @@ describe("layouts-2 deep-layout invariants", () => {
     // Before dynamic import resolves, placeholder reserves +2.75rem (never stale +4.8125rem).
     if (placeholder) {
       expect(placeholder.className).toContain(
-        "h-[calc(min(24rem,60dvh)+2.75rem)]"
+        "h-[calc(var(--palette-list-h)+2.75rem)]"
       )
       expect(placeholder.className).not.toContain("4.8125rem")
     }

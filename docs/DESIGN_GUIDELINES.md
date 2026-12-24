@@ -124,7 +124,7 @@ Every vertical and horizontal gap belongs to one of four tiers, maintaining a `2
 ### Internal Padding Scale
 **What holds controls has the same space above, below and at its sides**: the bulk bar and the calendar's side `8px`, a list popup `4px`, a popup with fields `12px`, a dialog's footer `--overlay-px`, a menu's row `4px` from the line above it as from the menu's edge.
 
-**Nothing fades at a scroller's edge.** What is out of view is cut there: at the card's lower edge, at a popup's, at a code block's. Where content moves up behind a card's title a line appears under it (`scroll-edge-t`).
+**Nothing fades at a scroller's edge.** What is out of view is cut there: at the card's lower edge, at a popup's, at a code block's. **A list popup with more below ends halfway through a row**, so it never looks complete: `292px` high with a mouse, `276px` on touch (`LIST_HEIGHT` in `components/ui/scroll-area.tsx`; the command palette `396px` and `384px`), with a thumb beside the rows. Where content moves up behind a card's title a line appears under it (`scroll-edge-t`).
 
 Every container's internal padding comes from Ashy's 5 semantic padding tokens in `app/kit.css` plus dedicated table-row and pill/tag tokens (never hand-tuned screen overrides on primitives):
 

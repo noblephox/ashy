@@ -167,23 +167,31 @@ test("a tags list means any of its picks: no switch, and the list never shrinks"
   expect(page.url()).not.toMatch(/Match=/)
 })
 
-test("a long list opens on whole rows", async ({ page }) => {
+test("a long list ends halfway through a row, at the popup's edge, and whole once scrolled", async ({
+  page,
+}) => {
   await page.goto("/demo/items", { waitUntil: "networkidle" })
   await page.locator("#demo-items-owner").click()
   const popup = page.locator('[data-slot="select-content"][data-open]')
   await expect(popup).toBeVisible()
+  // The entrance animation scales the popup: measure once it has settled.
+  await page.waitForTimeout(220)
   const cut = await popup.evaluate((el) => {
     const view = el.querySelector('[data-slot="fade-scroll"]')!
-    const end = view.getBoundingClientRect().bottom
-    return {
-      scrolls: view.scrollHeight > view.clientHeight + 1,
-      rows: [...view.querySelectorAll('[role="option"]')].filter((row) => {
-        const box = row.getBoundingClientRect()
-        return box.top < end - 1 && box.bottom > end + 1
-      }).length,
-    }
+    const end = el.getBoundingClientRect().bottom - el.clientTop
+    const rows = [...view.querySelectorAll('[role="option"]')]
+    const box = rows
+      .map((row) => row.getBoundingClientRect())
+      .find((row) => row.top < end && row.bottom > end)!
+    const shown = (end - box.top) / box.height
+    const atEdge = end - view.getBoundingClientRect().bottom
+    view.scrollTop = view.scrollHeight
+    const room = end - rows.at(-1)!.getBoundingClientRect().bottom
+    return { atEdge, shown, room }
   })
-  expect(cut).toEqual({ scrolls: true, rows: 0 })
+  expect(cut.atEdge).toBeCloseTo(0, 0)
+  expect(cut.shown).toBeCloseTo(0.5, 1)
+  expect(cut.room).toBeCloseTo(4, 0)
 })
 
 test("in the dark a popup wears a control-grade --popup-line border and quiet shadow", async ({

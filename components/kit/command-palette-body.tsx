@@ -797,7 +797,7 @@ export default function CommandPaletteBody({
         }}
       />
       <Found count={found} ready={searching.length > 0 && !busy} />
-      <CommandList className="h-[min(var(--cmdk-list-height),24rem,60dvh)] max-h-[min(24rem,60dvh)]">
+      <CommandList className="h-[min(calc(var(--cmdk-list-height)+0.5rem),var(--palette-list-h))] max-h-(--palette-list-h)">
         <CommandEmpty>Nothing matches.</CommandEmpty>
         {blocks.map((entry) => entry.node)}
       </CommandList>

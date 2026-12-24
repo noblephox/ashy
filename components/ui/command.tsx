@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area"
 import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import { cn } from "cn"
 
@@ -11,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { ListScrollBar } from "@/components/ui/scroll-area"
 import { SearchIcon, CheckIcon } from "lucide-react"
 
 const CommandSurfaceContext = React.createContext<"card" | "popover">("card")
@@ -101,21 +103,36 @@ function CommandInput({
   )
 }
 
+/** Its thumb is the one of every popup list (components/ui/scroll-area.tsx). */
 function CommandList({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
   const surface = React.useContext(CommandSurfaceContext)
   return (
-    <CommandPrimitive.List
-      data-slot="command-list"
-      className={cn(
-        "no-scrollbar h-[min(var(--cmdk-list-height),18rem)] max-h-72 min-h-0 flex-1 scroll-py-1 overflow-x-hidden overflow-y-auto in-data-[slot=dialog-content]:overscroll-contain p-1 outline-hidden transition-[height] duration-150 ease-out [&_[cmdk-list-sizer]]:flex [&_[cmdk-list-sizer]]:flex-col [&_[cmdk-list-sizer]]:gap-0.5 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:mt-1 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:pt-1",
-        surface === "popover" && "overscroll-contain",
-        className
-      )}
-      {...props}
-    />
+    <ScrollAreaPrimitive.Root
+      data-slot="widget-scroll"
+      className="relative flex min-h-0 flex-1 flex-col"
+    >
+      <ScrollAreaPrimitive.Viewport
+        data-slot="command-list"
+        style={{ overflowX: "hidden", overflowY: "auto" }}
+        className={cn(
+          "no-scrollbar h-[min(calc(var(--cmdk-list-height)+0.5rem),18rem)] max-h-72 min-h-0 scroll-py-1 in-data-[slot=dialog-content]:overscroll-contain p-1 outline-hidden transition-[height] duration-150 ease-out data-[has-overflow-y]:pr-3.5 [&_[cmdk-list-sizer]]:relative [&_[cmdk-list-sizer]]:flex [&_[cmdk-list-sizer]]:flex-col [&_[cmdk-list-sizer]]:gap-0.5 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:mt-1 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:pt-1",
+          surface === "popover" && "overscroll-contain",
+          className
+        )}
+        render={
+          <CommandPrimitive.List {...props}>
+            {/* As tall as the rows: tells the thumb when they change. */}
+            <ScrollAreaPrimitive.Content className="pointer-events-none absolute inset-0" />
+            {children}
+          </CommandPrimitive.List>
+        }
+      />
+      <ListScrollBar />
+    </ScrollAreaPrimitive.Root>
   )
 }
 
