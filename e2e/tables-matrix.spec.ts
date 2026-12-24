@@ -102,11 +102,20 @@ async function auditTables(
             )
           }
         }
-        // Sort button label & icon must stay within th bounds.
+        // Sort button label & icon must stay within th bounds. Its hover fill may
+        // end up to 6px further, in the next cell's padding (sort-head.tsx), but
+        // never on the next one's button.
         const btn = th.querySelector<HTMLElement>("button")
         if (btn) {
           const br = btn.getBoundingClientRect()
-          if (br.left < r.left - 1 || br.right > r.right + 1) {
+          const parts = [...btn.children].map((el) => el.getBoundingClientRect())
+          const nextBtn = visibleThs[i + 1]?.querySelector("button")?.getBoundingClientRect()
+          if (
+            parts.some((part) => part.left < r.left - 1 || part.right > r.right + 1) ||
+            br.left < r.left - 7 ||
+            br.right > r.right + 7 ||
+            (nextBtn && br.right > nextBtn.left + 1)
+          ) {
             headerContentOverflows.push(
               `${text}: btn[${br.left.toFixed(1)}..${br.right.toFixed(1)}] outside th[${r.left.toFixed(1)}..${r.right.toFixed(1)}]`
             )
