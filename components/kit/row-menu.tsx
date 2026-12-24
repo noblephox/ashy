@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useContext, useRef, useState } from "react"
+import { Fragment, useContext, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ListChecksIcon, type LucideIcon } from "lucide-react"
 
@@ -29,6 +29,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMenuPoint, type MenuPoint } from "@/hooks/use-menu-point"
 import { useMinimumBusy } from "@/hooks/use-pending-phase"
+import { withMinDuration } from "@/lib/min-duration"
 import { cn } from "@/lib/utils"
 import { safeHref } from "@/lib/safe-href"
 
@@ -45,9 +46,10 @@ export type RowMenuItem = {
    *  (`safeHref`); any other href renders a disabled item. */
   href?: string
   /**
-   * The action. May return a promise: a destructive item's Undo toast then
-   * waits for it and shows only when it resolves; a rejection shows an
-   * error toast instead (and is not left unhandled).
+   * The action. One that waits for the backend returns its promise
+   * (`() => mute(id)`, not `() => void mute(id)`, which lint refuses): the menu
+   * then shows a spinner in place of the dots until it settles, a destructive
+   * item's Undo toast waits for it, and a rejection shows an error toast.
    */
   onSelect?: () => unknown
   /**
@@ -76,8 +78,11 @@ const isThenable = (value: unknown): value is PromiseLike<unknown> =>
   (typeof value === "object" || typeof value === "function") &&
   typeof (value as { then?: unknown }).then === "function"
 
-/** Runs an item: its action, then (destructive) the Undo toast or (failure) an error toast. */
-function runItem(item: RowMenuItem) {
+/**
+ * Runs an item: its action, then (destructive) the Undo toast or (failure) an
+ * error toast. Returns the wait when there is one.
+ */
+function runItem(item: RowMenuItem): Promise<void> | undefined {
   const done = () => {
     if (item.destructive && item.destructive !== "dialog")
       // Brief: a menu action is usually undoable elsewhere too (⌘Z, the save bar).
@@ -104,8 +109,13 @@ function runItem(item: RowMenuItem) {
     return
   }
   // Only a promise waits: a plain handler's toast shows at once, as before.
-  if (isThenable(result)) result.then(done, failed)
-  else done()
+  if (isThenable(result)) {
+    const running = result
+    return withMinDuration(async () => {
+      await running
+    }).then(done, failed)
+  }
+  done()
 }
 
 /**
@@ -155,12 +165,20 @@ export function RowMenu({
    */
   size?: "icon-xs" | "icon-sm" | "icon"
   variant?: "ghost" | "outline"
-  /** An action from this menu is running: a spinner in place of the dots. */
+  /** An action started elsewhere is running on this row. The menu's own ones
+   *  need nothing: an `onSelect` that returns its promise is enough. */
   busy?: boolean
   className?: string
 }) {
   const selectRow = useContext(RowSelectContext)
-  const running = useMinimumBusy(busy)
+  const [working, setWorking] = useState(0)
+  const running = useMinimumBusy(busy || working > 0)
+  const run = (item: RowMenuItem) => {
+    const wait = runItem(item)
+    if (!wait) return
+    setWorking((n) => n + 1)
+    void wait.then(() => setWorking((n) => n - 1))
+  }
   const trigger = useRef<HTMLButtonElement>(null)
   const popup = useRef<HTMLDivElement>(null)
   // The row's checkbox takes the focus after "Select": this button is inert then.
@@ -182,6 +200,13 @@ export function RowMenu({
     syncPadding()
     setPoint((trigger.current && pointers.get(trigger.current)) ?? null)
   }, [open])
+  // A right-click on a row that is running asks for nothing later either.
+  const refused = Boolean(open && running)
+  useEffect(() => {
+    if (refused) onOpenChange?.(false)
+    // Only when it is refused: `onOpenChange` is a new function every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refused])
   const changeOpen = (next: boolean) => {
     // Its own button, or closing: the next opening is under the button again.
     if (trigger.current) pointers.delete(trigger.current)
@@ -239,7 +264,7 @@ export function RowMenu({
           <DropdownMenuItem
             disabled={item.disabled}
             variant={item.destructive ? "destructive" : "default"}
-            onClick={() => runItem(item)}
+            onClick={() => run(item)}
           >
             {content}
           </DropdownMenuItem>
@@ -277,7 +302,14 @@ export function RowMenu({
     }
     const content = (
       <>
-        {Icon ? (
+        {running ? (
+          <Spinner
+            aria-hidden="true"
+            role={undefined}
+            aria-label={undefined}
+            data-icon={labelled ? "inline-start" : undefined}
+          />
+        ) : Icon ? (
           <Icon aria-hidden data-icon={labelled ? "inline-start" : undefined} />
         ) : null}
         {hasLabel ? only.label : null}
@@ -293,9 +325,10 @@ export function RowMenu({
           {...shared}
           // Disabled, or an off-site href from data: shown as a disabled button, not a link.
           // focusableWhenDisabled keeps the disabled-reason hint tooltip reachable by keyboard.
-          disabled={only.disabled || only.href !== undefined}
+          disabled={only.disabled || only.href !== undefined || running}
           focusableWhenDisabled
-          onClick={() => runItem(only)}
+          aria-busy={running || undefined}
+          onClick={() => run(only)}
         >
           {content}
         </Button>
@@ -310,8 +343,12 @@ export function RowMenu({
   }
   return (
     <DropdownMenu
-      open={open}
-      onOpenChange={(next) => {
+      open={open === undefined ? undefined : open && !running}
+      onOpenChange={(next, details) => {
+        if (next && running) {
+          details.cancel()
+          return
+        }
         if (next) syncPadding()
         changeOpen(next)
       }}
@@ -346,7 +383,7 @@ export function RowMenu({
         anchor={point ? anchor : undefined}
         sideOffset={point ? 0 : undefined}
         collisionPadding={collisionPadding}
-        className="min-w-44 max-w-60"
+        className="max-w-60 min-w-44"
         ref={popup}
         finalFocus={() => {
           if (!selecting.current) {

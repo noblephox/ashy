@@ -158,7 +158,7 @@ export function ItemDetailScreen({
             label: item.status === "paused" ? "Resume" : "Pause",
             icon: item.status === "paused" ? PlayIcon : PauseIcon,
             busy: action.busy === "pause",
-            onSelect: () => void togglePause(),
+            onSelect: () => togglePause(),
           },
           {
             label: "Delete",

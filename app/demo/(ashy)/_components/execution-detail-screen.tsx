@@ -338,14 +338,14 @@ export function ExecutionDetailScreen({
             label: "Queue replay",
             icon: RotateCcwIcon,
             busy: action.busy === "replay",
-            onSelect: () => void act("replay"),
+            onSelect: () => act("replay"),
           },
           {
             label: execution.unjudged ? "Acknowledge" : "Acknowledged",
             icon: CheckIcon,
             busy: action.busy === "ack",
             disabled: !execution.unjudged,
-            onSelect: () => void act("ack"),
+            onSelect: () => act("ack"),
             main: true,
           },
         ]}

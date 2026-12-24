@@ -86,6 +86,7 @@ import { ApiError, describeError } from "@/lib/api"
 import { facet, picksOf } from "@/lib/facets"
 import { formatNumber, plural, withUnit } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
+import { withMinDuration } from "@/lib/min-duration"
 import { offPageNote } from "@/lib/selection"
 import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
@@ -294,30 +295,27 @@ export function RulesScreen({
     }
   }
 
-  const toggleRuleStatus = useCallback(
-    async (rule: RoutingRule) => {
-      const nextStatus: RuleStatus =
-        rule.status === "enabled" ? "muted" : "enabled"
-      try {
-        const updated = await toggleAction.run(rule.id, () =>
-          demoApi.updateRule(rule.id, { status: nextStatus })
-        )
-        if (!updated) return
-        setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
-        toast.add({
-          title: `${nextStatus === "muted" ? "Muted" : "Enabled"} ${updated.name}`,
-          type: "success",
-        })
-      } catch (err) {
-        toast.add({
-          title: `Could not ${nextStatus === "muted" ? "mute" : "enable"} ${rule.name}`,
-          description: describeError(err),
-          type: "error",
-        })
-      }
-    },
-    [toggleAction]
-  )
+  const toggleRuleStatus = useCallback(async (rule: RoutingRule) => {
+    const nextStatus: RuleStatus =
+      rule.status === "enabled" ? "muted" : "enabled"
+    try {
+      // The menu's spinner and the toast change together.
+      const updated = await withMinDuration(() =>
+        demoApi.updateRule(rule.id, { status: nextStatus })
+      )
+      setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+      toast.add({
+        title: `${nextStatus === "muted" ? "Muted" : "Enabled"} ${updated.name}`,
+        type: "success",
+      })
+    } catch (err) {
+      toast.add({
+        title: `Could not ${nextStatus === "muted" ? "mute" : "enable"} ${rule.name}`,
+        description: describeError(err),
+        type: "error",
+      })
+    }
+  }, [])
 
   const { rows: filtered, counts } = useMemo(
     () =>
@@ -408,12 +406,12 @@ export function RulesScreen({
         ? {
             label: "Mute",
             icon: BellOffIcon,
-            onSelect: () => void toggleRuleStatus(rule),
+            onSelect: () => toggleRuleStatus(rule),
           }
         : {
             label: "Enable",
             icon: BellRingIcon,
-            onSelect: () => void toggleRuleStatus(rule),
+            onSelect: () => toggleRuleStatus(rule),
           },
       {
         label: "Delete",
@@ -740,7 +738,10 @@ export function RulesScreen({
                 {editingRule ? (
                   <>
                     Edit{" "}
-                    <span translate="no" className="font-mono text-sm leading-6">
+                    <span
+                      translate="no"
+                      className="font-mono text-sm leading-6"
+                    >
                       {editingRule.name}
                     </span>
                   </>
@@ -879,7 +880,10 @@ export function RulesScreen({
                   className="items-start has-[>[role=switch]]:items-start [&>[role=switch]]:mt-0"
                 >
                   <FieldContent>
-                    <FieldLabel id="rule-escalate-label" htmlFor="rule-escalate">
+                    <FieldLabel
+                      id="rule-escalate-label"
+                      htmlFor="rule-escalate"
+                    >
                       Auto-escalate
                     </FieldLabel>
                     <FieldDescription>
@@ -912,7 +916,11 @@ export function RulesScreen({
                     )
                   }
                   busy={toggleAction.busy === editingRule.id}
-                  onClick={() => void toggleRuleStatus(editingRule)}
+                  onClick={() =>
+                    void toggleAction.run(editingRule.id, () =>
+                      toggleRuleStatus(editingRule)
+                    )
+                  }
                 >
                   {editingRule.status === "enabled" ? "Mute" : "Enable"}
                 </ActionButton>

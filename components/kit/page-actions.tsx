@@ -14,7 +14,7 @@ export type PageAction = {
   icon: LucideIcon
   /** A page it opens (same-origin path). */
   href?: string
-  onSelect?: () => void
+  onSelect?: () => unknown
   /** Running. The others that act wait until it is done. */
   busy?: boolean
   disabled?: boolean
@@ -87,7 +87,7 @@ export function PageActions({ actions }: { actions: readonly PageAction[] }) {
             icon={<Icon />}
             busy={action.busy}
             disabled={blocked(action)}
-            onClick={action.onSelect}
+            onClick={() => action.onSelect?.()}
             {...shared}
           >
             {action.label}

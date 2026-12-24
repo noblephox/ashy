@@ -280,6 +280,12 @@ const LEGACY_TABLE_CELL_HIDE_RE =
 const SCREEN_RULES = [
   {
     selector:
+      "Property[key.name='onSelect'] > ArrowFunctionExpression > UnaryExpression[operator='void']",
+    message:
+      "Return the promise, `onSelect: () => mute(id)`: the menu shows the row as busy until it settles. `void` throws it away and the row looks untouched (RowMenu, docs/DESIGN_GUIDELINES.md §7).",
+  },
+  {
+    selector:
       "JSXOpeningElement[name.name=/^(Button|ActionButton|LinkButton)$/] > JSXAttribute[name.name='size'] Literal[value=/^(xs|sm|lg|icon-sm|icon-lg)$/], JSXOpeningElement[name.name='CopyButton']:has(> JSXAttribute[name.name='text']) > JSXAttribute[name.name='size']",
     message:
       "One button size: leave `size` out (32px), or size=\"icon\". Smaller ones belong to tables, fields and code blocks, and the kit draws those; size=\"icon-xs\" is for an icon beside a value in its line (docs/DESIGN_GUIDELINES.md §4).",

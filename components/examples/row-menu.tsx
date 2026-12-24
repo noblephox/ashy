@@ -15,8 +15,10 @@ export function RowMenuExample() {
           label: "Duplicate",
           icon: CopyIcon,
           shortcut: "⌘D",
-          onSelect: () => {
-            toast.add({ title: "Duplicated invoice 2041" })
+          // Returns its promise: the dots turn into a spinner until it is done.
+          onSelect: async () => {
+            await new Promise((done) => setTimeout(done, 1200))
+            toast.add({ title: "Duplicated invoice 2041", type: "success" })
           },
         },
         {

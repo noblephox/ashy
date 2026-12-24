@@ -380,6 +380,7 @@ No spinner, dimming overlay, or skeleton may ever flash for 1–3 frames (< 300m
 
 1. **Tier 1 — Click-Triggered Actions (`delay: 0ms`, `minDuration: 350ms`):**
    - Explicit clicks (`ActionButton`, `BulkButton`, `ConfirmDialog`, `Retry`, `Mark all read`, `Save` on error) acknowledge immediately (`delayMs = 0`) and settle atomically via `withMinDuration(task, 350)` so spinner, state update, toast, and dialog close land together (never fire a toast while the button still spins).
+   - A `RowMenu` item returns its promise (`onSelect: () => mute(rule)`): the three dots are a spinner until it settles, and the menu does not open meanwhile.
    - Action buttons lock their width across idle and busy labels (`inline-grid` in `ActionButton`) so neighboring controls never jump horizontally.
    - `ConfirmDialog` resets `busy` in `onOpenChangeComplete`, never mid-close.
    - `Freshness` manual clicks spin immediately for one full crisp `500ms` turn (`disabled` matched to the spin latch); passive background polls stay silent `< 150ms` and complete one `500ms` turn if `>= 150ms`.

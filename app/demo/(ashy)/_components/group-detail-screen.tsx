@@ -44,13 +44,7 @@ import { toast } from "@/components/ui/toast"
 import { EntityRow } from "@/components/widgets/entity-row"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
-import {
-  DASH,
-  compact,
-  decimal,
-  plural,
-  withUnit,
-} from "@/lib/format"
+import { DASH, compact, decimal, plural, withUnit } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const REEVAL_STATUS_MAP = defineStatuses<AlertGroup["reEvalJob"]["status"]>({
@@ -175,7 +169,7 @@ export function GroupDetailScreen({
             icon: RefreshCwIcon,
             busy: action.busy === "reeval",
             disabled: group.status === "expired",
-            onSelect: () => void handleReEval(),
+            onSelect: () => handleReEval(),
           },
           {
             label: group.status === "active" ? "Pause" : resumeVerb,
@@ -183,7 +177,7 @@ export function GroupDetailScreen({
             busy: action.busy === "status",
             disabled: group.status === "expired",
             onSelect: () =>
-              void setStatus(group.status === "active" ? "paused" : "active"),
+              setStatus(group.status === "active" ? "paused" : "active"),
           },
           {
             label: "Edit",
@@ -293,10 +287,7 @@ export function GroupDetailScreen({
         </MainAside>
       </CardStack>
 
-      <Section
-        title="Matched streams"
-        note={plural(streams.length, "stream")}
-      >
+      <Section title="Matched streams" note={plural(streams.length, "stream")}>
         <CappedList<ReportStream>
           items={streams}
           cap={6}

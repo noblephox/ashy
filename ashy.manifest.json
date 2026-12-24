@@ -74,7 +74,7 @@
     "components/kit/operator.tsx": "6e1d0f23a6f36249d816ccc04902ca9b6d1c3349c2920d005b9954963c0a5771",
     "components/kit/option-list.tsx": "280620afd986f15a40603cc8d9746e7235f36a726f13d4292349492f257644f4",
     "components/kit/overflow-list.tsx": "55455e221327fadba2787e09662a45175d784ee985fb7735f119aa319f1f0a26",
-    "components/kit/page-actions.tsx": "bd99d34fcce7120048c57d024008b20745d3381cc6cd596877a8217f9c3f6e99",
+    "components/kit/page-actions.tsx": "0a37e41d818ce452c272bd9810749d7dcf0ad5a4ed7b1752a329f5bb990615fd",
     "components/kit/page-frame.tsx": "63633d1626e715e52392373793c1f31334821beebccce5897d2e575d9bf38472",
     "components/kit/page-header.tsx": "ba0e0ff56ffa96b319d3a996b020c7e9abacea3271552d60f86d4cc07e7b6751",
     "components/kit/page-opening.tsx": "51095387b4316a7011dba13fef6f24b5aad64860fd7cb0948f4b7e1c7db32360",
@@ -82,7 +82,7 @@
     "components/kit/phone-row.tsx": "79367efa3509c77634d8daf93f11a9a8238c9b02d3396f0bd253f53b748239a3",
     "components/kit/query-filters.tsx": "73f2a776c4ac153324d1207f6443e815f38226471044b6f6f9a8cba89399ddcd",
     "components/kit/row-link.tsx": "6dd6fc058ab35118976e0ed4129987bd51d9e4872c3f2365f44ad8a2e8855197",
-    "components/kit/row-menu.tsx": "e8945a0715dc546b32b6d857c5ac5f3f2d79b8fa2f0cea6303f151cf34dbc615",
+    "components/kit/row-menu.tsx": "4d247f1cc414c5723a0e54789435892d7a0fee213277123478fc0ee17c740c5e",
     "components/kit/row-select.tsx": "804d7382c0913ae677331b5a4b1d679072e1b321d4c377b30765be823e6abcec",
     "components/kit/search-input.tsx": "1d01ad3a685cc6d1794377baa5d8240453e174d6ba10ac31e9799ce536b1246e",
     "components/kit/search-select.tsx": "01465688b34b65fc9142ed304388180da781c8f2a760224296a417d5c193d0f7",
@@ -182,10 +182,10 @@
     "docs/AUTH.md": "aa7cc5415e5531244d461854c02f2fbb54084ed5550e3fa45584a36defb524b6",
     "docs/BUILDING_WITH_ASHY.md": "d7368ae07511ca7a2a959c7cf9f869321f2a69b86e49ceecf96277c629a1fd86",
     "docs/COLOR.md": "5a26baba42beb64da12130fcd7693a6f1ff1a268b586230bda55ea4d123adf94",
-    "docs/DESIGN_GUIDELINES.md": "04306ae8089cc313fa4c4f6a5cd2278bf9c8e152fd2b1774e92bb7b34f52d2fd",
+    "docs/DESIGN_GUIDELINES.md": "9a400ada56ea468ee2424a4984c734eda96707d4be5fbaf4a50ae8160631e2bf",
     "docs/KIT_MAP.md": "91f67feaf63640471e84bec6864dac0c8ec5d7d91e732c2251681f6725f2ff09",
     "docs/THEMES.md": "9613a1f826c8af7f800519c0adee838f651e63402bbdb561da6cebcd892a8861",
-    "eslint.config.mjs": "51d4abd7c64ab171e526c814b0ce1f111243cc910f9c555ad8bf02a4c95dd736",
+    "eslint.config.mjs": "6c889df49d34b9f2a1103e8d8cf272c5c3c0b22a7924a99061180b4722b6188f",
     "hooks/use-column-visibility.ts": "79adc78dafaecdbc4db97cea5600a23c080850287794016bc76733e6aaedda5a",
     "hooks/use-column-widths-seen.ts": "42ed6b448b8b73e7f21ea2ef094b795f588b88afed1c1ea73692c599fc3e0842",
     "hooks/use-commands.ts": "313f14cfa24b1ec83e57a2c11279396ebfafdc97ef0cbc460a063916b135b0a2",
@@ -252,6 +252,6 @@
     "scripts/palette/spec.mjs": "5a93f5a3e7c3a9198d100e879d14358176fab2d5a63e8b396b7696de2e62aa73",
     "scripts/palette/tailwind.mjs": "baa608266f7829965de397249e1a7e73e9afe2ec21807039bb07ea673fbebb3c",
     "scripts/studio.mjs": "e2af3bbaf0afe79a591162202cb092a71a83115599e51b51cb1c5d883660e342",
-    "tests/screen-rules.test.ts": "cf190a9a7f17b0a1c704c140e14d7b92aaf9e9f29ac116726403f3ce9f2122ad"
+    "tests/screen-rules.test.ts": "d534fbbf593d9ff3a0b5656fb7eadbc7a8ef025a812a3fe6a73058e6c8186cf2"
   }
 }
