@@ -680,3 +680,63 @@ test("a review has the carousel's full width, is never cut, and nothing moves be
     expect(await shape()).toEqual(first)
   }
 })
+
+/** How far a cross's square is from the top and the end side of what it closes, and from the middle of its first line. */
+const corner = (page: Page, surface: string) =>
+  page
+    .locator(surface)
+    .first()
+    .evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const cross = [...el.querySelectorAll("button")]
+        .at(-1)!
+        .getBoundingClientRect()
+      const title = document.createRange()
+      title.selectNodeContents(
+        el.querySelector("[data-slot$=title]") ?? el.querySelector("p")!
+      )
+      const line = title.getClientRects()[0]
+      return {
+        uneven:
+          Math.abs(cross.top - box.top - (box.right - cross.right)) > 0.6,
+        offTheLine:
+          Math.abs(
+            (cross.top + cross.bottom - line.top - line.bottom) / 2
+          ) > 1,
+        // Letters begin 5px into their 20px line.
+        room: Math.abs(line.top + 4 - box.top - (line.left - box.left)) <= 3,
+      }
+    })
+
+test("the cross of a panel in a card, and of a toast, stands evenly in its corner, on the title's line", async ({
+  page,
+  isMobile,
+}) => {
+  const press = (name: string) => {
+    const target = page.locator(name).first()
+    return isMobile ? target.tap() : target.click()
+  }
+  const even = { uneven: false, offTheLine: false, room: true }
+  await page.goto("/demo/schedules", { waitUntil: "networkidle" })
+  await press('[data-heat="4:6"]')
+  await expect(page.locator("[data-slot=chart-detail]")).toBeVisible()
+  expect(await corner(page, "[data-slot=chart-detail]")).toEqual(even)
+
+  await page.goto("/demo/reports/groups/grp-eu-payments", {
+    waitUntil: "networkidle",
+  })
+  await press("[data-day]")
+  await expect(page.locator("[data-slot=chart-detail]")).toBeVisible()
+  expect(await corner(page, "[data-slot=chart-detail]")).toEqual(even)
+
+  // With an action beside the cross, which is higher than the title's line.
+  await page.goto("/components/feedback", { waitUntil: "networkidle" })
+  await press('main button:has-text("Revoke 3 keys")')
+  const toast = page.locator("[data-slot=toast]")
+  await expect(toast).toBeVisible()
+  await expect
+    .poll(() => toast.evaluate((el) => el.getAnimations().length))
+    .toBe(0)
+  const { uneven, offTheLine } = await corner(page, "[data-slot=toast]")
+  expect({ uneven, offTheLine }).toEqual({ uneven: false, offTheLine: false })
+})

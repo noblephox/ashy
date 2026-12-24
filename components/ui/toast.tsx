@@ -266,8 +266,8 @@ function ToastClose({
       aria-label="Close toast"
       render={render}
       className={cn(
-        // Centred on the title's line, its strokes on the toast's own inset.
-        "relative -my-0.5 -mr-1 shrink-0 text-muted-foreground hover:text-foreground",
+        // As far from the end side as from the top: 10px round its square.
+        "relative -mr-0.5 shrink-0 text-muted-foreground hover:text-foreground",
         className
       )}
       {...props}
@@ -344,7 +344,9 @@ function ToastList() {
             <span className="sr-only">Press F6 to reach it.</span>
           ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 pointer-coarse:gap-2">
+        {/* As high as the title's line, whatever is in it: an action is centred
+            on that line, and the cross stays where it is without one. */}
+        <div className="flex h-7 shrink-0 items-center gap-1.5 pointer-coarse:gap-2">
           {toastItem.actionProps ? (
             // Local edit: the key that reaches the action, for keyboard
             // users who can see; hidden on touch screens.

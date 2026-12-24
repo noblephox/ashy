@@ -183,10 +183,13 @@ export function ChartDetail({
         event.preventDefault()
         onClose()
       }}
-      className="grid min-w-0 animate-in grid-cols-[minmax(0,1fr)] gap-2 rounded-lg bg-muted p-3 duration-150 ease-out fade-in-0 motion-reduce:animate-none"
+      // 16px round what is drawn: the letters of the title begin 7px into its
+      // 24px line, so 8px stand over it. The cross's square is 8px from both
+      // edges, and the cross itself ends where the rows end.
+      className="grid min-w-0 animate-in grid-cols-[minmax(0,1fr)] gap-2 rounded-lg bg-muted px-4 pt-2 pb-3 has-[>:only-child]:pb-2 duration-150 ease-out fade-in-0 motion-reduce:animate-none"
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="min-w-0 text-sm font-medium tabular-nums">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 py-0.5 text-sm leading-5 font-medium tabular-nums">
           {title}{" "}
           {note ? (
             <span className="ml-1 text-xs font-normal text-muted-foreground">
@@ -200,8 +203,7 @@ export function ChartDetail({
           size="icon-xs"
           aria-label={closeLabel}
           onClick={onClose}
-          // Its cross, not its box, ends where the rows end.
-          className="-mr-1.5"
+          className="-mr-2"
         >
           <XIcon aria-hidden />
         </Button>

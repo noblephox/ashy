@@ -315,10 +315,10 @@ function DialogContent({
               <Button
                 variant="ghost"
                 // Local edit: top-2 centres the cross on the title's first
-                // 24px line (py-3 header), top-3 in a padded custom popup.
+                // 24px line (py-3 header), top-3 right-3 in a padded custom popup.
                 className={cn(
                   "absolute top-2 right-2 z-20 text-muted-foreground group-has-[[data-slot=dialog-footer]]/dialog-content:hidden hover:text-foreground",
-                  hasCustomLayout && !isZeroPadCustom && "top-3"
+                  hasCustomLayout && !isZeroPadCustom && "top-3 right-3"
                 )}
                 size="icon"
               />
