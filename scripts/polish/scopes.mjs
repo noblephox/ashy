@@ -9,7 +9,7 @@ const G = "docs/DESIGN_GUIDELINES.md"
 
 const s = (id, routes, states = []) => ({ id, routes, states })
 
-export const SCOPES = [
+const FIRST = [
   {
     id: "color",
     title: "Colour, contrast and surfaces",
@@ -227,6 +227,164 @@ export const SCOPES = [
     ],
   },
 ]
+
+const V = "VISION.md"
+const K = "docs/KIT_MAP.md"
+const C = "docs/COLOR.md"
+const ITEM = "/demo/items/item-001"
+const RUN = "/demo/executions/US-EAST/run-0240"
+const POLICY = "/demo/policies/pol-eu-payments"
+const GROUP = "/demo/groups/grp-eu-payments"
+const REPORT = "/demo/reports/groups/grp-eu-payments"
+
+/**
+ * The confirming pass, once every scope above was worked on: rules changed on
+ * the way, so what was right by an older one is looked at again. "final-owner"
+ * goes through VISION.md's looks of the owner line by line; the others take the
+ * first scopes together where one eye should judge them together.
+ */
+const FINAL = [
+  {
+    id: "final-owner",
+    title: "Every point the owner raised, one by one",
+    rules: [V, G],
+    views: ["1440-dark", "1440-light", "390-dark"],
+    subjects: [
+      s("the review: roundness, edges, middle, even padding", ["/demo", "/demo/items", "/demo/groups", ITEM], ["popup open", "bulk bar open"]),
+      s("the review: cards, fullness, tabs, filters, closing, icons", ["/demo/schedules", "/demo/groups", POLICY, "/demo/reports"], ["dialog open", "hour picked"]),
+      s("the second look: columns, hover, switches, badges on lit rows", [ITEM, "/demo/settings", "/demo/items", POLICY], ["hovered row", "some selected"]),
+      s("the third look: no fill after a click, button and popup corners", ["/demo/stream", "/demo/rules", "/demo/items"], ["row clicked", "popup open"]),
+      s("the fourth look: inspector, no fades, rail, button edges, menus", ["/demo/stream", "/demo/schedules", "/demo/items"], ["scrolled", "menu open", "hour hovered"]),
+    ],
+  },
+  {
+    id: "final-color",
+    title: "Colour in every theme",
+    rules: [C, "docs/THEMES.md", V],
+    views: ["1440-light", "1440-dark", "390-dark", "1440-light-crisp", "1440-dark-crisp", "1440-light-soft", "1440-dark-soft", "1440-light-tinted", "1440-dark-tinted"],
+    subjects: [
+      s("surfaces, lines and lit rows", ["/demo", "/demo/items", "/demo/stream"], ["hovered row"]),
+      s("filled buttons, rails and chosen tabs beside outlined controls", ["/demo/items", "/demo/schedules", "/components/buttons"], ["hover", "keyboard focus", "disabled"]),
+      s("badges, tags and status boxes on every ground", ["/components/badges", "/components/feedback", "/demo/groups"], ["hovered card"]),
+      s("charts, heat and meters", ["/demo", "/demo/reports", "/demo/schedules"]),
+      s("what stands out on a page, and should it", ["/demo", "/demo/system", "/demo/settings"]),
+    ],
+  },
+  {
+    id: "final-type",
+    title: "Words, numbers and icons",
+    rules: [G, K, V],
+    views: BOTH,
+    subjects: [
+      s("titles, headings, kickers and notes", ["/demo", ITEM, REPORT]),
+      s("mono beside sans: one middle, one weight", [RUN, "/demo/stream", "/demo/schedules"]),
+      s("numbers, units, times and money", ["/demo", "/demo/reports", "/widgets"]),
+      s("icons beside text", ["/foundations/icons", "/demo/system", "/demo/activity"]),
+      s("long names: cut, wrapped or folded", ["/patterns/scale", "/demo/executions", "/demo/policies"]),
+      s("what buttons, empty texts and errors say", ["/patterns/copy", "/patterns/states", "/demo/settings"]),
+    ],
+  },
+  {
+    id: "final-space",
+    title: "Distances, corners and lines that meet",
+    rules: [G, V],
+    views: ["1440-dark", "1440-light", "820-dark", "390-light"],
+    subjects: [
+      s("corners: 10, 8, 6 and what holds them", ["/demo/items", "/components/overlays", "/components/buttons"], ["popup open", "dialog open"]),
+      s("room inside cards, bars, panels and popups", ["/demo", "/demo/items", ITEM], ["some selected", "popup open"]),
+      s("gaps between blocks, headings and data", ["/demo", "/demo/schedules", POLICY]),
+      s("left and right edges down a page", ["/demo/system", "/demo/settings", RUN]),
+      s("columns end on one line, nothing has a hole", [ITEM, GROUP, "/demo/stream", REPORT], ["scrolled"]),
+    ],
+  },
+  {
+    id: "final-controls",
+    title: "Buttons, fields, badges and filters",
+    rules: [G, K, V],
+    views: BOTH,
+    subjects: [
+      s("buttons and icon buttons: size, lit area, edge", ["/components/buttons", "/demo/items", ITEM], ["hover", "keyboard focus", "disabled", "busy"]),
+      s("copy, reveal and close buttons", [ITEM, "/demo/settings", "/demo/stream"], ["hover", "copied"]),
+      s("badges, tags, chips and folded lists", ["/components/badges", "/demo/executions", "/demo/groups"], ["hover", "unfolded"]),
+      s("tabs, segmented switches, toggles", ["/demo/schedules", "/demo/system", "/components/navigation"], ["hover", "keyboard focus"]),
+      s("text, number, date and select fields", ["/components/inputs", "/components/selects"], ["focus", "error", "read only", "open"]),
+      s("switches, checkboxes, radios, sliders", ["/demo/settings", "/components/inputs"], ["keyboard focus", "disabled"]),
+      s("filter bars", ["/demo/items", "/demo/activity", "/demo/executions"], ["filter open", "filters set"]),
+      s("form cards and the form bar", ["/demo/items/new", "/demo/items/item-001/edit"], ["edited", "submitted with errors"]),
+    ],
+  },
+  {
+    id: "final-data",
+    title: "Tables, lists, cards and charts",
+    rules: [G, K, V],
+    views: [...BOTH, "820-dark"],
+    subjects: [
+      s("columns, heads and rows", ["/demo/items", "/demo/executions", "/demo/rules"], ["hover", "sorted"]),
+      s("select mode, bulk bar, row menus", ["/demo/items", "/demo/rules"], ["some selected", "menu open"]),
+      s("pager, columns menu, foot", ["/demo/items", "/demo/activity"], ["last page", "columns open"]),
+      s("phone rows and entry cards", ["/demo/items", "/demo/groups", "/demo/policies"]),
+      s("figures and strips", ["/demo", "/demo/schedules", POLICY]),
+      s("charts and opened marks", ["/demo", "/demo/reports", REPORT], ["chart tooltip", "mark opened"]),
+      s("details, facts and ranked lists", [ITEM, RUN, "/widgets"]),
+    ],
+  },
+  {
+    id: "final-shell",
+    title: "Popups, dialogs and the frame around the page",
+    rules: [G, K, V],
+    views: [...BOTH, "820-dark"],
+    subjects: [
+      s("dialogs and confirms", ["/components/overlays", "/demo/rules", "/demo/activity"], ["open", "scrolled body", "keyboard"]),
+      s("menus, selects and popovers", ["/components/overlays", "/demo/rules", "/demo/items"], ["open", "keyboard", "at a screen edge"]),
+      s("toasts and tooltips", ["/components/feedback", ITEM], ["shown", "stacked"]),
+      s("sidebar and top bar", ["/demo", RUN], ["collapsed", "hover", "open on a phone"]),
+      s("palette, bell, theme and account", ["/demo"], ["open", "nothing found"]),
+      s("sign-in", ["/demo/login"], ["error"]),
+    ],
+  },
+  {
+    id: "final-flows",
+    title: "Getting around: flows, places kept, keyboard",
+    rules: [G, "docs/BUILDING_WITH_ASHY.md", K, V],
+    views: ["1440-dark", "390-light"],
+    subjects: [
+      s("open a row and come back, from every list", ["/demo/items", "/demo/executions", "/demo/rules", "/demo/reports"], ["after a sort", "after a page turn", "after a reload"]),
+      s("nothing scrolls unasked", ["/demo/stream", "/demo/items", "/demo/schedules"], ["filter set", "row clicked"]),
+      s("create, edit, leave, save", ["/demo/items/new", "/demo/items/item-001/edit", "/demo/settings"], ["errors", "leave with changes", "saved"]),
+      s("act on many rows and undo", ["/demo/items", "/demo/rules"], ["done", "undone"]),
+      s("the keyboard alone", ["/demo/items", "/demo/rules", "/demo/settings"], ["every stop visible", "focus comes back"]),
+    ],
+  },
+  {
+    id: "final-states",
+    title: "Loading, empty, failed, and what moves",
+    rules: [G, V],
+    views: BOTH,
+    subjects: [
+      s("skeletons stand where the page stands", ["/demo", "/demo/items", ITEM, "/demo/stream"], ["slow network"]),
+      s("empty and nothing found", ["/demo/items?q=zzzz", "/patterns/states"]),
+      s("failed, stale, forbidden, gone", ["/patterns/states", "/patterns/access", "/demo/items/nope"]),
+      s("popups, tabs, disclosures and select mode in motion", ["/components/overlays", "/demo/items", "/demo/schedules"], ["enter", "exit"]),
+      s("hover: one clean step, nothing blinks", ["/demo/items", "/demo/groups", "/components/buttons"], ["in", "out"]),
+      s("reduced motion", ["/foundations/motion", "/demo"], ["reduced"]),
+    ],
+  },
+  {
+    id: "final-whole",
+    title: "Every page as one picture, one family",
+    rules: [V, G, C, K],
+    views: ["1440-dark", "1440-light", "820-dark", "390-dark"],
+    subjects: [
+      s("overview, reports and system", ["/demo", "/demo/reports", "/demo/system", REPORT]),
+      s("list pages", ["/demo/items", "/demo/groups", "/demo/rules", "/demo/executions", "/demo/schedules", "/demo/policies", "/demo/activity", "/demo/stream"]),
+      s("detail pages", [ITEM, RUN, POLICY, GROUP]),
+      s("forms, settings and sign-in", ["/demo/items/new", "/demo/settings", "/demo/login"]),
+      s("the docs show what the kit does today", ["/", "/foundations/layout", "/foundations/color", "/components/navigation", "/patterns/list-page", "/layouts"]),
+    ],
+  },
+]
+
+export const SCOPES = [...FIRST, ...FINAL]
 
 /** Files whose change may show on every page (`--reach "*"`). */
 export const WIDE_OWNERS = [/^scripts\/palette\//, /^app\/(kit|themes|globals)\.css$/, /^components\/kit\/(app-shell|shell-nav|page-frame)\.tsx$/, /^components\/ui\/sidebar\.tsx$/]
