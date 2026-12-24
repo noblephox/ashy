@@ -153,7 +153,9 @@ export function DayStrip({
                         DAY_TONE[cell.status],
                         !isPicked && "hover:inset-ring-1 hover:inset-ring-box-line-hover",
                         isPicked && PICKED_MARK,
-                        picked !== null && !isPicked && "opacity-40"
+                        picked !== null &&
+                          !isPicked &&
+                          "opacity-40 focus-visible:opacity-100"
                       )}
                     >
                       {cell.status === "none" ? null : (

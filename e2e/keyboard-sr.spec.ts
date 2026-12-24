@@ -138,6 +138,20 @@ test.describe("desktop", () => {
     ).toBe(true)
   })
 
+  test("report calendar: the day the keyboard is on has a ring", async ({
+    page,
+  }) => {
+    await page.goto("/demo/reports/groups/grp-eu-payments", {
+      waitUntil: "networkidle",
+    })
+    await page.locator('[data-day][tabindex="0"]').focus()
+    await page.keyboard.press("ArrowRight")
+    const day = page.locator("[data-day]").nth(1)
+    await expect(day).toBeFocused()
+    await expect(day).toHaveCSS("outline-style", "solid")
+    await expect(day).toHaveCSS("outline-width", "2px")
+  })
+
   test("a form is two columns on a 1024px landscape tablet, one at 768", async ({
     page,
   }) => {

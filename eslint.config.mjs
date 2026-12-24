@@ -60,6 +60,13 @@ const HAS_POPUP_EDGE_RE =
   "/(^|\\s)(?:group-data-\\[[^\\]]+\\]:)?(ring|border)-(popup-line|tooltip-edge|sidebar-float-edge|danger-button-edge)(\\s|$)/"
 const SHADOW_POPUP_MISSING_EDGE_RE =
   "/^(?=.*(^|\\s|\\S:)shadow-popup(\\s|$))(?!.*(^|\\s)(?:group-data-\\[[^\\]]+\\]:)?(ring|border)-(popup-line|tooltip-edge|sidebar-float-edge|danger-button-edge)(\\s|$))/"
+const OUTLINE_OFF_RE = "/(^|\\s)outline-(none|hidden)(\\s|$)/"
+const FOCUS_OUTLINE_RE = "/(^|[\\s:])focus-visible:outline-[0-9]/"
+const FOCUS_OUTLINE_SOLID_RE = "/(^|[\\s:])focus-visible:outline-solid(\\s|$)/"
+const DEAD_FOCUS_OUTLINE_RE =
+  "/^(?=.*(^|\\s)outline-(none|hidden)(\\s|$))(?=.*(^|[\\s:])focus-visible:outline-[0-9])(?!.*(^|[\\s:])focus-visible:outline-solid(\\s|$))/"
+const DEAD_FOCUS_OUTLINE_MESSAGE =
+  "This focus outline is never drawn: outline-none sets its style to none, and focus-visible:outline-2 only its width. Add focus-visible:outline-solid (docs/COLOR.md \"Outlines\")."
 const HAS_ROW_HOST_RE = "/(^|\\s)row-host(\\s|$)/"
 const HAS_SURFACE_RE =
   "/(^|\\s)(surface|bg-card|bg-popover|bg-muted|bg-subtle|bg-secondary|bg-control-readonly|bg-overlay-band|bg-table-hover|bg-label|bg-(ok|warn|info|danger)-bg)(\\s|$)/"
@@ -210,6 +217,14 @@ const SHARED_STYLE_AND_CONTROL_RULES = [
       "JSXOpeningElement[name.property.name='Popup'] JSXAttribute[name.name='className'] :matches(Literal[value=/^(?=.*(^|\\s|\\S:)shadow-popup(\\s|$))(?!.*(^|\\s)outline-(none|hidden)(\\s|$))/], TemplateElement[value.raw=/^(?=.*(^|\\s|\\S:)shadow-popup(\\s|$))(?!.*(^|\\s)outline-(none|hidden)(\\s|$))/])",
     message:
       "Base UI Popup elements with shadow-popup must declare outline-hidden (or outline-none) so global outline-ring never paints over the popup edge.",
+  },
+  {
+    selector: `CallExpression[callee.name=/^(cn|cva)$/]:has(:matches(Literal[value=${OUTLINE_OFF_RE}], TemplateElement[value.raw=${OUTLINE_OFF_RE}])):has(:matches(Literal[value=${FOCUS_OUTLINE_RE}], TemplateElement[value.raw=${FOCUS_OUTLINE_RE}])):not(:has(:matches(Literal[value=${FOCUS_OUTLINE_SOLID_RE}], TemplateElement[value.raw=${FOCUS_OUTLINE_SOLID_RE}])))`,
+    message: DEAD_FOCUS_OUTLINE_MESSAGE,
+  },
+  {
+    selector: `:matches(Literal[value=${DEAD_FOCUS_OUTLINE_RE}], TemplateElement[value.raw=${DEAD_FOCUS_OUTLINE_RE}]):not(CallExpression[callee.name=/^(cn|cva)$/] *)`,
+    message: DEAD_FOCUS_OUTLINE_MESSAGE,
   },
   {
     selector: `:matches(Literal[value=${ROW_HOST_ON_SURFACE_RE}], TemplateElement[value.raw=${ROW_HOST_ON_SURFACE_RE}])`,

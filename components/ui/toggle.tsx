@@ -16,7 +16,7 @@ const toggleVariants = cva(
         default:
           "bg-transparent not-disabled:not-aria-disabled:hover:bg-hover not-disabled:not-aria-disabled:aria-pressed:bg-selected not-disabled:not-aria-disabled:aria-pressed:hover:bg-selected",
         outline:
-          "border border-input bg-control shadow-control not-disabled:not-aria-disabled:aria-pressed:border-control-set-line not-disabled:not-aria-disabled:hover:bg-control-hover not-disabled:not-aria-disabled:aria-pressed:bg-control-on not-disabled:not-aria-disabled:aria-pressed:hover:bg-control-on",
+          "border border-input bg-control shadow-control not-disabled:not-aria-disabled:aria-pressed:not-focus-visible:border-control-set-line not-disabled:not-aria-disabled:hover:bg-control-hover not-disabled:not-aria-disabled:aria-pressed:bg-control-on not-disabled:not-aria-disabled:aria-pressed:hover:bg-control-on",
       },
       size: {
         default:
