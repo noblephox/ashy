@@ -5,8 +5,13 @@ import { expect, test, type Page } from "@playwright/test"
  * precise rules, filtered and counted by the backend, kept in one URL param.
  */
 const chips = (page: Page) => page.locator('[data-slot="filter-chip"]')
-/** Rows the filters leave: the pager's "of N", or the rows of a single page. */
+/** Rows the filters leave: the pager's "of N", or the rows of a single page.
+ *  No number while the list is loading: its placeholder rows are no answer. */
 const total = async (page: Page) => {
+  const loading = page.locator(
+    'table[aria-busy="true"], #main [data-slot="skeleton"]'
+  )
+  if (await loading.count()) return NaN
   const jump = page.locator("[data-pager-jump]")
   if (!(await jump.count())) return page.locator("tbody tr").count()
   const label = (await jump.getAttribute("aria-label")) ?? ""
@@ -32,8 +37,10 @@ test.describe("desktop", () => {
     await page.getByRole("textbox", { name: "Records", exact: true }).fill("20000")
     await page.keyboard.press("Enter")
     await expect(page).toHaveURL(/filter=records%3Agt%3A20000/)
-    await expect.poll(() => total(page)).toBeLessThan(all)
-    const byRecords = await total(page)
+    let byRecords = NaN
+    await expect
+      .poll(async () => (byRecords = await total(page)))
+      .toBeLessThan(all)
 
     // Even a field with a defaultOperator opens the operator picker first,
     // then opens values with the backend's counts; several picks are OR.

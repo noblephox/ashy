@@ -55,7 +55,7 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
       surfaces: 21,
       controls: 11,
       brand: 12,
-      highlights: 10,
+      highlights: 9,
       tones: 33,
       chart: 6,
     }

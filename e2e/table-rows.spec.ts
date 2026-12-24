@@ -113,10 +113,10 @@ for (const width of [1440, 390])
       [row, ...row.children].map((el) => getComputedStyle(el).boxShadow)
     )
     expect(new Set(bars)).toEqual(new Set(["none"]))
-    // The same after a click on another row, once the pointer has left.
+    // The same after a click on another row, once the pointer has left. (Only
+    // the keyboard marks the row it is on.)
     await other.locator("[data-row-link]").first().click()
     await expect(open).toHaveCount(1)
-    if (width === 390) await page.keyboard.press("Escape")
     await page.mouse.move(0, 0)
     await page.waitForTimeout(250)
     expect(await rowBackground(open)).toBe(resting)
