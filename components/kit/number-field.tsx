@@ -175,7 +175,7 @@ export function NumberField({
         "[--number-field-coarse:0px] sm:pointer-coarse:[--number-field-coarse:1.5rem] min-w-0",
         fullWidth
           ? "w-full max-w-none"
-          : "w-40 max-w-[min(100%,var(--number-field-w))] max-sm:w-full max-sm:max-w-full sm:pointer-coarse:w-[min(100%,var(--number-field-w))]",
+          : "w-(--number-field-w) max-w-[min(100%,var(--number-field-w))] max-sm:w-full max-sm:max-w-full",
         className
       )}
     >

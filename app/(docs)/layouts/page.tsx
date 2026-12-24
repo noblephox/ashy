@@ -59,7 +59,7 @@ const SCREENS = [
     body: "CardList of LinkCards with URL-synced search, status and region filters, sort and pager; each card opens its detail view with pause/resume, re-evaluate, and edit routes.",
     sketch: [
       "Alert groups              [+ New group]",
-      "[Search...] [Status ▾] [Region ▾] [Sort ▾]",
+      "[Search] [Status ▾] [Region ▾] [Sort ▾]",
       "┌ EU Payments ───┐┌ US Checkout ────┐",
       "│ [Active] EU    ││ [Active] US     │",
       "│ 94.2% · 12 str ││ 98.1% · 18 str  │",
@@ -101,11 +101,11 @@ const SCREENS = [
     body: "Live telemetry feed pairing a live rate strip, filtered DataTable, and a sticky MainAside inspector for structured JSON payloads.",
     sketch: [
       "Live stream                   [Pause]",
-      "│ 42/s │ 98.4% ok │ 1.2% warn │ 0.4% │",
+      "│ 46 of 200 │ 57 ms │ 17 critical     │",
       "[Search...] [Level ▾] [Region ▾]",
-      "15:42:08  OK   orders_api ┌ Payload ┐",
-      "15:42:04  WARN edge_gw    │ { ... } │",
-      "15:41:59  ERR  ingest_job └─────────┘",
+      "Normal    ledger_sync ┌ Payload ────┐",
+      "Warning   edge_gw     │ { ... }     │",
+      "Critical  ingest_job  └─────────────┘",
     ],
   },
   {
@@ -196,7 +196,7 @@ const SCREENS = [
     body: "Server-paged workspace audit log ListTable with five URL-synced filters (scope, level, actor, date range, high impact) and a record inspection Dialog.",
     sketch: [
       "Activity",
-      "[Search...] [Scope ▾] [Level ▾] [Actor ▾]",
+      "[Search] [Scope ▾] [Level ▾] [Actor ▾]",
       "Event          Level     Actor   Time",
       "Updated item   Info      elena  11:56",
       "Rule fired     Critical  system 11:42",

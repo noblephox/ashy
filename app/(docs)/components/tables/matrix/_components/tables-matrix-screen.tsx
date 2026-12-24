@@ -875,7 +875,7 @@ export function TablesMatrixScreen() {
   return (
     <div className={cn(PAGE_CONTAINER, "gap-8")}>
       <PageHeader
-        title="Table Layout Matrix"
+        title="Table layout matrix"
         description="Stress fixture covering ListTable and DataTable across container contexts, cell shapes, and Select Mode."
         actions={
           lastOpened ? (
@@ -892,7 +892,7 @@ export function TablesMatrixScreen() {
       {/* Context 1: Full-width PAGE_CONTAINER ListTable */}
       <Section
         id="matrix-full-list"
-        title="Full-width ListTable (Select Mode + Compound Cells)"
+        title="Full-width ListTable (Select Mode and compound cells)"
         actions={
           <Segmented
             label="List state"
@@ -957,7 +957,7 @@ export function TablesMatrixScreen() {
       {/* Context 2: MainAside (sm/md/lg) + nested Tabs */}
       <Section
         id="matrix-main-aside"
-        title="MainAside + Nested Tabs"
+        title="MainAside and nested tabs"
         actions={
           <Segmented
             label="Aside width"
@@ -1092,7 +1092,7 @@ export function TablesMatrixScreen() {
       {/* Context 4: Deterministic Container-Width & Stress Lab */}
       <Section
         id="matrix-budget-lab"
-        title="Container-Width & Stress Lab"
+        title="Container width and stress lab"
         actions={
           <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
             <Segmented
@@ -1100,13 +1100,13 @@ export function TablesMatrixScreen() {
               value={labMode}
               onChange={(v) => setLabMode(v as LabMode)}
               options={[
-                { value: "budget-list", label: "List Budget" },
+                { value: "budget-list", label: "List budget" },
                 { value: "infeasible", label: "Infeasible" },
                 { value: "clipping", label: "Clipping" },
                 { value: "identity", label: "Identity" },
                 { value: "legacy-css", label: "Legacy CSS" },
-                { value: "width-scale", label: "Width & Rem" },
-                { value: "all-responsive", label: "All Responsive" },
+                { value: "width-scale", label: "Width and rem" },
+                { value: "all-responsive", label: "All responsive" },
               ]}
             />
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

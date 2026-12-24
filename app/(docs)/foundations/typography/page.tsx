@@ -132,10 +132,11 @@ export default function TypographyPage() {
           <code className="font-mono text-sm">--theme-font-mono</code>, and{" "}
           <code className="font-mono text-sm">--theme-font-serif</code> in{" "}
           <code className="font-mono text-sm">app/globals.css</code> (with{" "}
+          <code className="font-mono text-sm">&quot;Ashy Lines&quot;</code> and{" "}
           <code className="font-mono text-sm">&quot;Ashy Dots&quot;</code>{" "}
           hoisted ahead of{" "}
-          <code className="font-mono text-sm">--theme-font-mono</code> so
-          ellipsis glyphs stay crisp).
+          <code className="font-mono text-sm">--theme-font-mono</code> so line
+          drawing keeps its cells and ellipsis glyphs stay crisp).
         </p>
       }
     >

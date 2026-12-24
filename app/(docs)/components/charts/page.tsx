@@ -44,8 +44,8 @@ export default function ChartsPage() {
             },
             {
               when: "Headline counts on a dashboard.",
-              instead: "StatGrid",
-              href: "/components/data-display#stats",
+              instead: "KpiCardGrid",
+              href: "/widgets#kpi-cards",
             },
             {
               when: "Long-range ad-hoc exploration and deep analytics.",

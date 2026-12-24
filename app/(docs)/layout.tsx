@@ -30,6 +30,8 @@ export default async function DocsLayout({
       icon={kitConfig.icon}
       logo={kitConfig.logo}
       nav={DOCS_NAV}
+      // A page of its own that is not in the sidebar.
+      crumbs={{ matrix: "Table layout matrix" }}
       defaultOpen={defaultOpen}
       collapsible="offcanvas"
       // No icons, so no rail: on tablets the nav folds away entirely and the

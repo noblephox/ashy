@@ -104,9 +104,8 @@ export default function IconsPage() {
           <code className="font-mono text-sm">lucide-react</code>, which ships
           with the template and shares a consistent 2px stroke weight on a
           24&times;24 grid. Every panel also declares one product mark in{" "}
-          <code className="font-mono text-sm">kit.config.ts</code> and optional
-          favicon colors in{" "}
-          <code className="font-mono text-sm">lib/ashy-meta.ts</code>.
+          <code className="font-mono text-sm">kit.config.ts</code>; the favicon
+          is a file in <code className="font-mono text-sm">app/</code>.
         </p>
       }
     >
@@ -194,8 +193,10 @@ export default function IconsPage() {
             When you want a custom brand mark instead of a Lucide icon, export a
             component matching <code>ProductIcon</code> (accepting{" "}
             <code>className</code> and <code>aria-hidden</code>) and wire it
-            into <code>kit.config.ts</code>. To customize the generated favicon
-            and Apple touch icon, update <code>ashyMeta.brand</code> or edit{" "}
+            into <code>kit.config.ts</code>. For the favicon and the Apple touch
+            icon, replace <code>app/icon.svg</code> and{" "}
+            <code>app/apple-icon.png</code>. To draw them in code from{" "}
+            <code>ashyMeta.brand</code> instead, follow the comment in{" "}
             <code>lib/brand-mark.tsx</code>.
           </>
         }

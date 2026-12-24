@@ -66,7 +66,7 @@ export default function ListsPage() {
               Widgets).
             </>,
             <>
-              ~6-24 browseable entities with 2-4 key facts each:{" "}
+              Up to ~20 browseable entities with 2-4 key facts each:{" "}
               <code>CardList</code> +{" "}
               <code>LinkCard</code>.
             </>,
@@ -143,8 +143,8 @@ export default function ListsPage() {
             <code>aria-controls</code> when <code>id</code> is omitted.{" "}
             <code>FadeScroll</code> defaults to <code>max-h-72</code>, lives
             only inside a fixed frame (popover, Drawer, sticky aside, or card
-            body), fades clipped edges, and is keyboard-focusable when it
-            overflows.
+            body), cuts what does not fit at its edge, and is
+            keyboard-focusable when it overflows.
           </>
         }
       >

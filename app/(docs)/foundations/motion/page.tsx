@@ -13,6 +13,11 @@ export const metadata: Metadata = { title: "Motion" }
 
 const ALLOWED = [
   {
+    what: "Opening a page",
+    how: "a thin line along the lower edge of the top bar: 150ms delay, then it fills and fades in 200ms",
+    why: "Says that the press was heard while the next page is on its way. A quick one shows nothing.",
+  },
+  {
     what: "Slow route skeleton",
     how: "animate-skeleton-in on PageSkeleton: 150ms delay, then 150ms ease-out opacity",
     why: "Warm navigations (< 150ms) never strobe a skeleton; cold loads (>= 150ms) fade in smoothly without shifting layout.",
@@ -68,9 +73,29 @@ const ALLOWED = [
     why: "Something is happening right now; it stops when it’s done.",
   },
   {
-    what: "Row hover",
-    how: "row-host background, 150ms ease-out",
-    why: "Tells a whole-row link from a plain row.",
+    what: "Tabs and Segmented",
+    how: "Tabs: colour only, 100ms; Segmented: the chosen part slides, 150ms ease-out",
+    why: "Tabs swap what is under them at once; a slide would come late. Segmented shows which way the choice went.",
+  },
+  {
+    what: "Switches, checkboxes, sliders",
+    how: "thumb and tick, 150ms ease-out",
+    why: "The control answers the press it was given.",
+  },
+  {
+    what: "Select Mode",
+    how: "the checkbox column slides in and out, 150ms ease-out",
+    why: "The names make room for the boxes instead of jumping.",
+  },
+  {
+    what: "Notes and panels in place",
+    how: "fade in, 150ms ease-out (a ChartDetail panel, the FormBar's hint, a copied tick)",
+    why: "New text that comes into a page that is being read does not flash.",
+  },
+  {
+    what: "Hover",
+    how: "colour only, 150ms ease-out, on rows, buttons, links and fields",
+    why: "Tells what can be pressed. Nothing grows, turns or slides under the pointer.",
   },
 ]
 

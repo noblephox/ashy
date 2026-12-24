@@ -1,6 +1,6 @@
 /**
- * Row selection, as pure set operations over row ids (DESIGN.md §7
- * Tables). `useRowSelection` wraps these in state; DataTable and ListTable
+ * Row selection, as pure set operations over row ids
+ * (docs/DESIGN_GUIDELINES.md §6). `useRowSelection` wraps these in state; DataTable and ListTable
  * draw the checkboxes.
  *
  * The rules:
@@ -187,7 +187,7 @@ export function bulkNeedsConfirm(
 }
 
 /**
- * A bulk toast's names (DESIGN.md §13: the object in the description):
+ * A bulk toast's names (docs/DESIGN_GUIDELINES.md §8):
  * "item-01, item-02, item-03 +7". The first `max`, then how many more.
  */
 export function namesSummary(ids: readonly string[], max = 3): string {

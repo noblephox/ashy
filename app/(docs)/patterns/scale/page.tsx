@@ -44,7 +44,7 @@ const SURFACES = [
   },
   {
     surface: "CappedList + EntityRow",
-    ceiling: "cap 4-10 (maxExpand = 30)",
+    ceiling: "cap 5-10 (maxExpand = 30)",
     when: "Short unpaged entity previews on dashboards or detail pages. Pass moreHref + total when a full list route exists; never pair inline expand with a header \"View all\".",
   },
   {
@@ -74,7 +74,7 @@ const SURFACES = [
   },
   {
     surface: "CardList + LinkCard",
-    ceiling: "~6-24 entities",
+    ceiling: "<= ~20 entities",
     when: "Browseable entity cards that read better side by side with 2-4 key facts each, with a table's filters, sort, count and pager. Promote to a table when sorting or scanning many columns matters.",
   },
 ]

@@ -58,7 +58,7 @@ export function DocSection({
         {/* The anchor is an icon button beside the title, never the title
             itself (no clickable text). */}
         <div className="group/anchor flex items-center gap-1">
-          <h2 className="font-heading text-base leading-8 font-semibold text-balance">
+          <h2 className="min-w-0 py-1 font-heading text-base leading-6 font-semibold tracking-tight text-balance [overflow-wrap:anywhere]">
             {title}
           </h2>
           <Button

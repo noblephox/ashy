@@ -6,7 +6,7 @@ import {
 } from "@/lib/utils"
 
 /*
- * The in-app trail store (DESIGN.md §7 Shell and navigation): keeps a small
+ * The in-app trail store (docs/DESIGN_GUIDELINES.md §2): keeps a small
  * stack of the pages visited in this tab so "← Back to ..." retraces the
  * journey instead of always jumping to the section list.
  *

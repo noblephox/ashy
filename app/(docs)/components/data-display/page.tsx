@@ -36,7 +36,7 @@ export default function DataDisplayPage() {
         <UseWhen
           use={[
             <>
-              A row of headline figures on a dashboard: <code>StatGrid</code> of{" "}
+              A strip of secondary figures: <code>StatGrid</code> of{" "}
               <code>Stat</code>s.
             </>,
             <>
@@ -61,12 +61,17 @@ export default function DataDisplayPage() {
           ]}
           avoid={[
             {
+              when: "Headline figures on a dashboard.",
+              instead: "KpiCardGrid",
+              href: "/widgets#kpi-cards",
+            },
+            {
               when: "A value over time.",
               instead: "a chart",
               href: "/components/charts",
             },
             {
-              when: "A small browseable collection (~6-24 entities) with 2-4 facts each.",
+              when: "A small browseable collection (up to ~20 entities) with 2-4 facts each.",
               instead: "CardList + LinkCard",
               href: "/components/lists#link-card",
             },

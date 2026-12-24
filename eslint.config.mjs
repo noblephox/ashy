@@ -105,7 +105,7 @@ const SHARED_STYLE_AND_CONTROL_RULES = [
   {
     selector: `:matches(Literal[value=${STATUS_ALPHA_RE}], TemplateElement[value.raw=${STATUS_ALPHA_RE}])`,
     message:
-      "Status colours are tokens, never an opacity: bg-danger-bg (wash), border-danger-edge (soft border), border-danger-line / ring-danger-ring (invalid field), bg-danger-bg-hover; and danger is spelled danger, not destructive (docs/COLOR.md).",
+      "Status colours are tokens, never an opacity: bg-danger-bg (wash), border-danger-edge (soft border), border-danger-line (invalid field), ring-danger-ring (destructive button in focus), bg-danger-bg-hover; and danger is spelled danger, not destructive (docs/COLOR.md).",
   },
   {
     selector: `:matches(Literal[value=${LINE_ALPHA_RE}], TemplateElement[value.raw=${LINE_ALPHA_RE}])`,
@@ -146,7 +146,7 @@ const SHARED_STYLE_AND_CONTROL_RULES = [
   {
     selector: `:matches(Literal[value=${RESTING_DANGER_RING_RE}], TemplateElement[value.raw=${RESTING_DANGER_RING_RE}])`,
     message:
-      "Invalid fields wear border-danger-line at rest; apply ring-danger-ring only on focus (focus-visible: or focus-within:) (docs/COLOR.md).",
+      "ring-danger-ring is the focus ring of a destructive button: apply it only on focus (focus-visible: or focus-within:). An invalid field wears border-danger-line, and app/kit.css adds its ring in focus (docs/COLOR.md).",
   },
   {
     selector:

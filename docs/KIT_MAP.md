@@ -186,7 +186,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 
 | Invariant | Guard |
 |---|---|
-| A page that is being opened shows it after `150ms`, however it is opened: a line under the top bar, and the pressed row keeps its fill. A second press on the same link asks nothing again | `tests/page-opening.test.tsx` |
+| A page that is being opened shows it after `150ms`, however it is opened: a line under the top bar and nothing else; the pressed row keeps no fill. A second press on the same link asks nothing again | `tests/page-opening.test.tsx` |
 | The page the server sent stays, with what was typed into it, when the shell comes alive first. A context above the page never changes its value: one that can (sidebar, theme, crumbs) holds a store (`hooks/use-value-store.ts`) | `e2e/served-page.spec.ts` |
 | Auth modes (`public`, `headers`, `proxy`, scoped SSO) enforce `X-Proxy-Secret` in non-public modes, accept `X-Forwarded-User`, validate `?next=` strictly via `safeReturnUrl`, and keep `<LoginScreen>` busy through redirect | `tests/auth-flow.test.tsx`, `tests/proxy-trust.test.ts` |
 | The `AppShell` top bar is 50px with `px-3` (`12px`) horizontal padding; the sidebar header sits taller at a constant 61px (`py-3.5`) with a scroll-aware hairline; the footer band is 56px (+ `env(safe-area-inset-bottom)` on bottom bars) | `e2e/shell-bars.spec.ts`, `tests/layouts-4.test.tsx` |

@@ -368,7 +368,7 @@ export default async function ColorPage() {
             },
             {
               rule: "Primary is for the one main action per view.",
-              why: "Secondary actions are outline or ghost. Destructive buttons use bg-danger-bg text-danger-fg border-danger-button-edge (invalid fields use border-danger-line / ring-danger-ring) and always confirm.",
+              why: "Secondary actions are outline or ghost. Destructive buttons use bg-danger-bg text-danger-fg border-danger-button-edge and always confirm. An invalid field has border-danger-line at rest and a full 2px ring of --danger in focus.",
             },
             {
               rule: "Text on a tone background and 12–14px error prose use the -fg step; bare KPI/delta figures use -label.",

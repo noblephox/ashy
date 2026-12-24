@@ -531,7 +531,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.waitForTimeout(100)
     const lab = page.locator("#matrix-budget-lab")
     await lab.scrollIntoViewIfNeeded()
-    await lab.getByRole("radio", { name: "List Budget" }).click()
+    await lab.getByRole("radio", { name: "List budget" }).click()
     const labSel = '#lab-budget-list-table table[data-slot="table"]'
     await page.locator(labSel).waitFor()
 
@@ -1158,7 +1158,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.goto("/components/tables/matrix")
     await page.waitForLoadState("networkidle")
 
-    await selectLabMode(page, "Width & Rem")
+    await selectLabMode(page, "Width and rem")
 
     const scaleSel = '#lab-width-scale-table table[data-slot="table"]'
     await page.locator(scaleSel).waitFor()
@@ -1234,7 +1234,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
     await page.goto("/components/tables/matrix")
     await page.waitForLoadState("networkidle")
 
-    await selectLabMode(page, "All Responsive")
+    await selectLabMode(page, "All responsive")
 
     const sel = '#lab-all-responsive-table table[data-slot="table"]'
     await page.locator(sel).waitFor()

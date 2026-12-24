@@ -65,15 +65,18 @@ export default function DataPage() {
     >
       <DocSection
         id="flow"
-        title="Server first, then live"
+        title="Server first, then the browser"
         description={
           <>
             The route page is a Server Component: it reads the URL, awaits the
             initial payload through <code>serverDemoApi</code> (backed by{" "}
             <code>backend()</code> straight to <code>BACKEND_URL</code>), and
-            passes it to a client view. The view calls <code>useLive</code> with
-            that payload as <code>initial</code>: the first paint has real data,
-            no skeleton, and polling takes over from there.
+            passes it to a client view. The view hands that payload to{" "}
+            <code>useServerTable</code> as <code>initial</code>: the first paint
+            has real data and no skeleton, and the browser asks again only when
+            a filter, the sort or the page changes. A view that has to refresh by
+            itself polls with <code>useLive</code>, which takes the same{" "}
+            <code>initial</code>.
           </>
         }
       >
@@ -81,9 +84,9 @@ export default function DataPage() {
           lang="bash"
           code={`page.tsx (server)   await serverDemoApi.items(query)       →  first page, rendered
    └ <ItemsScreen initial={first}>                          (client)
-        useSearchState  →  filters in the URL
-        useLive(fetch, { key, initial, every: 30_000 })    →  polls /api/items...
-        <Freshness updatedAt loading onRefresh />`}
+        useSearchState                            →  filters in the URL
+        useServerTable({ key, initial, load })    →  /api/items on a change
+        <ListTable /> <Pager /> <PageSizeSelect />`}
         />
         <Source file="app/demo/(ashy)/items/(list)/page.tsx" />
         <NextLink href="/patterns/list-page" label="List page pattern" />
@@ -94,8 +97,8 @@ export default function DataPage() {
         title="One typed API, two fetchers"
         description={
           <>
-            <code>createDemoApi(fetcher)</code> defines every endpoint once. The
-            browser calls it over <code>request</code> (same-origin{" "}
+            <code>createFleetApi(fetcher)</code> defines every fleet endpoint
+            once. The browser calls it over <code>request</code> (same-origin{" "}
             <code>/api</code>, forwarded by the proxy route to{" "}
             <code>BACKEND_URL</code>); Server Components call it over{" "}
             <code>backend</code>. Wrap detail-page server reads in{" "}
@@ -108,8 +111,8 @@ export default function DataPage() {
           </>
         }
       >
-        <Source file="app/demo/_lib/api.ts" />
-        <Source file="app/demo/_lib/server-api.ts" />
+        <Source file="app/demo/_lib/fleet-api.ts" />
+        <Source file="app/demo/_lib/fleet-server-api.ts" />
         <Source file="lib/api.ts" />
       </DocSection>
 

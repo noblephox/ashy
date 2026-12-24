@@ -20,6 +20,7 @@
   --font-heading: var(--theme-font-heading, var(--font-sans));
   --font-serif: var(--theme-font-serif, ui-serif, Georgia, serif);
   --font-mono:
+    "Ashy Lines",
     "Ashy Dots",
     var(
       --theme-font-mono,
@@ -96,5 +97,16 @@
     local("Helvetica Neue"), local("Arial"), local("Segoe UI"), local("Roboto"),
     local("DejaVu Sans"), local("Liberation Sans");
   unicode-range: U+2026;
+}
+
+/* Line drawing, blocks and shapes (│ ┌ ▒ ▾) only, from a system mono font: the
+   web font is loaded without them, and next/font's Arial stand-in, next in
+   line, draws them wider than a cell, so frames in code fall apart. */
+@font-face {
+  font-family: "Ashy Lines";
+  src:
+    local("Menlo Regular"), local("Menlo-Regular"), local("Menlo"),
+    local("DejaVu Sans Mono"), local("Liberation Mono"), local("Courier New");
+  unicode-range: U+2500-25FF;
 }
 

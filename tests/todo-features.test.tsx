@@ -456,7 +456,7 @@ describe("REVIEW.md Pass #10 structural fixes", () => {
       "align-middle"
     )
     expect(container.querySelector('[data-slot="number-field"]')).toHaveClass(
-      "w-40"
+      "w-(--number-field-w)"
     )
     const section = container.querySelector("section")
     expect(section).toHaveClass("grid-cols-[minmax(0,1fr)]")

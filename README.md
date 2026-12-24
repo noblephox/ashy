@@ -113,7 +113,7 @@ deploy/                  Standalone non-root Dockerfile & compose.yml
 2. **Set product identity**:
    - Edit `lib/ashy-meta.ts` (pure server-safe metadata: `productName`, `description`, `defaultMode`, `defaultContrast`, `defaultTheme`, `defaultGray`, `operatorHeader`, `auth`, `stripTrailingSlash`, `numbers`).
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` or set `logo: "/your-logo.svg"`.
-   - Replace `app/icon.svg`, `app/apple-icon.png`, and `public/logo.svg` with your own brand mark (or use `lib/brand-mark.tsx` via `ashyMeta.brand`).
+   - Replace `app/icon.svg`, `app/apple-icon.png`, and `public/logo.svg` with your own brand mark (or draw the two icons in code: `lib/brand-mark.tsx` says how).
 3. **Configure environment** (`.env.local` locally; secrets in prod):
    - `BACKEND_URL` — upstream API origin (e.g. `http://127.0.0.1:8000`)
    - `BACKEND_TOKEN` *(optional)* — server-only Bearer token attached by `/api/*` and `lib/server-api.ts`

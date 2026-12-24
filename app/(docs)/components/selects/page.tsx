@@ -148,8 +148,8 @@ export default function SelectsPage() {
                   Pass <code>invalid</code> (<code>SelectField</code>,{" "}
                   <code>DateField</code>, and <code>DateRangeField</code> also
                   accept <code>aria-invalid</code>); the trigger wears{" "}
-                  <code>border-danger-line</code> at rest and a red focus ring (
-                  <code>ring-danger-ring</code>) on focus, while the FieldError
+                  <code>border-danger-line</code> at rest and a full 2px red
+                  ring (<code>--danger</code>) in focus, while the FieldError
                   under it names the fix.
                 </>
               ),

@@ -19,6 +19,7 @@ import { KpiCard, KpiCardGrid } from "@/components/widgets/kpi-card"
 export const metadata: Metadata = { title: "Layout and shape" }
 
 const RADII = [
+  { name: "rounded-sm", use: "24px controls inside a field" },
   { name: "rounded-md", use: "24px and 28px buttons, chips, days and menu rows" },
   { name: "rounded-lg", use: "every control from 32px up (--radius)" },
   { name: "rounded-xl", use: "cards, tables, panels, popups" },
@@ -138,11 +139,10 @@ export default function LayoutPage() {
             The sidebar is 16rem, auto-folding to a 3rem icon rail between
             768px and 1279px (and an off-canvas sheet below 768px). Every panel
             page sits beside it in <code>PAGE_CONTAINER</code>:{" "}
-            <code>max-w-[96rem]</code>, 16px margins on phones (<code>p-4</code>
-            ) and 24px from <code>sm</code> (<code>sm:p-6</code>, counting the
-            scrollbar lane so edges align), with <code>gap-6</code> between
-            page blocks (24px desktop, 16px on phones; under the page title 16px
-            and 12px) and{" "}
+            <code>max-w-[96rem]</code>, margins of <code>--page-px</code> (16px
+            on phones and 24px from <code>sm</code>, counting the scrollbar lane
+            so edges align), with <code>gap-6</code> between page blocks (24px
+            desktop, 16px on phones; under the page title 16px and 12px) and{" "}
             <code>*:min-w-0</code>. Forms and settings fill the same column in a
             two-column <code>FormGrid</code> (splitting at <code>52rem</code> of{" "}
             <code>@container/form</code>).
@@ -224,7 +224,7 @@ export default function LayoutPage() {
                   <TableCell className="text-right text-muted-foreground">
                     {item.phone}
                   </TableCell>
-                  <TableCell className="min-w-56 whitespace-normal text-muted-foreground">
+                  <TableCell className="min-w-56 whitespace-normal sm:max-lg:min-w-24 text-muted-foreground">
                     {item.use}
                   </TableCell>
                 </TableRow>
@@ -309,7 +309,7 @@ export default function LayoutPage() {
             <TableBody>
               {PADDING_TIERS.map((item) => (
                 <TableRow key={item.tier} data-multiline="">
-                  <TableCell className="font-medium whitespace-nowrap">
+                  <TableCell className="font-medium whitespace-nowrap sm:max-lg:whitespace-normal">
                     {item.tier}
                   </TableCell>
                   <TableCell className="whitespace-normal">
@@ -323,7 +323,7 @@ export default function LayoutPage() {
                   <TableCell className="text-right text-muted-foreground">
                     <Size text={item.phone} />
                   </TableCell>
-                  <TableCell className="min-w-56 whitespace-normal text-muted-foreground">
+                  <TableCell className="min-w-56 whitespace-normal sm:max-lg:min-w-24 text-muted-foreground">
                     {item.use}
                   </TableCell>
                 </TableRow>
@@ -454,7 +454,7 @@ export default function LayoutPage() {
         title="Shape"
         description="The radius grows with the size of the thing. A button never has the same radius as the card it sits in."
       >
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
           {RADII.map((item) => (
             <div key={item.name} className="grid content-start gap-2">
               <div

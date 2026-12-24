@@ -172,8 +172,8 @@ export default function InputsPage() {
               state: "Invalid",
               what: (
                 <>
-                  Red border (<code>border-danger-line</code>) at rest and red
-                  focus ring (<code>ring-danger-ring</code>) on focus, the
+                  Red border (<code>border-danger-line</code>) at rest and a
+                  full 2px red ring (<code>--danger</code>) in focus, the
                   message under the field in the hint’s place, and focus moved
                   to the first invalid field on submit.
                 </>

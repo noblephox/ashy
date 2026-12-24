@@ -13,7 +13,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    npm install
    ```
 2. **Set product identity (`lib/ashy-meta.ts` + `kit.config.ts`)**:
-   - Edit `lib/ashy-meta.ts` (server-safe metadata: `productName`, `description`, `defaultMode`, `defaultContrast`, `defaultTheme`, `defaultGray`, `operatorHeader`, `auth`, `stripTrailingSlash`, `numbers`, optional `brand: { tile, glyph }` for `/icon` & `/apple-icon`).
+   - Edit `lib/ashy-meta.ts` (server-safe metadata: `productName`, `description`, `defaultMode`, `defaultContrast`, `defaultTheme`, `defaultGray`, `operatorHeader`, `auth`, `stripTrailingSlash`, `numbers`, optional `brand: { tile, glyph }`, the colours of `lib/brand-mark.tsx`). The favicon and the Apple touch icon are files: replace `app/icon.svg` and `app/apple-icon.png`.
    - Edit `kit.config.ts` to pick your `icon` from `lucide-react` (or a custom SVG component matching `ProductIcon`). **Important:** the template ships with `logo: "/logo.svg"` (Ashy's own artwork), which `ProductMark` renders *instead of* `icon` — remove or replace `logo` in `kit.config.ts` when switching to your `icon`.
    - Keep pure metadata in `lib/ashy-meta.ts` so server routes and `lib/utils.ts` (`cn`) never import React or `lucide-react`.
 3. **Choose default theme & base (`lib/ashy-meta.ts`)**:
@@ -25,7 +25,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - `PROXY_SECRET` — **required in production** (fails closed if unset unless `ALLOW_UNAUTHENTICATED_PROXY=1` is explicitly set for local previews). Verifies requests came through your upstream proxy before trusting `X-Forwarded-User`.
    - **Auth flows & identity ([docs/AUTH.md](./AUTH.md))**: Ashy owns UI presentation, safe redirects, and proxy-boundary checks only (upstream owns verification and session cookies). Choose one of 4 `AUTH_MODE` flows via `lib/ashy-meta.ts` (`ashyMeta.auth`) or runtime env vars (`AUTH_MODE`, `AUTH_SCOPE`, `AUTH_LOGIN_URL`, `AUTH_LOGIN_ENDPOINT`, `AUTH_LOGOUT_ENDPOINT`, `AUTH_ALLOW_CROSS_ORIGIN`, `AUTH_CONFIRM_LOGOUT`): `public` (no identity, `/login` returns `404`, footer hidden), `headers` (default — reads strictly `X-Forwarded-User` via `getOperatorName()`, falling back to `"Anonymous"`), `proxy` (enables built-in `app/login/page.tsx` + `<LoginScreen>`, `<OperatorBadge>` logout props `logoutEndpoint` / `allowCrossOrigin` / `loginUrl` / `logoutScope` / `logoutProduct` / `confirmLogout`, and `<AshyProvider auth={auth}>` `401` redirects), and `proxy` + `AUTH_SCOPE` (shared-domain SSO across `*.domain.com`). Group checks remain opt-in per project.
 5. **Define your typed API client**:
-   - Follow `app/demo/_lib/api.ts`: write `createApi(fetcher: Fetcher)` once over `request` (browser → `/api/*`) and `backend` (`lib/server-api.ts`, RSC → `BACKEND_URL`).
+   - Follow `createFleetApi` in `app/demo/_lib/fleet-api.ts`: write `createApi(fetcher: Fetcher)` once and call it over `request` (browser → `/api/*`) and `backend` (`lib/server-api.ts`, RSC → `BACKEND_URL`).
    - Define domain status badges once with `defineStatuses()` (see `app/demo/_lib/filters.ts`).
 6. **Build your routes under `app/(your-app)/`**:
    - Copy `app/demo/(ashy)/layout.tsx`, `app/demo/(ashy)/loading.tsx`, `app/demo/(ashy)/error.tsx`, and `app/demo/(ashy)/not-found.tsx` as your starting shell.
@@ -110,7 +110,7 @@ Once `app/demo/` and `components/examples/` are deleted, use these exact prop co
 ### Complete End-to-End Screen Templates (`app/demo/(ashy)/`)
 | Screen Pattern | Reference File |
 |---|---|
-| Shell, nav badges, breadcrumbs, bell, status chip, ⌘K search | `app/demo/(ashy)/layout.tsx`, `app/demo/(ashy)/_components/demo-bell.tsx`, `app/demo/(ashy)/_components/demo-status-chip.tsx`, `app/demo/(ashy)/_components/item-search.tsx` |
+| Shell, nav badges, breadcrumbs, bell, status chip, ⌘K search | `app/demo/(ashy)/layout.tsx`, `app/demo/(ashy)/_components/demo-bell.tsx`, `components/examples/status-chip.tsx`, `app/demo/(ashy)/_components/item-search.tsx` |
 | Overview dashboard (KPIs, chart, breakdown, attention list) | `app/demo/(ashy)/_components/overview-screen.tsx` |
 | Filterable, sortable, bulk-action server-paged list (`FilterBar`) | `app/demo/(ashy)/_components/items-screen.tsx` |
 | Structured query-rule server-paged list (`QueryFilters` + `OverflowList`) | `app/demo/(ashy)/_components/executions-screen.tsx` |

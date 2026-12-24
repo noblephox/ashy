@@ -64,7 +64,7 @@ export default function TablesPage() {
               href: "/components/lists#capped-list",
             },
             {
-              when: "A small browseable grid (~6-24 entities) with 2-4 facts each.",
+              when: "A small browseable grid (up to ~20 entities) with 2-4 facts each.",
               instead: "CardList + LinkCard",
               href: "/components/lists#link-card",
             },
