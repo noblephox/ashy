@@ -73,6 +73,9 @@ export function DefinitionList({
           // (a linked chip needs the line for its name).
           columns >= 2 &&
             "@max-[56rem]/page:@[18rem]:not-has-data-[slot=entity-chip]:grid-cols-2 @[22rem]:grid-cols-2",
+          // Those two columns keep the strip's gap at every width.
+          columns >= 3 &&
+            "@max-[56rem]/page:@[18rem]:not-has-data-[slot=entity-chip]:gap-x-[calc(2*var(--surface-pad)+1px)]",
           columns >= 3 &&
             "@[28rem]:grid-cols-3 @[28rem]:@max-[34rem]:gap-x-6",
           columns >= 4 &&

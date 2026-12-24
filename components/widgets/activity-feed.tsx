@@ -79,7 +79,8 @@ export function ActivityFeed({
           >
             <item.icon className="size-3.5" />
           </span>
-          <div className="grid min-w-0 flex-1 gap-0.5 pt-0.5">
+          {/* 4px down: the title's 20px line is centred on the 28px icon. */}
+          <div className="grid min-w-0 flex-1 gap-0.5 pt-1">
             <div className="flex items-baseline justify-between gap-3">
               <div
                 data-slot="activity-title"

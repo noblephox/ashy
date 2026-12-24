@@ -37,7 +37,7 @@ export default function DemoItemDetailLoading() {
         </MainAside>
       </CardStack>
       <Section title="Recent activity" note={BLANK_LINE}>
-        <SkeletonCard className="h-59 @min-[23rem]/page:h-49 @min-[34rem]/page:h-46" />
+        <SkeletonCard className="h-60.5 @min-[23rem]/page:h-50.5 @min-[34rem]/page:h-47.5" />
       </Section>
     </PageSkeleton>
   )

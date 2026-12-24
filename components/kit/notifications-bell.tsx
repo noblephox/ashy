@@ -442,12 +442,13 @@ export function NotificationsBell({
                       >
                         <Icon className="size-3.5" />
                       </span>
-                      <div className="grid min-w-0 flex-1 justify-items-start gap-1">
+                      {/* 2px down: the title's 20px line is centred on the 24px icon and tick. */}
+                      <div className="grid min-w-0 flex-1 justify-items-start gap-1 pt-0.5">
                         <div className="flex w-full min-w-0 items-start gap-1.5">
                           {isUnread ? (
                             <span
                               aria-hidden
-                              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-foreground"
+                              className="mt-1.75 size-1.5 shrink-0 rounded-full bg-foreground"
                             />
                           ) : null}
                           <p
@@ -461,7 +462,7 @@ export function NotificationsBell({
                               }
                             }}
                             className={cn(
-                              "line-clamp-3 min-w-0 text-sm leading-snug [overflow-wrap:anywhere]",
+                              "line-clamp-3 min-w-0 text-sm leading-5 [overflow-wrap:anywhere]",
                               isUnread ? "font-medium" : "text-muted-foreground"
                             )}
                           >

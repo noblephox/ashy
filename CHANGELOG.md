@@ -110,6 +110,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **A badge in a card title (`components/ui/card.tsx`)**: The title stays level with the title of the card beside it. It stood 1px lower.
 - **Names in a phone row (`components/kit/{fact-line,phone-row}.tsx`)**: The hyphen in "Mei-Ling" or "Month-End" is as wide as in every other text. Only figures have equal-width digits.
 - **A card's columns stand under those of the figures above it (`components/kit/definition.tsx`)**: On a tablet the second column of a `DefinitionList` began 4.5px left of the second figure of the strip.
+- **Icons level with their line (`components/widgets/activity-feed.tsx`, `components/kit/notifications-bell.tsx`)**: In an activity list and in the notifications the icon, the unread dot, the tick and the title share one middle. The icon hung 2px under the title and the dot stood over it.
 - **An empty bell says so once (`components/kit/notifications-bell.tsx`)**: "Nothing yet." stands alone, without "No notifications" beside the title and a dead "Mark all read". A failed load no longer claims that there are none.
 - **Even room in a message (`components/ui/toast.tsx`)**: 17px over and under its text with a reason or a second line too; it was 17 and 13.
 - **A message over a dialog (`components/ui/toast.tsx`)**: Escape in a message closes only the message; it closed the dialog behind it too. A press on its cross or on Undo leaves the cursor in the field it was in, and one closed by keyboard hands it back to where Tab was pressed.
