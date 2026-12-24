@@ -72,7 +72,7 @@ import {
 } from "@/lib/filter-engine"
 import { DASH, dur, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
-import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
+import { sortOption } from "@/lib/sort-options"
 
 // The list's query is one URL param, `filter` (serializeFilterRules); links
 // with the old per-filter params still open (they are ignored).
@@ -531,8 +531,8 @@ export function ExecutionsScreen({
             />
           )}
           sort={sortToken}
+          defaultSort={EXECUTION_FILTER_DEFAULTS.sort}
           sortOptions={[
-            DEFAULT_SORT,
             sortOption("-firedAt", "Fired", "time"),
             sortOption("firedAt", "Fired", "time"),
             sortOption("service", "Service"),

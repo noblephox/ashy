@@ -52,7 +52,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { picksOf } from "@/lib/facets"
 import { withUnit } from "@/lib/format"
-import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
+import { sortOption } from "@/lib/sort-options"
 
 type EventsPageData = {
   items: EngineEventRow[]
@@ -536,8 +536,8 @@ export function SystemScreen({
                 rows={eventsData.items}
                 getRowId={eventRowId}
                 sort={evSort}
+                defaultSort={EVENTS_DEFAULTS.sort}
                 sortOptions={[
-                  DEFAULT_SORT,
                   sortOption("-at", "Time", "time"),
                   sortOption("at", "Time", "time"),
                   sortOption("-durationMs", "Duration", "duration"),
@@ -610,8 +610,8 @@ export function SystemScreen({
                 rows={auditData.items}
                 getRowId={auditRowId}
                 sort={audSort}
+                defaultSort={AUDIT_DEFAULTS.sort}
                 sortOptions={[
-                  DEFAULT_SORT,
                   sortOption("-at", "Time", "time"),
                   sortOption("at", "Time", "time"),
                   sortOption("actor", "Actor"),

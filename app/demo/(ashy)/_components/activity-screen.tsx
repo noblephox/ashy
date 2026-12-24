@@ -58,7 +58,7 @@ import { Separator } from "@/components/ui/separator"
 import { useSearchState } from "@/hooks/use-search-state"
 import { useServerTable } from "@/hooks/use-server-table"
 import { picksOf } from "@/lib/facets"
-import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
+import { sortOption } from "@/lib/sort-options"
 
 const ACTIVITY_URL_DEFAULTS = {
   ...ACTIVITY_FILTER_DEFAULTS,
@@ -71,7 +71,6 @@ const SCOPE_OPTIONS: { value: "errors" | "changes"; label: string }[] = [
 ]
 
 const ACTIVITY_SORT_OPTIONS = [
-  DEFAULT_SORT,
   sortOption("-at", "Time", "time"),
   sortOption("at", "Time", "time"),
   sortOption("actor", "Actor"),
@@ -440,6 +439,7 @@ export function ActivityScreen({
             activeRowId={dialogOpen ? (inspected?.id ?? null) : null}
             rowLabel={(r) => `Inspect ${r.action}`}
             sort={sort}
+            defaultSort={ACTIVITY_URL_DEFAULTS.sort}
             sortOptions={ACTIVITY_SORT_OPTIONS}
             onSortChange={(next) => setParams({ sort: next, page: "1" })}
             mobileRow={(row) => (

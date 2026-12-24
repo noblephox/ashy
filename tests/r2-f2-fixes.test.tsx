@@ -180,7 +180,7 @@ describe("r2 F2 fixes", () => {
       "utf8"
     )
     expect(screenSrc).toContain('sort: "-firedAt"')
-    expect(screenSrc).toContain("DEFAULT_SORT")
+    expect(screenSrc).toContain("defaultSort={EXECUTION_FILTER_DEFAULTS.sort}")
     expect(screenSrc).not.toContain('dir: "desc"')
 
     const routeSrc = readFileSync(

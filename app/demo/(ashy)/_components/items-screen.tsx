@@ -70,7 +70,7 @@ import { picksOf } from "@/lib/facets"
 import { formatNumber, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
 import { offPageNote } from "@/lib/selection"
-import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
+import { sortOption } from "@/lib/sort-options"
 
 const itemRowId = (row: WorkspaceItem) => row.id
 const itemRowHref = (row: WorkspaceItem) => `/demo/items/${row.id}`
@@ -541,8 +541,8 @@ export function ItemsScreen({
             />
           )}
           sort={sortToken}
+          defaultSort={ITEM_FILTER_DEFAULTS.sort}
           sortOptions={[
-            DEFAULT_SORT,
             sortOption("name", "Name"),
             sortOption("-name", "Name"),
             sortOption("status", "Status"),

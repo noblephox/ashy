@@ -200,6 +200,8 @@ function buildCardDataRows(
   })
 }
 
+const OPENING_SORT = "-rps"
+
 function sortStressRows(rows: StressRow[], sort: string): StressRow[] {
   const desc = sort.startsWith("-")
   const field = desc ? sort.slice(1) : sort
@@ -240,7 +242,7 @@ export function TablesMatrixScreen() {
     "normal"
   )
   const [asideWidth, setAsideWidth] = useState<"sm" | "md" | "lg">("md")
-  const [sort, setSort] = useState("-rps")
+  const [sort, setSort] = useState(OPENING_SORT)
   const [lastOpened, setLastOpened] = useState<string | null>(null)
   const openSeqRef = useRef(0)
   const recordOpen = useCallback((tag: string) => {
@@ -920,6 +922,7 @@ export function TablesMatrixScreen() {
           rowLabel={(r) => `Open ${r.name}`}
           rowEvents={(r) => rowMenuOpeners(() => setFullContextRowId(r.id))}
           sort={sort}
+          defaultSort={OPENING_SORT}
           onSortChange={setSort}
           loading={isLoading}
           multiline={listMode === "multiline"}
@@ -1144,6 +1147,7 @@ export function TablesMatrixScreen() {
                 rowMenuOpeners(() => setLabBudgetContextRowId(r.id))
               }
               sort={sort}
+              defaultSort={OPENING_SORT}
               onSortChange={setSort}
               selection={labSelection}
               selectionMode="toggle"
@@ -1174,6 +1178,7 @@ export function TablesMatrixScreen() {
               rows={sortedStressRows}
               getRowId={(r) => r.id}
               sort={sort}
+              defaultSort={OPENING_SORT}
               onSortChange={setSort}
               empty={<NoMatches what="services" />}
             />

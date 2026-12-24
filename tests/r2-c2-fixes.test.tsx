@@ -754,7 +754,7 @@ describe("r2 C2 pass-3 regression guards", () => {
     cleanup()
   })
 
-  it("C2-16: normalizeSortToken & ListTable screens fall back to default sort on ?sort=bogus while preserving ?sort=none", async () => {
+  it("C2-16: normalizeSortToken & ListTable screens open in their default order on ?sort=bogus and on ?sort=none", async () => {
     expect(normalizeSortToken("bogus", ["at", "actor", "target"], "-at")).toBe(
       "-at"
     )
@@ -762,7 +762,7 @@ describe("r2 C2 pass-3 regression guards", () => {
       "-at"
     )
     expect(normalizeSortToken("none", ["at", "actor", "target"], "-at")).toBe(
-      "none"
+      "-at"
     )
     expect(
       resolveSortOrder("bogus", ["at", "actor", "target"], "-at")
@@ -770,7 +770,7 @@ describe("r2 C2 pass-3 regression guards", () => {
     expect(resolveSortOrder("none", ["at", "actor", "target"], "-at")).toEqual({
       field: "at",
       dir: -1,
-      token: "none",
+      token: "-at",
     })
 
     // Activity desktop + phone
@@ -786,8 +786,8 @@ describe("r2 C2 pass-3 regression guards", () => {
     mockViewport(false)
     setTestUrl("/demo/activity?sort=bogus")
     wrap(<ActivityScreen initial={listActivity({ sort: "bogus" })} />)
-    expect(screen.getByRole("button", { name: /^Sort/ }).textContent).toContain(
-      "Time (newest)"
+    expect(screen.getByRole("button", { name: /^Sort/ }).textContent).toBe(
+      "Sort"
     )
     cleanup()
 
@@ -840,14 +840,14 @@ describe("r2 C2 pass-3 regression guards", () => {
     await waitFor(() => expect(currentSearch).toBe(""))
     cleanup()
 
-    // Explicit ?sort=none stays preserved for the 3-state sort cycle
+    // An older link with ?sort=none opens in the default order
     mockViewport(true)
     setTestUrl("/demo/activity?sort=none")
     wrap(<ActivityScreen initial={listActivity({ sort: "none" })} />)
     expect(
       screen.getByRole("button", { name: "Time" }).closest("th")
-    ).not.toHaveAttribute("aria-sort")
-    expect(currentSearch).toBe("sort=none")
+    ).toHaveAttribute("aria-sort", "descending")
+    await waitFor(() => expect(currentSearch).toBe(""))
     cleanup()
   })
 

@@ -117,6 +117,7 @@ export function ListTableExample() {
       rowHref={(job) => `#job-${job.id}`}
       rowLabel={(job) => `Open ${job.name}`}
       sort={sort}
+      defaultSort="-started"
       onSortChange={(next) => {
         setSort(next)
         setPage(1)

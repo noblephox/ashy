@@ -15,9 +15,12 @@ import { cn } from "@/lib/utils"
  * In a table too narrow for all it holds, the arrows of the columns that are
  * not the sort give way first: they show when the head is pointed at or
  * focused (`--idle-arrow`, set by the column widths). Nothing moves either way.
+ * The order the list opens with (`isDefault`) has its arrow too, as quiet as
+ * those: it tells the order, not that someone set it.
  */
 export function SortHead({
   sorted,
+  isDefault = false,
   align,
   colId,
   colSpan,
@@ -28,6 +31,8 @@ export function SortHead({
 }: {
   /** The column's current direction; falsy when it isn't the sort. */
   sorted?: "asc" | "desc" | false | null
+  /** `sorted` is the order the list opens with. */
+  isDefault?: boolean
   align?: "start" | "end"
   /** Optional column identifier emitted as `data-col-id` on the `<th>`. */
   colId?: string
@@ -73,7 +78,7 @@ export function SortHead({
               align === "end"
                 ? "-mr-1.5 -ml-2.5 flex-row-reverse pr-1.5 pl-1"
                 : "-mr-2.5 -ml-1.5 pr-1 pl-1.5",
-              sorted && "text-foreground"
+              sorted && !isDefault && "text-foreground"
             )}
           >
             {typeof children === "string" && children.length > 0 ? (
@@ -90,7 +95,10 @@ export function SortHead({
                   "col-start-1 row-start-1 size-3 transition-[scale,rotate,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
                   sorted
                     ? cn(
-                        "scale-100 opacity-100",
+                        "scale-100",
+                        isDefault
+                          ? "opacity-60 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100"
+                          : "opacity-100",
                         sorted === "desc" && "rotate-180"
                       )
                     : "scale-75 opacity-0"

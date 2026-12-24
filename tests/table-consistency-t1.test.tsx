@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("next/navigation", () => ({
@@ -184,6 +184,54 @@ describe("T1 table consistency guards", () => {
     )
     fireEvent.click(screen.getByRole("button", { name: /Count/ }))
     expect(seen.at(-1)).toBe("none")
+  })
+
+  it("goes back to the order the list opens with, and shows that one as nobody's choice", () => {
+    type Row = { id: string; name: string; at: string }
+    const cols: ListColumn<Row>[] = [
+      { id: "name", header: "Name", sort: "name", cell: (r) => r.name },
+      { id: "at", header: "Time", sort: "at", sortFirst: "desc", cell: (r) => r.at },
+    ]
+    const rows = ["1", "2"].map((id) => ({ id, name: `n${id}`, at: id }))
+    const onSort = vi.fn()
+    const table = (sort: string, defaultSort: string) => (
+      <ListTable label="Items" columns={cols} rows={rows} getRowId={(r) => r.id} empty="-" sort={sort} defaultSort={defaultSort} onSortChange={onSort} />
+    )
+    const { rerender } = render(table("-at", "-at"))
+    const next = (name: string) => {
+      fireEvent.click(screen.getByRole("button", { name }))
+      return onSort.mock.lastCall?.[0]
+    }
+    expect(next("Time")).toBe("at")
+    rerender(table("at", "-at"))
+    expect(next("Time")).toBe("-at")
+    rerender(table("-name", "-at"))
+    expect(next("Name")).toBe("-at")
+    // It opens in the direction a click would give second: both stay in reach.
+    rerender(table("-name", "-name"))
+    expect(next("Name")).toBe("name")
+    rerender(table("name", "-name"))
+    expect(next("Name")).toBe("-name")
+    cleanup()
+
+    asPhone()
+    const pill = () =>
+      document.querySelector<HTMLElement>('[data-slot="table-mobile-controls"]')!
+    const phone = render(table("-at", "-at"))
+    expect(
+      within(pill()).getByRole("button", { name: /^Sort/ }).textContent
+    ).toBe("Sort")
+    expect(within(pill()).queryByRole("button", { name: /^clear/i })).toBeNull()
+    fireEvent.click(within(pill()).getByRole("button", { name: /^Sort/ }))
+    expect(screen.queryByRole("option", { name: "Default" })).toBeNull()
+    expect(
+      screen.getByRole("option", { name: "Time (newest)" })
+    ).toHaveAttribute("aria-selected", "true")
+    phone.unmount()
+    render(table("name", "-at"))
+    expect(pill().textContent).toContain("Name (A–Z)")
+    fireEvent.click(within(pill()).getByRole("button", { name: /^clear/i }))
+    expect(onSort).toHaveBeenLastCalledWith("-at")
   })
 
   it("T1-8 & T1-12: store sorters support signed tokens, sort='none', and activity sorting", () => {

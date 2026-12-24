@@ -295,22 +295,26 @@ export function hasOrder({
 
 /**
  * The sort where there are no column heads to click (phone rows, entry
- * cards): a pill of the filters' family. It shows the order while one is set,
- * and its × goes back to the default.
+ * cards): a pill of the filters' family. The order the list opens with
+ * (`defaultValue`) is not a choice someone made: the pill reads "Sort", and
+ * the list marks that order. Another order shows in the pill, and its × goes
+ * back.
  */
 export function SortSelect({
   options,
   fallbackOptions,
   value,
+  defaultValue = "none",
   onChange,
 }: {
   options: { value: string; label: string }[]
   fallbackOptions?: { value: string; label: string }[]
   value: string | undefined
+  defaultValue?: string
   onChange: (value: string) => void
 }) {
   const id = useId()
-  const current = value || "none"
+  const current = !value || value === "none" ? defaultValue : value
   const known = options.some((option) => option.value === current)
   const shown = known
     ? options
@@ -323,15 +327,15 @@ export function SortSelect({
               ?.label ?? "Custom",
         },
       ]
-  const sorted = current !== "none"
+  const sorted = current !== defaultValue
   return (
     <FilterField
       id={id}
       label="Sort"
       active={sorted}
       onClear={
-        options.some((option) => option.value === "none")
-          ? () => onChange("none")
+        options.some((option) => option.value === defaultValue)
+          ? () => onChange(defaultValue)
           : undefined
       }
     >

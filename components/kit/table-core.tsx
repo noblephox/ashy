@@ -562,6 +562,7 @@ export function TableCore<T, R>({
   mobileRow,
   sortOptions,
   sort,
+  defaultSort = "none",
   onSortChange,
   density = "default",
   multiline = false,
@@ -604,6 +605,8 @@ export function TableCore<T, R>({
   visibility: ColumnVisibility
   /** The current sort, for the phone Sort select. */
   sort?: string
+  /** The order the list opens with; nobody chose it, so nothing shows it as set. */
+  defaultSort?: string
   onSortChange?: (sort: string) => void
   skeletonRows: number
   pager?: React.ReactNode
@@ -1348,9 +1351,9 @@ export function TableCore<T, R>({
   }
   // A phone's Sort row: the Sort select, and Select at its end (not after
   // a page of rows in the footer; a long-press on a row is a link preview).
-  // Both ListTable and DataTable share the 3-state sort cycle ending in
-  // "none", so every sortable table's phone Sort select offers "Default"
-  // unless sorting is explicitly hidden (`sortOptions={[]}`).
+  // It always offers the order the list opens with, by its own name where it
+  // has one ("Updated (newest)") and else as "Default", unless sorting is
+  // hidden (`sortOptions={[]}`).
   const fallbackSortOptions = useMemo(
     () =>
       onSortChange
@@ -1362,12 +1365,20 @@ export function TableCore<T, R>({
     [onSortChange, columns, rows, measureRows]
   )
   const resolvedSortOptions = useMemo(() => {
-    const base = sortOptions ?? fallbackSortOptions
-    if (base.length === 0 || base.some((option) => option.value === "none")) {
+    const base = (sortOptions ?? fallbackSortOptions).filter(
+      (option) => option.value !== "none" || defaultSort === "none"
+    )
+    if (
+      base.length === 0 ||
+      base.some((option) => option.value === defaultSort)
+    ) {
       return base
     }
-    return [DEFAULT_SORT, ...base]
-  }, [sortOptions, fallbackSortOptions])
+    const named = fallbackSortOptions.find(
+      (option) => option.value === defaultSort
+    )
+    return [named ?? { ...DEFAULT_SORT, value: defaultSort }, ...base]
+  }, [sortOptions, fallbackSortOptions, defaultSort])
   const hasMobileSort = Boolean(
     resolvedSortOptions.length > 0 &&
     onSortChange &&
@@ -1381,6 +1392,7 @@ export function TableCore<T, R>({
             options={resolvedSortOptions}
             fallbackOptions={fallbackSortOptions}
             value={sort}
+            defaultValue={defaultSort}
             onChange={onSortChange}
           />
         ) : null}
@@ -1536,6 +1548,7 @@ export function TableCore<T, R>({
                               key={head.key}
                               colId={head.colId}
                               sorted={head.sorted}
+                              isDefault={sort === defaultSort}
                               align={head.layout.align}
                               className={tableHeadClass({
                                 ...head.layout,

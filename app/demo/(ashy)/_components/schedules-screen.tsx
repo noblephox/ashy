@@ -57,7 +57,7 @@ import {
 } from "@/components/widgets/chart-card"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
 import { cn } from "@/lib/utils"
-import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
+import { sortOption } from "@/lib/sort-options"
 
 const SCHEDULE_FILTER_DEFAULTS = {
   tab: "heatmap",
@@ -95,7 +95,6 @@ const KIND_OPTIONS = SERVICE_KINDS.map((kind) => ({
 const scheduleRowId = (row: FleetSchedule) => row.id
 
 const SCHEDULE_SORT_OPTIONS = [
-  DEFAULT_SORT,
   sortOption("nextRunAt", "Next run", "upcoming"),
   sortOption("-nextRunAt", "Next run", "upcoming"),
   sortOption("name", "Schedule"),

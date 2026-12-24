@@ -225,7 +225,7 @@ type TableView = {
   set: (next: { sorting?: SortingState; pageIndex?: number }) => void
 }
 
-/** `-name` is name, descending; `none` is "unsorted" when there is a default. */
+/** `-name` is name, descending; `none` is the rows as they come. */
 function sortToken(sorting: SortingState) {
   const first = sorting[0]
   if (!first) return "none"
@@ -416,8 +416,18 @@ function DataTableView<TData extends RowData>({
       columnVisibility,
     },
     onSortingChange: (updater) => {
+      const next = typeof updater === "function" ? updater(sorting) : updater
+      // Clearing a sort goes back to the order the table opens with; where
+      // that is the one being cleared, its other direction is what is left.
+      const [first] = initialSorting
+      const isOpening = first && sortToken(sorting) === sortToken([first])
       setView({
-        sorting: typeof updater === "function" ? updater(sorting) : updater,
+        sorting:
+          next.length || !first
+            ? next
+            : isOpening
+              ? [{ id: first.id, desc: !first.desc }]
+              : initialSorting,
         pageIndex: 0,
       })
     },
@@ -595,6 +605,7 @@ function DataTableView<TData extends RowData>({
       steady={steady}
       activeRowId={activeRowId ?? null}
       sort={sortToken(sorting)}
+      defaultSort={sortToken(initialSorting)}
       onSortChange={(token) =>
         setView({ sorting: parseSort(token), pageIndex: 0 })
       }
