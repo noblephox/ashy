@@ -345,7 +345,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
       router.refresh()
       toast.add({
         title: `Overrode ${lastEntry.checkLabel}`,
-        description: `${CHECK_MODE_MAP[draftMode].label} · warn ${formatThreshold(draftWarn, lastEntry.unit)} / crit ${formatThreshold(draftCritical, lastEntry.unit)}`,
+        description: `${CHECK_MODE_MAP[draftMode].label} · Warning ${formatThreshold(draftWarn, lastEntry.unit)}, critical ${formatThreshold(draftCritical, lastEntry.unit)}`,
         type: "success",
       })
     } catch (err) {

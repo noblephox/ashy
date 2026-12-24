@@ -37,6 +37,7 @@ import {
   type StreamSeverity,
 } from "@/app/demo/_lib/fleet-types"
 import { EXECUTION_FILTER_FIELDS } from "@/app/demo/_lib/execution-filters"
+import { CHECK_MODE_MAP } from "@/app/demo/_lib/fleet-entities"
 import { facet, picksOf } from "@/lib/facets"
 import {
   filterRows,
@@ -1740,7 +1741,7 @@ export function updatePolicyEntry(
     action: "update",
     resourceType: "policy",
     resourceId: policy.id,
-    summary: `Overrode ${entry.checkLabel} on ${policy.name} (${entry.mode})`,
+    summary: `Overrode ${entry.checkLabel} on ${policy.name} (${CHECK_MODE_MAP[entry.mode].label})`,
   })
   return withItsGroups(policy)
 }
