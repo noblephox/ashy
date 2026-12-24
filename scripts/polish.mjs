@@ -139,6 +139,7 @@ const COMPARE = {
   "<=": (a, b) => typeof a === "number" && a <= b,
   ">=": (a, b) => typeof a === "number" && a >= b,
 }
+const wish = (probe) => (probe.test ? "it to pass" : `${probe.want.op} ${JSON.stringify(probe.want.value)}`)
 const holds = (probe, value) => COMPARE[probe.want.op](value, probe.want.value)
 
 function probeProblems(probe) {
@@ -201,7 +202,7 @@ async function lostFixes(browser, kept) {
   for (const x of doubtful) {
     let out = await runProbe(browser, x.probe)
     if (out.broken || !out.ok) out = await runProbe(browser, x.probe)
-    if (out.broken || !out.ok) lost.push([x, out.broken ?? `measures ${JSON.stringify(out.value).slice(0, 400)}, wants ${x.probe.want.op} ${JSON.stringify(x.probe.want.value)}`])
+    if (out.broken || !out.ok) lost.push([x, out.broken ?? `measures ${JSON.stringify(out.value).slice(0, 400)}, wants ${wish(x.probe)}`])
   }
   return lost
 }
@@ -345,7 +346,7 @@ const COMMANDS = {
       const bad = probeProblems(probe)
       if (bad.length) refuse(bad.join("\n"))
       const out = await withBrowser((b) => runProbe(b, probe))
-      say(out.broken ? `Broken: ${out.broken}` : `${JSON.stringify(out.value)}: ${out.ok ? "holds" : "DOES NOT HOLD"} (${probe.want.op} ${JSON.stringify(probe.want.value)})`)
+      say(out.broken ? `Broken: ${out.broken}` : `${JSON.stringify(out.value)}: ${out.ok ? "holds" : "DOES NOT HOLD"} (${wish(probe)})`)
     },
   },
 
@@ -567,7 +568,7 @@ const COMMANDS = {
       await withBrowser(async (b) => {
         if (f.probe) {
           const out = await runProbe(b, f.probe)
-          if (out.broken || !out.ok) problems.push(`Not fixed: ${out.broken ?? `measures ${JSON.stringify(out.value)}, wants ${f.probe.test ? "it to pass" : `${f.probe.want.op} ${JSON.stringify(f.probe.want.value)}`}`}`)
+          if (out.broken || !out.ok) problems.push(`Not fixed: ${out.broken ?? `measures ${JSON.stringify(out.value)}, wants ${wish(f.probe)}`}`)
           else f.after = out.value
         }
         for (const [x, how] of await lostFixes(b, ledger.findings.filter((y) => y.probe && y !== f && y.status === "fixed"))) problems.push(`Broke ${x.id} (${x.title}): ${how}`)
