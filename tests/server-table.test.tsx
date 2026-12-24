@@ -1,9 +1,9 @@
 import { StrictMode } from "react"
 import { act, renderHook } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useServerTable } from "@/hooks/use-server-table"
-import { ApiError, BACKEND_DOWN } from "@/lib/api"
+import { ApiError, BACKEND_DOWN, request } from "@/lib/api"
 
 type Answer = {
   total: number
@@ -49,8 +49,7 @@ function setup(start: { q?: string; page?: string } = {}, initialKey?: string) {
               signal,
               answer: (items, over) =>
                 act(async () => resolve(page(items, over))),
-              fail: () =>
-                act(async () => reject(new ApiError(503, "503"))),
+              fail: () => act(async () => reject(new ApiError(503, "503"))),
             })
           }),
       })
@@ -73,7 +72,18 @@ const settle = () =>
     await new Promise((done) => setTimeout(done, 500))
   })
 
+/** Something is saved, anywhere in the panel. */
+const write = () =>
+  act(async () => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 204 }))
+    await request("/anything", { method: "POST" })
+    vi.unstubAllGlobals()
+  })
+
 describe("useServerTable", () => {
+  // Also forgets the answers of the test before.
+  beforeEach(write)
+
   it("asks nothing for the page the server sent", () => {
     const { calls, rows, result } = setup()
     expect(calls).toHaveLength(0)
@@ -215,5 +225,58 @@ describe("useServerTable", () => {
     go("a")
     unmount()
     expect(calls[0].signal.aborted).toBe(true)
+  })
+
+  /** Page 2 was turned to and left; the router still has page 1 for its address. */
+  const leavePage2 = async () => {
+    const { calls, go, unmount } = setup({}, "|1|20")
+    go("", "2")
+    await calls[0].answer(["second"], { page: 2 })
+    unmount()
+  }
+  const back = (to = "2") => setup({ page: to }, "|1|20")
+
+  it("back on a turned list its rows are there at once, and are asked for again", async () => {
+    await leavePage2()
+    const { calls, result, rows } = back()
+    expect(rows()).toEqual(["second"])
+    expect(result.current.loading).toBe(false)
+    const shown = result.current.data
+    await calls.at(-1)!.answer(["second"], { page: 2 })
+    expect(result.current.data).toBe(shown)
+    act(() => void result.current.reload())
+    await calls.at(-1)!.answer(["changed"], { page: 2 })
+    expect(rows()).toEqual(["changed"])
+  })
+
+  it("quietly asking again changes the rows when the answer is another one", async () => {
+    await leavePage2()
+    const { calls, result, rows } = back()
+    await calls.at(-1)!.answer(["changed"], { page: 2 })
+    expect(rows()).toEqual(["changed"])
+    expect(result.current.loading).toBe(false)
+  })
+
+  it("a write forgets the answers, one that was on its way too", async () => {
+    await leavePage2()
+    await write()
+    const first = back()
+    expect(first.rows()).toEqual(["first"])
+    expect(first.result.current.loading).toBe(true)
+    await write()
+    await first.calls.at(-1)!.answer(["from before the write"], { page: 2 })
+    first.unmount()
+    expect(back().rows()).toEqual(["first"])
+  })
+
+  it("only the last twenty answers are kept", async () => {
+    const { calls, go, unmount } = setup({}, "|1|20")
+    for (let to = 2; to <= 22; to++) {
+      go("", String(to))
+      await calls.at(-1)!.answer([`page ${to}`], { page: to, total: 9999 })
+    }
+    unmount()
+    expect(back("2").rows()).toEqual(["first"])
+    expect(back("3").rows()).toEqual(["page 3"])
   })
 })

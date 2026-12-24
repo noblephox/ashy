@@ -366,6 +366,8 @@ function arrive(url: string, pathname: string) {
   if (!here && !back) {
     const top = placeOnLoad(SCROLL_KEY)
     back = top === null ? null : { url: arrived, top }
+    // From here on the place is this file's.
+    document.documentElement.dataset.placeTaken = ""
   }
   restoring?.stop()
   // Back pressed again before this page arrived: the next one restores.

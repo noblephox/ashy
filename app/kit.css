@@ -2162,6 +2162,12 @@ body[data-has-form-bar]
   transition: none !important;
 }
 
+/* A page put at its place before React runs (lib/scroll-before-paint.ts) stays
+   there while its fonts come in. The shell does the same from then on. */
+html[data-place-held]:not([data-place-taken]) [data-slot="main-scroll"] {
+  overflow-anchor: none;
+}
+
 /* Pre-paint narrow-desktop auto-fold (768..1279px): start auto-collapsing
    sidebars at rail/offcanvas width before React hydrates SidebarAutoCollapse. */
 html[data-sidebar-auto-fold="1"]

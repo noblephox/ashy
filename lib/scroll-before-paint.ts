@@ -10,7 +10,7 @@
 
 /** The place this document opens at, or null when no way back led to it. */
 export function placeOnLoad(storageKey: string): number | null {
-  // The reader has moved on since.
+  // The reader has moved on since, or the shell has it already.
   if ("placeTaken" in document.documentElement.dataset) return null
   const { navigation } = window as {
     navigation?: { currentEntry: { key: string } | null }
@@ -44,6 +44,9 @@ function scrollBeforePaint(top: number | null) {
     if (main.scrollHeight - main.clientHeight < top && !loaded) return
     main.scrollTop = top
     placed.abort()
+    // Fonts come in later and change the heights over the place: app/kit.css
+    // keeps the browser from following them until the reader or the shell takes it.
+    document.documentElement.dataset.placeHeld = ""
   }
   const placed = new AbortController()
   // Mutation callbacks run before the next paint.

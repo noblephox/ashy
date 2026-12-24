@@ -151,7 +151,8 @@ export default function ListPagePattern() {
             no history entry per keystroke, no scroll jump, and defaults left
             out of the URL. <code>useServerTable</code> does the loading: one
             request per change, the newest wins, a filter taken back ends its
-            request and its error, the last good rows stay. It also keeps rows
+            request and its error, the last good rows stay, and Back finds the
+            rows that were left. It also keeps rows
             per page (cookie, localStorage, <code>?pageSize=</code>) and does the
             page math for <code>Pager</code>. Reset pagination to page 1 when
             filters or sort change, and reset row selection when filters change
