@@ -121,7 +121,7 @@ export function Example({
       </div>
       {file ? (
         <details className="group/details border-t bg-subtle">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2 text-xs text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo focus-visible:ring-inset pointer-coarse:min-h-10 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-(--surface-pad) py-2 text-xs text-muted-foreground outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo focus-visible:ring-inset pointer-coarse:min-h-10 [&::-webkit-details-marker]:hidden">
             <ChevronRightIcon
               className="size-3.5 transition-transform group-open/details:rotate-90"
               aria-hidden
@@ -148,7 +148,7 @@ export function Example({
  * period; a label that names something (a key, a state, a motion) has none.
  */
 export const DOC_ROW =
-  "grid gap-1 bg-card px-4 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-6"
+  "grid gap-1 bg-card px-(--surface-pad) py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-6"
 
 /** Do / don’t pairs: the rule and the reason, side by side. */
 export function Rules({
@@ -185,7 +185,7 @@ export function UseWhen({
 }) {
   return (
     <div className="surface-divided sm:grid-cols-2">
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-4">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-(--surface-pad)">
         <h3 className="flex items-center gap-2 font-heading text-sm font-medium">
           <CheckIcon className="size-4 text-ok-icon" aria-hidden />
           Use it for
@@ -196,7 +196,7 @@ export function UseWhen({
           ))}
         </ul>
       </div>
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-4">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 bg-card p-(--surface-pad)">
         <h3 className="flex items-center gap-2 font-heading text-sm font-medium">
           <XIcon className="size-4 text-danger-icon" aria-hidden />
           Not for
@@ -266,7 +266,7 @@ export function StateList({
   return (
     <dl className="surface-divided sm:grid-cols-2">
       {items.map((item) => (
-        <div key={item.state} className="grid content-start gap-1 bg-card p-4">
+        <div key={item.state} className="grid content-start gap-1 bg-card p-(--surface-pad)">
           <dt className="text-sm font-medium">{item.state}</dt>
           <dd className="text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
             {item.what}

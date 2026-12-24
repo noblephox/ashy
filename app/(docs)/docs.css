@@ -5,7 +5,7 @@
   max-width: 100%;
   max-height: calc(31rem + var(--code-bar, 0px));
   overflow: auto;
-  padding: 1rem;
+  padding: 1rem var(--surface-pad);
   font-family: var(--font-mono);
   font-size: 0.8rem;
   line-height: 1.25rem;

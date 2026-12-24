@@ -304,7 +304,7 @@ export default async function ColorPage() {
           {TONES.map((item) => (
             <li
               key={item.tone}
-              className="grid grid-cols-[6rem_4rem_minmax(0,1fr)] items-start gap-x-4 bg-card px-4 py-3"
+              className="grid grid-cols-[6rem_4rem_minmax(0,1fr)] items-start gap-x-4 bg-card px-(--surface-pad) py-3"
             >
               <span className="cell-line">
                 <StatusBadge look={{ tone: item.tone, label: item.label }} />

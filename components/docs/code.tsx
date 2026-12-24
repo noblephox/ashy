@@ -121,7 +121,7 @@ export async function Code({
         className
       )}
     >
-      <div className="relative z-1 flex h-9 items-center justify-between gap-2 rounded-t-[calc(var(--radius-lg)-1px)] border-b bg-subtle pr-1.5 pl-4">
+      <div className="relative z-1 flex h-9 items-center justify-between gap-2 rounded-t-[calc(var(--radius-lg)-1px)] border-b bg-subtle pr-1.5 pl-(--surface-pad)">
         <span
           className="truncate font-mono text-xs text-muted-foreground"
           translate="no"

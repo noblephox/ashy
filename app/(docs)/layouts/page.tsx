@@ -262,7 +262,7 @@ export default function LayoutsPage() {
               // "How it’s built" footer sit at the bottom of every card in a row.
               className="flex h-full min-w-0 flex-col overflow-clip surface"
             >
-              <div className="group row-host flex min-w-0 flex-1 flex-col gap-3 p-4">
+              <div className="group row-host flex min-w-0 flex-1 flex-col gap-3 p-(--surface-pad)">
                 <RowLink
                   href={screen.href}
                   label={`Open the ${screen.title} screen`}

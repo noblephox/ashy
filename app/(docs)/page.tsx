@@ -57,7 +57,7 @@ export default function OverviewPage() {
         <ul className="surface-divided sm:grid-cols-2">
           {SECTIONS.map((section) => (
             <li key={section.href} className="h-full">
-              <div className="row-host grid h-full gap-1 p-4">
+              <div className="row-host grid h-full gap-1 p-(--surface-pad)">
                 <RowLink href={section.href} label={`Open ${section.title}`} />
                 <span className="font-medium">{section.title}</span>
                 <span className="text-sm text-muted-foreground">

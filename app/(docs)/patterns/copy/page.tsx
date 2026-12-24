@@ -46,7 +46,7 @@ export default function CopyPage() {
           {FLOW.map((step) => (
             <div
               key={step.where}
-              className="grid gap-1 bg-card px-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-6"
+              className="grid gap-1 bg-card px-(--surface-pad) py-3 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-6"
             >
               <dt className="text-xs leading-5 text-muted-foreground">
                 {step.where}

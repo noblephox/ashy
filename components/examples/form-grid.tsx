@@ -58,6 +58,8 @@ export function FormGridExample() {
   return (
     <form
       ref={formRef}
+      // The page's gap between the last card and the bar.
+      className="grid grid-cols-[minmax(0,1fr)] gap-(--page-px)"
       // "dialog" sends nothing: before hydration, Enter would reload the page and lose the text.
       method="dialog"
       noValidate
