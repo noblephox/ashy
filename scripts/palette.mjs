@@ -549,7 +549,7 @@ export function renderCss() {
  */
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem;
 }
 `)
   for (const mode of MODES) {

@@ -14,7 +14,7 @@ export const SEGMENTED_TRACK =
   "isolate supports-[animation-timeline:scroll()]:scroll-fade-x [--scroll-fade-reveal:--spacing(6)] [--scroll-fade-size:--spacing(4)] inline-flex h-8 w-fit max-w-full shrink-0 scroll-px-[3px] items-center gap-0.5 overflow-x-auto rounded-lg bg-segment-track p-[3px] shadow-control inset-ring inset-ring-input text-muted-foreground no-scrollbar pointer-coarse:h-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base"
 
 // 26px items, 2px inside the 32px track's outline, with the radius that follows
-// from its corner (10 - 1 - 2). Touch: a 34px item gets a 40px hit area
+// from its corner (8 - 1 - 2). Touch: a 34px item gets a 40px hit area
 // (`touch-hit`), as tall as the track; `min-w-10` stops narrow items from
 // overlapping horizontally on coarse pointers.
 export const SEGMENTED_ITEM =

@@ -71,6 +71,23 @@ describe("control family", () => {
     }
   })
 
+  it("a control has soft corners, and a popup's corner is its row's plus the 4px between", () => {
+    const px =
+      16 *
+      Number(
+        /--radius: ([\d.]+)rem;/.exec(
+          readFileSync("app/themes.css", "utf8")
+        )?.[1]
+      )
+    expect(px).toBeLessThanOrEqual(32 / 4)
+    const popup = Number(
+      /--radius-xl: max\(0px, calc\(var\(--radius\) \* ([\d.]+)\)\)/.exec(
+        readFileSync("app/globals.css", "utf8")
+      )?.[1]
+    )
+    expect(px * popup).toBe(px + 4)
+  })
+
   it("bars and footers have one padding on all sides (review 6)", () => {
     const source = (file: string) =>
       readFileSync(`components/${file}.tsx`, "utf8")

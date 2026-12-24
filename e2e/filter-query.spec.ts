@@ -117,7 +117,7 @@ test.describe("desktop", () => {
       chip: 32,
       add: 32,
       search: 32,
-      radius: "10px",
+      radius: "8px",
       font: "14px",
     })
     await page.locator('[data-slot="filter-value"]').click()

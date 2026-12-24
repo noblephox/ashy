@@ -67,7 +67,8 @@
   --radius-sm: max(0px, calc(var(--radius) * 0.6));
   --radius-md: max(0px, calc(var(--radius) * 0.8));
   --radius-lg: var(--radius);
-  --radius-xl: max(0px, calc(var(--radius) * 1.4));
+  /* What holds rows: the row's corner and the 4px around it. */
+  --radius-xl: max(0px, calc(var(--radius) * 1.5));
   --radius-2xl: max(0px, calc(var(--radius) * 1.8));
   --radius-3xl: max(0px, calc(var(--radius) * 2.2));
   --radius-4xl: max(0px, calc(var(--radius) * 2.6));
