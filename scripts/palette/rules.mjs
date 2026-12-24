@@ -41,6 +41,7 @@ import {
   CHART_MARK,
   BASES,
   CONTROL_REST,
+  OPEN_OFF_LINE,
   DANGER_BUTTON_EDGE,
   DANGER_HOVER,
   LEVELS,
@@ -72,7 +73,6 @@ const ADDS = [
   ["--secondary-hover", "--secondary", 1.12],
   ["--press", "--table-hover", 1.12],
   ["--table-open", "--table-hover", 1.05],
-  ["--press", "--table-open", 1.06],
   ["--segment-pill", "--segment-track", 1.1],
   ["--danger-bg-hover", "--danger-bg", 1.14],
 ]
@@ -267,6 +267,14 @@ export function audit() {
               if (contrast(line, under) < 1.13)
                 fail("R21", where, `--divider on ${fill} only ${contrast(line, under).toFixed(3)} < 1.13`)
             }
+            // Dark's open row stands off that line, so two of them stay two; a button
+            // in it steps off the row it is in.
+            const [open, rowLine] = [as("--table-open"), as("--row-divider")]
+            if (contrast(open, rowLine) < (cls === "dark" ? OPEN_OFF_LINE : 1.035))
+              fail("R21", where, `--table-open on the ${spot} only ${contrast(open, rowLine).toFixed(3)} off --row-divider`)
+            const { wash, "press-a": pressed } = washTokens(cls, set).card
+            if (contrast(overlay(open, wash, pressed), open) < 1.12)
+              fail("R21", where, `--press off --table-open on the ${spot} ${contrast(overlay(open, wash, pressed), open).toFixed(3)} < 1.12`)
             // The line between rows lies on what the rows lie on, never on a lit row.
             if (contrast(as("--row-divider"), under) < 1.13)
               fail("R21", where, `--row-divider only ${contrast(as("--row-divider"), under).toFixed(3)} < 1.13`)

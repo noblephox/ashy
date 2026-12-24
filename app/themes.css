@@ -49,6 +49,7 @@
   --on-card-label-ink: oklch(0.541 0 0); /* #6f6f6f */
   --on-card-press-ink: oklch(0.609 0 0); /* #838383 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.00%;
@@ -66,6 +67,7 @@
   --on-page-label-ink: oklch(0.541 0 0); /* #6f6f6f */
   --on-page-press-ink: oklch(0.609 0 0); /* #838383 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.40%;
@@ -133,6 +135,7 @@
   --night-on-card-label-ink: oklch(0.831 0 0); /* #c7c7c7 */
   --night-on-card-press-ink: oklch(0.635 0 0); /* #8b8b8b */
   --night-on-card-row-a: 8.20%;
+  --night-on-card-open-a: 14.85%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
@@ -187,6 +190,7 @@
   --on-card-label-ink: oklch(0.462 0 0); /* #595959 */
   --on-card-press-ink: oklch(0.543 0 0); /* #6f6f6f */
   --on-card-row-a: 6.60%;
+  --on-card-open-a: 6.60%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
   --on-card-label-a: 16.00%;
@@ -204,6 +208,7 @@
   --on-page-label-ink: oklch(0.462 0 0); /* #595959 */
   --on-page-press-ink: oklch(0.543 0 0); /* #6f6f6f */
   --on-page-row-a: 6.60%;
+  --on-page-open-a: 6.60%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
   --on-page-label-a: 10.40%;
@@ -271,6 +276,7 @@
   --night-on-card-label-ink: oklch(0.881 0 0); /* #d8d8d8 */
   --night-on-card-press-ink: oklch(0.67 0 0); /* #959595 */
   --night-on-card-row-a: 8.35%;
+  --night-on-card-open-a: 6.20%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
@@ -325,6 +331,7 @@
   --on-card-label-ink: oklch(0.464 0.0207 55.4); /* #63564e */
   --on-card-press-ink: oklch(0.548 0.0399 55.1); /* #846b5b */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
   --on-card-label-a: 16.05%;
@@ -342,6 +349,7 @@
   --on-page-label-ink: oklch(0.464 0.0207 55.4); /* #63564e */
   --on-page-press-ink: oklch(0.548 0.0399 55.1); /* #846b5b */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
   --on-page-label-a: 10.43%;
@@ -409,6 +417,7 @@
   --night-on-card-label-ink: oklch(0.882 0.0188 56); /* #e2d5cd */
   --night-on-card-press-ink: oklch(0.671 0.0166 56); /* #9e938c */
   --night-on-card-row-a: 8.35%;
+  --night-on-card-open-a: 6.15%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
@@ -463,6 +472,7 @@
   --on-card-label-ink: oklch(0.463 0.0223 81.9); /* #5f584b */
   --on-card-press-ink: oklch(0.545 0.0423 81.7); /* #7d6e54 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
   --on-card-label-a: 16.05%;
@@ -480,6 +490,7 @@
   --on-page-label-ink: oklch(0.463 0.0223 81.9); /* #5f584b */
   --on-page-press-ink: oklch(0.545 0.0423 81.7); /* #7d6e54 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
   --on-page-label-a: 10.43%;
@@ -547,6 +558,7 @@
   --night-on-card-label-ink: oklch(0.881 0.0188 82); /* #ded7ca */
   --night-on-card-press-ink: oklch(0.67 0.0166 82); /* #9a958a */
   --night-on-card-row-a: 8.35%;
+  --night-on-card-open-a: 6.15%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
@@ -601,6 +613,7 @@
   --on-card-label-ink: oklch(0.46 0.0226 139); /* #525b4f */
   --on-card-press-ink: oklch(0.54 0.0434 139); /* #62755d */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
   --on-card-label-a: 16.00%;
@@ -618,6 +631,7 @@
   --on-page-label-ink: oklch(0.46 0.0226 139); /* #525b4f */
   --on-page-press-ink: oklch(0.54 0.0434 139); /* #62755d */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
   --on-page-label-a: 10.40%;
@@ -685,6 +699,7 @@
   --night-on-card-label-ink: oklch(0.878 0.0188 139); /* #d1dace */
   --night-on-card-press-ink: oklch(0.668 0.0166 139); /* #90978e */
   --night-on-card-row-a: 8.35%;
+  --night-on-card-open-a: 6.20%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
@@ -739,6 +754,7 @@
   --on-card-label-ink: oklch(0.461 0.0218 183.8); /* #4b5c59 */
   --on-card-press-ink: oklch(0.541 0.0408 183); /* #547771 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
   --on-card-label-a: 16.00%;
@@ -756,6 +772,7 @@
   --on-page-label-ink: oklch(0.461 0.0218 183.8); /* #4b5c59 */
   --on-page-press-ink: oklch(0.541 0.0408 183); /* #547771 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
   --on-page-label-a: 10.40%;
@@ -823,6 +840,7 @@
   --night-on-card-label-ink: oklch(0.878 0.0188 185); /* #cadbd8 */
   --night-on-card-press-ink: oklch(0.668 0.0166 185); /* #8a9896 */
   --night-on-card-row-a: 8.35%;
+  --night-on-card-open-a: 6.20%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
@@ -877,6 +895,7 @@
   --on-card-label-ink: oklch(0.462 0.0207 228.6); /* #4d5b62 */
   --on-card-press-ink: oklch(0.543 0.0392 229.1); /* #587482 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
   --on-card-label-a: 16.00%;
@@ -894,6 +913,7 @@
   --on-page-label-ink: oklch(0.462 0.0207 228.6); /* #4d5b62 */
   --on-page-press-ink: oklch(0.543 0.0392 229.1); /* #587482 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
   --on-page-label-a: 10.40%;
@@ -961,6 +981,7 @@
   --night-on-card-label-ink: oklch(0.879 0.0188 228); /* #cbdae1 */
   --night-on-card-press-ink: oklch(0.669 0.0166 228); /* #8b979d */
   --night-on-card-row-a: 8.35%;
+  --night-on-card-open-a: 6.15%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
@@ -1015,6 +1036,7 @@
   --on-card-label-ink: oklch(0.463 0.0166 276.5); /* #565862 */
   --on-card-press-ink: oklch(0.545 0.0322 276.2); /* #6b6f83 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
   --on-card-label-a: 16.00%;
@@ -1032,6 +1054,7 @@
   --on-page-label-ink: oklch(0.463 0.0166 276.5); /* #565862 */
   --on-page-press-ink: oklch(0.545 0.0322 276.2); /* #6b6f83 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
   --on-page-label-a: 10.40%;
@@ -1099,6 +1122,7 @@
   --night-on-card-label-ink: oklch(0.881 0.0188 277); /* #d4d7e5 */
   --night-on-card-press-ink: oklch(0.671 0.0166 277); /* #9395a0 */
   --night-on-card-row-a: 8.35%;
+  --night-on-card-open-a: 6.15%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
@@ -1153,6 +1177,7 @@
   --on-card-label-ink: oklch(0.465 0.0226 326.4); /* #615560 */
   --on-card-press-ink: oklch(0.55 0.0435 326.6); /* #7f697f */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.20%;
   --on-card-label-a: 16.05%;
@@ -1170,6 +1195,7 @@
   --on-page-label-ink: oklch(0.465 0.0226 326.4); /* #615560 */
   --on-page-press-ink: oklch(0.55 0.0435 326.6); /* #7f697f */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.20%;
   --on-page-label-a: 10.43%;
@@ -1237,6 +1263,7 @@
   --night-on-card-label-ink: oklch(0.883 0.0188 326); /* #dfd4df */
   --night-on-card-press-ink: oklch(0.672 0.0166 326); /* #9c939c */
   --night-on-card-row-a: 8.35%;
+  --night-on-card-open-a: 6.15%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.20%;
   --night-on-card-label-a: 16.05%;
@@ -1291,6 +1318,7 @@
   --on-card-label-ink: oklch(0.541 0 0); /* #6f6f6f */
   --on-card-press-ink: oklch(0.609 0 0); /* #838383 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.00%;
@@ -1308,6 +1336,7 @@
   --on-page-label-ink: oklch(0.541 0 0); /* #6f6f6f */
   --on-page-press-ink: oklch(0.609 0 0); /* #838383 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.40%;
@@ -1375,6 +1404,7 @@
   --night-on-card-label-ink: oklch(0.831 0 0); /* #c7c7c7 */
   --night-on-card-press-ink: oklch(0.635 0 0); /* #8b8b8b */
   --night-on-card-row-a: 8.20%;
+  --night-on-card-open-a: 14.85%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
@@ -1429,6 +1459,7 @@
   --on-card-label-ink: oklch(0.549 0.0548 54.7); /* #8b6953 */
   --on-card-press-ink: oklch(0.632 0.1044 53.2); /* #bb774a */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.05%;
@@ -1446,6 +1477,7 @@
   --on-page-label-ink: oklch(0.549 0.0548 54.7); /* #8b6953 */
   --on-page-press-ink: oklch(0.632 0.1044 53.2); /* #bb774a */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.43%;
@@ -1513,6 +1545,7 @@
   --night-on-card-label-ink: oklch(0.835 0.0544 56); /* #e5c0a7 */
   --night-on-card-press-ink: oklch(0.639 0.0481 55.9); /* #a38570 */
   --night-on-card-row-a: 8.20%;
+  --night-on-card-open-a: 14.75%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
@@ -1567,6 +1600,7 @@
   --on-card-label-ink: oklch(0.545 0.0569 81.3); /* #816d49 */
   --on-card-press-ink: oklch(0.622 0.1019 79.1); /* #a77f37 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.05%;
@@ -1584,6 +1618,7 @@
   --on-page-label-ink: oklch(0.545 0.0569 81.3); /* #816d49 */
   --on-page-press-ink: oklch(0.622 0.1019 79.1); /* #a77f37 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.43%;
@@ -1651,6 +1686,7 @@
   --night-on-card-label-ink: oklch(0.831 0.0543 82); /* #dac5a0 */
   --night-on-card-press-ink: oklch(0.636 0.048 82); /* #9a896a */
   --night-on-card-row-a: 8.20%;
+  --night-on-card-open-a: 14.80%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.00%;
@@ -1705,6 +1741,7 @@
   --on-card-label-ink: oklch(0.538 0.0593 139.1); /* #5c7755 */
   --on-card-press-ink: oklch(0.607 0.1118 139.2); /* #5e924f */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.00%;
@@ -1722,6 +1759,7 @@
   --on-page-label-ink: oklch(0.538 0.0593 139.1); /* #5c7755 */
   --on-page-press-ink: oklch(0.607 0.1118 139.2); /* #5e924f */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.40%;
@@ -1789,6 +1827,7 @@
   --night-on-card-label-ink: oklch(0.824 0.0544 139); /* #b4cfad */
   --night-on-card-press-ink: oklch(0.63 0.0481 139); /* #7b9175 */
   --night-on-card-row-a: 8.15%;
+  --night-on-card-open-a: 14.90%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
@@ -1843,6 +1882,7 @@
   --on-card-label-ink: oklch(0.54 0.0542 182.2); /* #497971 */
   --on-card-press-ink: oklch(0.618 0.0933 180); /* #379888 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.00%;
@@ -1860,6 +1900,7 @@
   --on-page-label-ink: oklch(0.54 0.0542 182.2); /* #497971 */
   --on-page-press-ink: oklch(0.618 0.0933 180); /* #379888 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.40%;
@@ -1927,6 +1968,7 @@
   --night-on-card-label-ink: oklch(0.823 0.0543 185); /* #9ed1ca */
   --night-on-card-press-ink: oklch(0.629 0.0479 184.9); /* #68938d */
   --night-on-card-row-a: 8.15%;
+  --night-on-card-open-a: 14.90%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
@@ -1981,6 +2023,7 @@
   --on-card-label-ink: oklch(0.543 0.0528 229.8); /* #4e7688 */
   --on-card-press-ink: oklch(0.62 0.0956 232.1); /* #4190b6 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.00%;
@@ -1998,6 +2041,7 @@
   --on-page-label-ink: oklch(0.543 0.0528 229.8); /* #4e7688 */
   --on-page-press-ink: oklch(0.62 0.0956 232.1); /* #4190b6 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.40%;
@@ -2065,6 +2109,7 @@
   --night-on-card-label-ink: oklch(0.826 0.0543 228); /* #a2cee2 */
   --night-on-card-press-ink: oklch(0.632 0.048 228.1); /* #6b90a1 */
   --night-on-card-row-a: 8.15%;
+  --night-on-card-open-a: 14.90%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
@@ -2119,6 +2164,7 @@
   --on-card-label-ink: oklch(0.543 0.0444 275.8); /* #686e8a */
   --on-card-press-ink: oklch(0.616 0.0864 274.8); /* #7681b9 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.00%;
@@ -2136,6 +2182,7 @@
   --on-page-label-ink: oklch(0.543 0.0444 275.8); /* #686e8a */
   --on-page-press-ink: oklch(0.616 0.0864 274.8); /* #7681b9 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.40%;
@@ -2203,6 +2250,7 @@
   --night-on-card-label-ink: oklch(0.833 0.0544 277); /* #bfc6ec */
   --night-on-card-press-ink: oklch(0.637 0.0482 276.9); /* #8389a9 */
   --night-on-card-row-a: 8.20%;
+  --night-on-card-open-a: 14.85%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
@@ -2257,6 +2305,7 @@
   --on-card-label-ink: oklch(0.551 0.0596 326.7); /* #856684 */
   --on-card-press-ink: oklch(0.634 0.1139 327.2); /* #af71ae */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.05%;
@@ -2274,6 +2323,7 @@
   --on-page-label-ink: oklch(0.551 0.0596 326.7); /* #856684 */
   --on-page-press-ink: oklch(0.634 0.1139 327.2); /* #af71ae */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.43%;
@@ -2341,6 +2391,7 @@
   --night-on-card-label-ink: oklch(0.838 0.0543 326); /* #ddbedd */
   --night-on-card-press-ink: oklch(0.641 0.0481 326); /* #9c839d */
   --night-on-card-row-a: 8.20%;
+  --night-on-card-open-a: 14.80%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 10.05%;
   --night-on-card-label-a: 16.05%;
@@ -2395,6 +2446,7 @@
   --on-card-label-ink: oklch(0.595 0 0); /* #7f7f7f */
   --on-card-press-ink: oklch(0.655 0 0); /* #909090 */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.00%;
@@ -2412,6 +2464,7 @@
   --on-page-label-ink: oklch(0.595 0 0); /* #7f7f7f */
   --on-page-press-ink: oklch(0.655 0 0); /* #909090 */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.40%;
@@ -2479,6 +2532,7 @@
   --night-on-card-label-ink: oklch(0.774 0 0); /* #b5b5b5 */
   --night-on-card-press-ink: oklch(0.6 0 0); /* #808080 */
   --night-on-card-row-a: 8.00%;
+  --night-on-card-open-a: 12.70%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
@@ -2533,6 +2587,7 @@
   --on-card-label-ink: oklch(0.612 0.0867 53.8); /* #ad7550 */
   --on-card-press-ink: oklch(0.703 0.1601 50.4); /* #ec7d33 */
   --on-card-row-a: 6.50%;
+  --on-card-open-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
   --on-card-label-a: 16.05%;
@@ -2550,6 +2605,7 @@
   --on-page-label-ink: oklch(0.612 0.0867 53.8); /* #ad7550 */
   --on-page-press-ink: oklch(0.703 0.1601 50.4); /* #ec7d33 */
   --on-page-row-a: 6.50%;
+  --on-page-open-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
   --on-page-label-a: 10.43%;
@@ -2617,6 +2673,7 @@
   --night-on-card-label-ink: oklch(0.78 0.0698 55.9); /* #dbac8c */
   --night-on-card-press-ink: oklch(0.605 0.062 55.8); /* #9f785e */
   --night-on-card-row-a: 8.00%;
+  --night-on-card-open-a: 12.60%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.00%;
@@ -2671,6 +2728,7 @@
   --on-card-label-ink: oklch(0.604 0.0869 80.1); /* #9d7c41 */
   --on-card-press-ink: oklch(0.684 0.1407 73.6); /* #cd8a14 */
   --on-card-row-a: 6.50%;
+  --on-card-open-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
   --on-card-label-a: 16.05%;
@@ -2688,6 +2746,7 @@
   --on-page-label-ink: oklch(0.604 0.0869 80.1); /* #9d7c41 */
   --on-page-press-ink: oklch(0.684 0.1407 73.6); /* #cd8a14 */
   --on-page-row-a: 6.50%;
+  --on-page-open-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
   --on-page-label-a: 10.43%;
@@ -2755,6 +2814,7 @@
   --night-on-card-label-ink: oklch(0.776 0.0696 81.9); /* #ccb283 */
   --night-on-card-press-ink: oklch(0.601 0.0615 81.8); /* #937d56 */
   --night-on-card-row-a: 8.00%;
+  --night-on-card-open-a: 12.60%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.00%;
@@ -2809,6 +2869,7 @@
   --on-card-label-ink: oklch(0.592 0.0933 139.1); /* #608b55 */
   --on-card-press-ink: oklch(0.66 0.1687 139.6); /* #53aa3c */
   --on-card-row-a: 6.50%;
+  --on-card-open-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
   --on-card-label-a: 16.00%;
@@ -2826,6 +2887,7 @@
   --on-page-label-ink: oklch(0.592 0.0933 139.1); /* #608b55 */
   --on-page-press-ink: oklch(0.66 0.1687 139.6); /* #53aa3c */
   --on-page-row-a: 6.50%;
+  --on-page-open-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
   --on-page-label-a: 10.40%;
@@ -2893,6 +2955,7 @@
   --night-on-card-label-ink: oklch(0.768 0.0698 139); /* #9dbf94 */
   --night-on-card-press-ink: oklch(0.594 0.062 139); /* #6c8864 */
   --night-on-card-row-a: 8.00%;
+  --night-on-card-open-a: 12.70%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
@@ -2947,6 +3010,7 @@
   --on-card-label-ink: oklch(0.6 0.0807 180.9); /* #419083 */
   --on-card-press-ink: oklch(0.686 0.1246 177); /* #12b399 */
   --on-card-row-a: 6.45%;
+  --on-card-open-a: 6.45%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.05%;
   --on-card-label-a: 16.00%;
@@ -2964,6 +3028,7 @@
   --on-page-label-ink: oklch(0.6 0.0807 180.9); /* #419083 */
   --on-page-press-ink: oklch(0.686 0.1246 177); /* #12b399 */
   --on-page-row-a: 6.45%;
+  --on-page-open-a: 6.45%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.05%;
   --on-page-label-a: 10.40%;
@@ -3031,6 +3096,7 @@
   --night-on-card-label-ink: oklch(0.766 0.0693 184.8); /* #7fc2b9 */
   --night-on-card-press-ink: oklch(0.594 0.0609 184.7); /* #528a83 */
   --night-on-card-row-a: 8.00%;
+  --night-on-card-open-a: 12.70%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
@@ -3085,6 +3151,7 @@
   --on-card-label-ink: oklch(0.602 0.0809 231.1); /* #498aa9 */
   --on-card-press-ink: oklch(0.687 0.1388 236.1); /* #24a6e4 */
   --on-card-row-a: 6.50%;
+  --on-card-open-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
   --on-card-label-a: 16.00%;
@@ -3102,6 +3169,7 @@
   --on-page-label-ink: oklch(0.602 0.0809 231.1); /* #498aa9 */
   --on-page-press-ink: oklch(0.687 0.1388 236.1); /* #24a6e4 */
   --on-page-row-a: 6.50%;
+  --on-page-open-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
   --on-page-label-a: 10.40%;
@@ -3169,6 +3237,7 @@
   --night-on-card-label-ink: oklch(0.77 0.0695 228.2); /* #85bed7 */
   --night-on-card-press-ink: oklch(0.597 0.0614 228.4); /* #57879c */
   --night-on-card-row-a: 8.00%;
+  --night-on-card-open-a: 12.70%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
@@ -3223,6 +3292,7 @@
   --on-card-label-ink: oklch(0.6 0.0712 275.2); /* #747dab */
   --on-card-press-ink: oklch(0.67 0.1379 273.6); /* #7b8dea */
   --on-card-row-a: 6.55%;
+  --on-card-open-a: 6.55%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.15%;
   --on-card-label-a: 16.00%;
@@ -3240,6 +3310,7 @@
   --on-page-label-ink: oklch(0.6 0.0712 275.2); /* #747dab */
   --on-page-press-ink: oklch(0.67 0.1379 273.6); /* #7b8dea */
   --on-page-row-a: 6.55%;
+  --on-page-open-a: 6.55%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.15%;
   --on-page-label-a: 10.40%;
@@ -3307,6 +3378,7 @@
   --night-on-card-label-ink: oklch(0.777 0.0699 276.9); /* #abb3e4 */
   --night-on-card-press-ink: oklch(0.603 0.0621 276.8); /* #777ea7 */
   --night-on-card-row-a: 8.00%;
+  --night-on-card-open-a: 12.65%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
@@ -3361,6 +3433,7 @@
   --on-card-label-ink: oklch(0.614 0.0944 327); /* #a370a2 */
   --on-card-press-ink: oklch(0.704 0.1773 327.5); /* #d873d7 */
   --on-card-row-a: 6.50%;
+  --on-card-open-a: 6.50%;
   --on-card-pill-bg-a: 0.00%;
   --on-card-quiet-a: 8.10%;
   --on-card-label-a: 16.05%;
@@ -3378,6 +3451,7 @@
   --on-page-label-ink: oklch(0.614 0.0944 327); /* #a370a2 */
   --on-page-press-ink: oklch(0.704 0.1773 327.5); /* #d873d7 */
   --on-page-row-a: 6.50%;
+  --on-page-open-a: 6.50%;
   --on-page-pill-bg-a: 0.00%;
   --on-page-quiet-a: 8.10%;
   --on-page-label-a: 10.43%;
@@ -3445,6 +3519,7 @@
   --night-on-card-label-ink: oklch(0.783 0.0698 326); /* #d0a9d1 */
   --night-on-card-press-ink: oklch(0.608 0.062 326.1); /* #967697 */
   --night-on-card-row-a: 8.00%;
+  --night-on-card-open-a: 12.60%;
   --night-on-card-pill-bg-a: 6.50%;
   --night-on-card-quiet-a: 9.90%;
   --night-on-card-label-a: 16.05%;
@@ -3501,6 +3576,7 @@
   --on-card-label-ink: oklch(0.831 0 0); /* #c7c7c7 */
   --on-card-press-ink: oklch(0.635 0 0); /* #8b8b8b */
   --on-card-row-a: 8.20%;
+  --on-card-open-a: 14.85%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
@@ -3518,6 +3594,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -3583,6 +3660,7 @@
   --on-card-label-ink: oklch(0.882 0 0); /* #d8d8d8 */
   --on-card-press-ink: oklch(0.671 0 0); /* #959595 */
   --on-card-row-a: 8.35%;
+  --on-card-open-a: 6.15%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
@@ -3600,6 +3678,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -3665,6 +3744,7 @@
   --on-card-label-ink: oklch(0.883 0.013 56); /* #dfd6d0 */
   --on-card-press-ink: oklch(0.672 0.0111 56); /* #9b948f */
   --on-card-row-a: 8.35%;
+  --on-card-open-a: 6.15%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
@@ -3682,6 +3762,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -3747,6 +3828,7 @@
   --on-card-label-ink: oklch(0.882 0.013 82); /* #dcd7cf */
   --on-card-press-ink: oklch(0.671 0.0111 82); /* #99958e */
   --on-card-row-a: 8.35%;
+  --on-card-open-a: 6.15%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
@@ -3764,6 +3846,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -3829,6 +3912,7 @@
   --on-card-label-ink: oklch(0.88 0.013 139); /* #d3dad1 */
   --on-card-press-ink: oklch(0.669 0.0111 139); /* #929790 */
   --on-card-row-a: 8.35%;
+  --on-card-open-a: 6.20%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
@@ -3846,6 +3930,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -3911,6 +3996,7 @@
   --on-card-label-ink: oklch(0.88 0.013 185); /* #cedad8 */
   --on-card-press-ink: oklch(0.669 0.0111 185); /* #8e9796 */
   --on-card-row-a: 8.35%;
+  --on-card-open-a: 6.10%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.00%;
@@ -3928,6 +4014,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -3993,6 +4080,7 @@
   --on-card-label-ink: oklch(0.88 0.013 228); /* #cfd9de */
   --on-card-press-ink: oklch(0.67 0.0111 228); /* #8e979b */
   --on-card-row-a: 8.35%;
+  --on-card-open-a: 6.10%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
@@ -4010,6 +4098,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4075,6 +4164,7 @@
   --on-card-label-ink: oklch(0.882 0.0131 277); /* #d6d8e1 */
   --on-card-press-ink: oklch(0.671 0.0111 277); /* #94959d */
   --on-card-row-a: 8.35%;
+  --on-card-open-a: 6.15%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
@@ -4092,6 +4182,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4157,6 +4248,7 @@
   --on-card-label-ink: oklch(0.883 0.013 326); /* #ddd6dd */
   --on-card-press-ink: oklch(0.672 0.0111 326); /* #9a949a */
   --on-card-row-a: 8.35%;
+  --on-card-open-a: 6.15%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.20%;
   --on-card-label-a: 16.05%;
@@ -4174,6 +4266,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4239,6 +4332,7 @@
   --on-card-label-ink: oklch(0.831 0 0); /* #c7c7c7 */
   --on-card-press-ink: oklch(0.635 0 0); /* #8b8b8b */
   --on-card-row-a: 8.20%;
+  --on-card-open-a: 14.85%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
@@ -4256,6 +4350,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4321,6 +4416,7 @@
   --on-card-label-ink: oklch(0.833 0.0358 56); /* #dbc3b2 */
   --on-card-press-ink: oklch(0.638 0.0307 56); /* #9b877a */
   --on-card-row-a: 8.20%;
+  --on-card-open-a: 14.85%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
@@ -4338,6 +4434,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4403,6 +4500,7 @@
   --on-card-label-ink: oklch(0.831 0.0358 82); /* #d3c6ae */
   --on-card-press-ink: oklch(0.636 0.0307 82); /* #948976 */
   --on-card-row-a: 8.20%;
+  --on-card-open-a: 14.85%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
@@ -4420,6 +4518,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4485,6 +4584,7 @@
   --on-card-label-ink: oklch(0.826 0.0358 139); /* #bbccb6 */
   --on-card-press-ink: oklch(0.632 0.0307 139); /* #818f7d */
   --on-card-row-a: 8.15%;
+  --on-card-open-a: 14.85%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.00%;
@@ -4502,6 +4602,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4567,6 +4668,7 @@
   --on-card-label-ink: oklch(0.825 0.0358 185); /* #adcec9 */
   --on-card-press-ink: oklch(0.631 0.0307 185); /* #75908c */
   --on-card-row-a: 8.15%;
+  --on-card-open-a: 14.85%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.00%;
@@ -4584,6 +4686,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4649,6 +4752,7 @@
   --on-card-label-ink: oklch(0.828 0.0358 228); /* #afccd9 */
   --on-card-press-ink: oklch(0.633 0.0307 228); /* #778e99 */
   --on-card-row-a: 8.15%;
+  --on-card-open-a: 14.90%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.00%;
@@ -4666,6 +4770,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4731,6 +4836,7 @@
   --on-card-label-ink: oklch(0.832 0.0358 277); /* #c1c6e0 */
   --on-card-press-ink: oklch(0.636 0.0307 277); /* #868a9e */
   --on-card-row-a: 8.20%;
+  --on-card-open-a: 14.85%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
@@ -4748,6 +4854,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4813,6 +4920,7 @@
   --on-card-label-ink: oklch(0.835 0.0358 326); /* #d6c1d6 */
   --on-card-press-ink: oklch(0.639 0.0307 326); /* #968696 */
   --on-card-row-a: 8.20%;
+  --on-card-open-a: 14.80%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 10.05%;
   --on-card-label-a: 16.05%;
@@ -4830,6 +4938,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4895,6 +5004,7 @@
   --on-card-label-ink: oklch(0.775 0 0); /* #b6b6b6 */
   --on-card-press-ink: oklch(0.6 0 0); /* #808080 */
   --on-card-row-a: 8.05%;
+  --on-card-open-a: 12.55%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.90%;
   --on-card-label-a: 16.05%;
@@ -4912,6 +5022,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -4977,6 +5088,7 @@
   --on-card-label-ink: oklch(0.779 0.0586 56); /* #d5ae93 */
   --on-card-press-ink: oklch(0.603 0.0503 56); /* #997a64 */
   --on-card-row-a: 8.05%;
+  --on-card-open-a: 12.50%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.95%;
   --on-card-label-a: 16.05%;
@@ -4994,6 +5106,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -5059,6 +5172,7 @@
   --on-card-label-ink: oklch(0.776 0.0586 82); /* #c9b38c */
   --on-card-press-ink: oklch(0.6 0.0503 82); /* #907e5e */
   --on-card-row-a: 8.05%;
+  --on-card-open-a: 12.50%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.95%;
   --on-card-label-a: 16.05%;
@@ -5076,6 +5190,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -5141,6 +5256,7 @@
   --on-card-label-ink: oklch(0.769 0.0586 139); /* #a1bd9a */
   --on-card-press-ink: oklch(0.595 0.0503 139); /* #708669 */
   --on-card-row-a: 8.00%;
+  --on-card-open-a: 12.60%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.90%;
   --on-card-label-a: 16.00%;
@@ -5158,6 +5274,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -5223,6 +5340,7 @@
   --on-card-label-ink: oklch(0.768 0.0586 185); /* #89c0b8 */
   --on-card-press-ink: oklch(0.594 0.0502 185); /* #5b8882 */
   --on-card-row-a: 8.00%;
+  --on-card-open-a: 12.60%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.90%;
   --on-card-label-a: 16.05%;
@@ -5240,6 +5358,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -5305,6 +5424,7 @@
   --on-card-label-ink: oklch(0.771 0.0586 228); /* #8dbdd2 */
   --on-card-press-ink: oklch(0.596 0.0503 228); /* #5f8597 */
   --on-card-row-a: 8.00%;
+  --on-card-open-a: 12.60%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.90%;
   --on-card-label-a: 16.05%;
@@ -5322,6 +5442,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -5387,6 +5508,7 @@
   --on-card-label-ink: oklch(0.777 0.0586 277); /* #adb4dd */
   --on-card-press-ink: oklch(0.601 0.0503 277); /* #797e9f */
   --on-card-row-a: 8.05%;
+  --on-card-open-a: 12.55%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.95%;
   --on-card-label-a: 16.05%;
@@ -5404,6 +5526,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -5469,6 +5592,7 @@
   --on-card-label-ink: oklch(0.782 0.0586 326); /* #ccaccd */
   --on-card-press-ink: oklch(0.605 0.0503 326); /* #927892 */
   --on-card-row-a: 8.05%;
+  --on-card-open-a: 12.50%;
   --on-card-pill-bg-a: 6.50%;
   --on-card-quiet-a: 9.95%;
   --on-card-label-a: 16.05%;
@@ -5486,6 +5610,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -5552,6 +5677,7 @@
   --on-card-label-ink: var(--night-on-card-label-ink);
   --on-card-press-ink: var(--night-on-card-press-ink);
   --on-card-row-a: var(--night-on-card-row-a);
+  --on-card-open-a: var(--night-on-card-open-a);
   --on-card-pill-bg-a: var(--night-on-card-pill-bg-a);
   --on-card-quiet-a: var(--night-on-card-quiet-a);
   --on-card-label-a: var(--night-on-card-label-a);
@@ -5577,6 +5703,7 @@
   --on-page-label-ink: var(--on-card-label-ink);
   --on-page-press-ink: var(--on-card-press-ink);
   --on-page-row-a: var(--on-card-row-a);
+  --on-page-open-a: var(--on-card-open-a);
   --on-page-pill-bg-a: var(--on-card-pill-bg-a);
   --on-page-quiet-a: var(--on-card-quiet-a);
   --on-page-label-a: var(--on-card-label-a);
@@ -6289,6 +6416,7 @@
   --label-ink: var(--on-page-label-ink);
   --press-ink: var(--on-page-press-ink);
   --row-a: var(--on-page-row-a);
+  --open-a: var(--on-page-open-a);
   --pill-bg-a: var(--on-page-pill-bg-a);
   --quiet-a: var(--on-page-quiet-a);
   --label-a: var(--on-page-label-a);
@@ -6319,6 +6447,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6349,6 +6478,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6379,6 +6509,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6409,6 +6540,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6439,6 +6571,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6469,6 +6602,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6589,6 +6723,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6619,6 +6754,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6671,6 +6807,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6700,6 +6837,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6729,6 +6867,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6767,6 +6906,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6797,6 +6937,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -6826,6 +6967,7 @@
   --press-ink: var(--danger-ink);
   --input: var(--danger-box-input);
   --row-a: var(--danger-a);
+  --open-a: var(--danger-a);
   --pill-bg-a: var(--danger-box-pill-a);
   --quiet-a: var(--danger-a);
   --label-a: var(--danger-a);
@@ -6846,6 +6988,7 @@
   --press-ink: var(--danger-ink);
   --input: var(--danger-box-input);
   --row-a: var(--danger-a);
+  --open-a: var(--danger-a);
   --pill-bg-a: var(--danger-box-pill-a);
   --quiet-a: var(--danger-a);
   --label-a: var(--danger-a);
@@ -6866,6 +7009,7 @@
   --press-ink: var(--danger-ink);
   --input: var(--danger-box-input);
   --row-a: var(--danger-a);
+  --open-a: var(--danger-a);
   --pill-bg-a: var(--danger-box-pill-a);
   --quiet-a: var(--danger-a);
   --label-a: var(--danger-a);
@@ -6886,6 +7030,7 @@
   --press-ink: var(--warn-ink);
   --input: var(--warn-box-input);
   --row-a: var(--warn-a);
+  --open-a: var(--warn-a);
   --pill-bg-a: var(--warn-box-pill-a);
   --quiet-a: var(--warn-a);
   --label-a: var(--warn-a);
@@ -6906,6 +7051,7 @@
   --press-ink: var(--warn-ink);
   --input: var(--warn-box-input);
   --row-a: var(--warn-a);
+  --open-a: var(--warn-a);
   --pill-bg-a: var(--warn-box-pill-a);
   --quiet-a: var(--warn-a);
   --label-a: var(--warn-a);
@@ -6926,6 +7072,7 @@
   --press-ink: var(--warn-ink);
   --input: var(--warn-box-input);
   --row-a: var(--warn-a);
+  --open-a: var(--warn-a);
   --pill-bg-a: var(--warn-box-pill-a);
   --quiet-a: var(--warn-a);
   --label-a: var(--warn-a);
@@ -6946,6 +7093,7 @@
   --press-ink: var(--ok-ink);
   --input: var(--ok-box-input);
   --row-a: var(--ok-a);
+  --open-a: var(--ok-a);
   --pill-bg-a: var(--ok-box-pill-a);
   --quiet-a: var(--ok-a);
   --label-a: var(--ok-a);
@@ -6966,6 +7114,7 @@
   --press-ink: var(--ok-ink);
   --input: var(--ok-box-input);
   --row-a: var(--ok-a);
+  --open-a: var(--ok-a);
   --pill-bg-a: var(--ok-box-pill-a);
   --quiet-a: var(--ok-a);
   --label-a: var(--ok-a);
@@ -6986,6 +7135,7 @@
   --press-ink: var(--ok-ink);
   --input: var(--ok-box-input);
   --row-a: var(--ok-a);
+  --open-a: var(--ok-a);
   --pill-bg-a: var(--ok-box-pill-a);
   --quiet-a: var(--ok-a);
   --label-a: var(--ok-a);
@@ -7006,6 +7156,7 @@
   --press-ink: var(--info-ink);
   --input: var(--info-box-input);
   --row-a: var(--info-a);
+  --open-a: var(--info-a);
   --pill-bg-a: var(--info-box-pill-a);
   --quiet-a: var(--info-a);
   --label-a: var(--info-a);
@@ -7026,6 +7177,7 @@
   --press-ink: var(--info-ink);
   --input: var(--info-box-input);
   --row-a: var(--info-a);
+  --open-a: var(--info-a);
   --pill-bg-a: var(--info-box-pill-a);
   --quiet-a: var(--info-a);
   --label-a: var(--info-a);
@@ -7046,6 +7198,7 @@
   --press-ink: var(--info-ink);
   --input: var(--info-box-input);
   --row-a: var(--info-a);
+  --open-a: var(--info-a);
   --pill-bg-a: var(--info-box-pill-a);
   --quiet-a: var(--info-a);
   --label-a: var(--info-a);
@@ -7066,6 +7219,7 @@
   --label-ink: var(--on-card-label-ink);
   --press-ink: var(--on-card-press-ink);
   --row-a: var(--on-card-row-a);
+  --open-a: var(--on-card-open-a);
   --pill-bg-a: var(--on-card-pill-bg-a);
   --quiet-a: var(--on-card-quiet-a);
   --label-a: var(--on-card-label-a);
@@ -7097,6 +7251,7 @@
   --label-ink: var(--on-page-label-ink);
   --press-ink: var(--on-page-press-ink);
   --row-a: var(--on-page-row-a);
+  --open-a: var(--on-page-open-a);
   --pill-bg-a: var(--on-page-pill-bg-a);
   --quiet-a: var(--on-page-quiet-a);
   --label-a: var(--on-page-label-a);
@@ -7162,7 +7317,7 @@
   --control-on: color-mix(in srgb, var(--press-ink) var(--control-selected-a), transparent);
   --accent: color-mix(in srgb, var(--wash) var(--hover-a), var(--surface));
   --table-hover: color-mix(in srgb, var(--wash) var(--row-a), var(--surface));
-  --table-open: color-mix(in srgb, var(--wash) var(--row-a), var(--table-hover));
+  --table-open: color-mix(in srgb, var(--wash) var(--open-a), var(--table-hover));
   --pill-ground: color-mix(in srgb, var(--card) var(--clean-a), transparent);
   --pill-bg: color-mix(in srgb, var(--wash) var(--pill-bg-a), var(--pill-ground));
   --pill-line: color-mix(in srgb, var(--line-ink) var(--pill-line-a), transparent);
@@ -7204,6 +7359,10 @@
 
 :where([data-slot="popover-content"] .row-host) {
   --press: color-mix(in srgb, var(--wash) var(--press-a), var(--accent));
+}
+
+:where([data-slot="table"] tbody tr[data-active="true"], ul[data-table-home] > li[data-active="true"], .row-host[data-opening]) {
+  --press: color-mix(in srgb, var(--wash) var(--press-a), var(--table-open));
 }
 
 :where(:is(.bg-control, .bg-control-set, .bg-chip):is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]), :has([data-slot="input-group-control"]:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])))), :is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])) :is(.bg-control, .bg-control-set, .bg-chip, [data-slot="option-checkbox"], [data-slot="dropdown-menu-checkbox-item-indicator"], [data-slot="context-menu-checkbox-item-indicator"]), [data-slot="field-label"]:has(> [data-slot="field"] :is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))), [data-slot="combobox-chips"]:has(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])), [data-slot="filter-field"]:is([data-disabled]:not([data-disabled="false"]), :has(:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])))), [data-slot="filter-toggle"]:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))) {

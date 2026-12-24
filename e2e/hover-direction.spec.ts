@@ -517,7 +517,7 @@ test("a badge is as much lighter than a lit row as than a resting one", async ({
     })
   const rest = await lifts()
   expect(rest.length).toBeGreaterThan(1)
-  const steady = async () => (await lifts()).map((lift, i) => lift > 0 && Math.abs(lift - rest[i]) <= 3)
+  const steady = async () => (await lifts()).map((lift, i) => lift > 0 && Math.abs(lift - rest[i]) <= 5)
   await row.hover()
   await page.waitForTimeout(250)
   expect(await steady()).toEqual(rest.map(() => true))

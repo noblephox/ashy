@@ -80,6 +80,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Two open rows stay two (`--open-a`, `OPEN_OFF_LINE` in `scripts/palette/spec.mjs`)**: In Dark the fill of an open row had the same value as the line between rows, so the line was gone.
 - **A badge keeps its look on a lit row (`--pill-bg`, `--{warn,info,danger}-pill` in `scripts/palette/spec.mjs`)**: In Dark, tags and status badges are see-through and stand off a hovered, an open and a resting row by the same step. They turned into dark holes. A badge of your own with `bg-{status}-bg` takes `bg-{status}-pill`.
 - **Hover leaves the lines alone (`--row-divider` in `scripts/palette/spec.mjs`, `app/kit.css`)**: The line above and the line below a lit row look the same, and as before. One of them used to brighten with the row, in tables, trees, lists and notifications.
 - **The hover fill of a column head has even room (`components/kit/sort-head.tsx`)**: `6px` before the word and behind the arrows. The arrows touched its end. The word stays level with the cells.
