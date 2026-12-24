@@ -1,6 +1,6 @@
 "use client"
 
-import { LayersIcon } from "lucide-react"
+import { CircleCheckIcon, LayersIcon } from "lucide-react"
 
 import { CardGrid, CardStack } from "@/components/kit/layout"
 import { GROUP_STATUS_MAP } from "@/app/demo/_lib/fleet-entities"
@@ -125,6 +125,14 @@ export function ReportsHubScreen({ hub }: { hub: ReportsHubPayload }) {
                 share: check.count / mostFired,
                 values: [compact(check.count)],
               }))}
+              empty={
+                <EmptyState
+                  icon={CircleCheckIcon}
+                  titleAs="h3"
+                  title="No checks fired"
+                  description="Every stream stayed within its limits."
+                />
+              }
             />
           </ChartCard>
         </CardGrid>

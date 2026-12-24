@@ -1876,7 +1876,7 @@ export function TableCore<T, R>({
                   data-table-home=""
                   aria-busy={refreshing || undefined}
                   className={cn(
-                    "flex min-h-44 items-center justify-center p-4 text-center text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset has-data-[slot=empty]:p-0",
+                    "flex min-h-28 items-center justify-center p-4 text-center text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset has-data-[slot=empty]:p-0",
                     dim
                   )}
                 >

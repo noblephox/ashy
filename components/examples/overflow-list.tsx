@@ -37,7 +37,7 @@ const LABELS = [
 export function OverflowListExample() {
   return (
     <div className="max-w-sm">
-      <OverflowList noun="labels" texts={LABELS} itemHeight={20}>
+      <OverflowList noun="labels" texts={LABELS}>
         {LABELS.map((label) => (
           <Tag key={label}>{label}</Tag>
         ))}

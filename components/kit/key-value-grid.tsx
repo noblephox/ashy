@@ -82,7 +82,6 @@ function Value({
       <OverflowList
         noun={label.toLowerCase()}
         texts={texts}
-        itemHeight={20}
         className="w-full"
       >
         {texts.map((text, i) => (

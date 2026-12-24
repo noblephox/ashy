@@ -610,8 +610,9 @@ export function LiveStreamScreen({
                 ) : (
                   <EmptyState
                     icon={RadioIcon}
-                    title="No event selected"
-                    description="Select any telemetry event in the stream to inspect its structured payload."
+                    // Only without a row: with one, the first is shown.
+                    title="No event to show"
+                    description="The payload of an event in the list is shown here."
                   />
                 )}
               </CardContent>

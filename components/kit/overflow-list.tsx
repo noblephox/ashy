@@ -101,7 +101,8 @@ export function OverflowList({
   max?: number
   /** The popover gets a search box past this many items. */
   searchAt?: number
-  /** One line's height in px (auto-derived: 20 for compact tags/badges, 24 for chips/buttons). */
+  /** One line's height in px. Left out, it is read from the items: a tag or badge is as high
+   *  as its place makes it (`--tag-h`), a chip or button 24. */
   itemHeight?: number
   /** Shown when there are no items. */
   empty?: React.ReactNode
@@ -154,21 +155,22 @@ export function OverflowList({
 
   if (!n) return empty ? <>{empty}</> : null
   const first = items[0]
-  const resolvedItemHeight =
-    itemHeight ??
-    (isValidElement(first) &&
+  // A label's height is its place's (`--tag-h`: 21px in rows, 24 beside
+  // titles and in details), so the list is as high before it is measured.
+  const sizedByPlace =
+    itemHeight === undefined &&
+    isValidElement(first) &&
     (first.type === Tag ||
       first.type === Badge ||
       first.type === StatusBadge) &&
     (first.props as { size?: string }).size !== "regular"
-      ? 20
-      : 24)
+  const lineHeight = sizedByPlace ? "var(--tag-h)" : `${itemHeight ?? 24}px`
   const visibleFit = Math.min(fit, probeLimit)
   const rest = n - visibleFit
   // "+N more" shares its line's height: 28px items (filter chips) get `sm`.
-  const moreSize = resolvedItemHeight >= 28 ? "sm" : "xs"
+  const moreSize = (itemHeight ?? 24) >= 28 ? "sm" : "xs"
   const kind = clickable ? "button" : "label"
-  const clip = lines * resolvedItemHeight + (lines - 1) * GAP
+  const clip = `calc(${lines} * ${lineHeight} + ${(lines - 1) * GAP}px)`
   return (
     <div
       ref={wrap}

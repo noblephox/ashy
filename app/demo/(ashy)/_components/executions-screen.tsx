@@ -306,7 +306,6 @@ export function ExecutionsScreen({
         cell: (row) => (
           <OverflowList
             lines={1}
-            itemHeight={20}
             noun="checks"
             texts={row.firedChecks.map((c) => c.label)}
             empty={<span className="text-muted-foreground">{DASH}</span>}
