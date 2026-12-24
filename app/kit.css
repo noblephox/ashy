@@ -671,7 +671,7 @@ textarea:-webkit-autofill:focus {
 
 /* Delay child skeleton pulses until the route reveal fade finishes so bars
    never pulse mid-fade-in. */
-.animate-skeleton-in [data-slot="skeleton"] {
+.animate-skeleton-in .animate-pulse {
   animation-delay: calc(var(--skeleton-delay, var(--transition-duration-150)) + var(--transition-duration-150));
 }
 

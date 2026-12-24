@@ -172,3 +172,123 @@ test("a tab shows its content at once", async ({ page }) => {
   })
   expect(faint).toEqual([])
 })
+
+test("the sidebar's foot is as high while it loads", async ({ page }) => {
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  const heights = await page.evaluate(async () => {
+    const html = await (await fetch(location.pathname)).text()
+    const sent = new DOMParser()
+      .parseFromString(html, "text/html")
+      .querySelector("[data-slot=sidebar-footer]")!
+    const live = document.querySelector<HTMLElement>(
+      "[data-slot=sidebar-footer]"
+    )!
+    const now = live.getBoundingClientRect().height
+    const first = document.importNode(sent, true)
+    live.after(first)
+    live.style.display = "none"
+    return [first.getBoundingClientRect().height, now]
+  })
+  expect(heights[0]).toBe(heights[1])
+})
+
+test("every loading bar starts to pulse at the same time", async ({ page }) => {
+  await page.goto("/demo/items")
+  const delays = await page.evaluate(() => {
+    const box = document.createElement("div")
+    box.className = "animate-skeleton-in"
+    for (const slot of ["skeleton", "skeleton-filter-pill"]) {
+      const bar = document.createElement("div")
+      bar.className = "animate-pulse"
+      bar.dataset.slot = slot
+      box.append(bar)
+    }
+    document.body.append(box)
+    return [...box.children].map((bar) => getComputedStyle(bar).animationDelay)
+  })
+  expect(delays).toEqual(["0.3s", "0.3s"])
+})
+
+test("the bulk bar turns round where it is", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  // Holds the exit halfway, turns it back, and looks where it goes on from.
+  const turn = (slot: string, leave: string, back: string) =>
+    page.evaluate(
+      async ([slot, leave, back]) => {
+        const frame = () => new Promise(requestAnimationFrame)
+        const press = (label: string) =>
+          [...document.querySelectorAll<HTMLElement>("button")]
+            .find(
+              (b) =>
+                b.getClientRects().length && b.textContent!.trim() === label
+            )!
+            .click()
+        const el = () => document.querySelector(`[data-slot=${slot}]`)
+        const fades = () =>
+          (el()?.getAnimations() ?? []).filter((a) =>
+            (a.effect as KeyframeEffect)
+              .getKeyframes()
+              .some((k) => "opacity" in k)
+          )
+        press(leave)
+        for (let i = 0; i < 200 && !fades().length; i++) await frame()
+        const [exit] = fades()
+        if (!exit) return "no exit"
+        exit.pause()
+        exit.currentTime = 30
+        const half = Number(getComputedStyle(el()!).opacity)
+        press(back)
+        for (let i = 0; i < 200 && fades()[0] === exit; i++) await frame()
+        const enter = fades()[0]
+        if (!enter) return "no entrance"
+        enter.pause()
+        enter.currentTime = 0
+        return Math.abs(Number(getComputedStyle(el()!).opacity) - half) < 0.05
+      },
+      [slot, leave, back]
+    )
+  await page.locator("tbody tr").first().click({ button: "right" })
+  await expect(page.locator("[data-slot=bulk-bar]")).toBeVisible()
+  await page.waitForTimeout(400)
+  expect(await turn("bulk-bar", "Done", "Select")).toBe(true)
+})
+
+test("Show all opens its list as other disclosures do", async ({ page }) => {
+  await page.goto("/components/lists", { waitUntil: "networkidle" })
+  const seen = await page.evaluate(async () => {
+    const button = [...document.querySelectorAll<HTMLElement>("button")].find(
+      (b) => /^Show all/.test(b.textContent!.trim())
+    )!
+    const list = document.getElementById(button.getAttribute("aria-controls")!)!
+    const height = () => Math.round(list.getBoundingClientRect().height)
+    const rows = () => list.children.length
+    const press = async () => {
+      const from = height()
+      button.click()
+      let run: Animation | undefined
+      for (let i = 0; i < 30 && !run; i++) {
+        await new Promise(requestAnimationFrame)
+        run = list.getAnimations()[0]
+      }
+      if (!run) return [from, "at once"]
+      run.pause()
+      run.currentTime = 0
+      const start = height()
+      const during = rows()
+      run.finish()
+      await new Promise((done) => setTimeout(done, 100))
+      return [from - start, during, height(), rows()]
+    }
+    const folded = [height(), rows()]
+    const open = await press()
+    const close = await press()
+    return { folded, open, close }
+  })
+  const [height, few] = seen.folded
+  expect(seen.open.slice(0, 1)).toEqual([0])
+  const all = seen.open[3]
+  expect(all).toBeGreaterThan(few)
+  // The rows that go stay until the list has closed over them.
+  expect(seen.close).toEqual([0, all, height, few])
+})

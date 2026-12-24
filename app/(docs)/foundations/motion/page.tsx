@@ -54,7 +54,7 @@ const ALLOWED = [
   },
   {
     what: "BulkBar",
-    how: "fade-in-0 zoom-in-[0.98] slide-in-from-bottom-3 and symmetric exit, 150ms ease-out",
+    how: "opacity + scale-[0.98] + 12px slide from below and symmetric exit, 150ms ease-out",
     why: "Draws the eye to where the actions appeared and clears smoothly when selection empties.",
   },
   {

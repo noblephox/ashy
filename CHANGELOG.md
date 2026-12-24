@@ -74,6 +74,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Small motion (`components/kit/{operator,capped-list,bulk-bar,filter-bar,columns-menu}.tsx`, `app/kit.css`)**: The foot of the sidebar is as high while it loads. "Show all" and "Show fewer" slide as other disclosures do. The bulk bar, Reset and the columns pill turn round where they are when their state changes back. The loading filter pills pulse with the bars beside them. The focus ring of a list on a phone (after Escape in Select Mode) lies over its rows; a lit row cut it into pieces.
 - **`Tabs` (`components/ui/tabs.tsx`)**: What is under the tabs is swapped at once. It was an empty page for a frame and then faded in.
 - **`Sheet` (`components/ui/sheet.tsx`)**: The panel moves with its shade, at the drawer's speed. On a phone the navigation slid in ahead of the dimming, and the shade stayed after it had gone.
 - **`Slider` (`components/ui/slider.tsx`)**: Its thumb and its filled part stand at the value from the server's HTML on. The track was empty until the page was live, and filled up each time a page with a slider opened.

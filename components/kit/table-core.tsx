@@ -1745,7 +1745,7 @@ export function TableCore<T, R>({
                   tabIndex={-1}
                   data-table-home=""
                   className={cn(
-                    "divide-y transition-opacity duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                    "relative divide-y transition-opacity duration-150 ease-out outline-none after:pointer-events-none after:absolute after:inset-0 after:z-1 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset",
                     refreshDim && "opacity-60 dark:opacity-50"
                   )}
                 >

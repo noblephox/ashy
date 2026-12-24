@@ -569,15 +569,14 @@ export function BulkBar({
         isInline
           ? "flex animate-in flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted p-1 pl-3 text-sm text-foreground duration-150 ease-out fade-in-0 motion-reduce:animate-none"
           : cn(
-              "mx-auto flex w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border p-2 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md duration-150 ease-out motion-reduce:animate-none motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
+              "mx-auto flex w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border p-2 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md transition-[opacity,translate,scale] duration-150 ease-out starting:translate-y-3 starting:scale-[0.98] starting:opacity-0 motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
               shownTrailing ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1",
               stacked && "grid gap-x-3",
               inBand
                 ? "absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 max-w-[calc(100%-2*var(--page-px))] max-sm:w-[calc(100%-2*var(--page-px))]"
                 : "sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 max-w-full max-sm:w-full",
-              open
-                ? "animate-in fade-in-0 slide-in-from-bottom-3 zoom-in-[0.98]"
-                : "pointer-events-none animate-out fade-out-0 fill-mode-forwards slide-out-to-bottom-3 zoom-out-[0.98]"
+              // A transition, not keyframes: it turns round where it is.
+              !open && "pointer-events-none translate-y-3 scale-[0.98] opacity-0"
             ),
         // Touch: FormBar's wider buttons & links (the chip and Done carry their
         // own data-slot, so match both native buttons and [data-slot=button]).

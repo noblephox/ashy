@@ -1,12 +1,14 @@
 "use client"
 
 import { isValidElement, useId, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { ChevronDownIcon } from "lucide-react"
 
 import { LinkButton } from "@/components/kit/link-button"
 import { Button } from "@/components/ui/button"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
+import { DURATION, EASE_OUT } from "@/lib/motion"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
 
@@ -33,8 +35,10 @@ export const DEFAULT_CAPPED_MAX_EXPAND = 30
  */
 export function useCapped<T>(items: readonly T[], cap: number) {
   const [expanded, setExpanded] = useState(false)
+  // Set by ShowAllButton: the last rows stay until the list has closed over them.
+  const [held, setHeld] = useState(false)
   const folds = items.length > cap + 1
-  const shown = folds && !expanded ? items.slice(0, cap) : items
+  const shown = folds && !expanded && !held ? items.slice(0, cap) : items
   return {
     shown,
     total: items.length,
@@ -42,12 +46,17 @@ export function useCapped<T>(items: readonly T[], cap: number) {
     folds,
     expanded,
     toggle: () => setExpanded((v) => !v),
+    hold: setHeld,
   }
 }
 
 export type Capped = ReturnType<typeof useCapped>
 
-/** The "Show all N <noun>" / "Show fewer" Button for `useCapped`. */
+/**
+ * The "Show all N <noun>" / "Show fewer" Button for `useCapped`. It opens and
+ * closes its list (`controls`, else what stands right before the button) at the
+ * speed of every other disclosure.
+ */
 export function ShowAllButton({
   capped,
   noun,
@@ -55,7 +64,7 @@ export function ShowAllButton({
   expandLabel,
   className,
 }: {
-  capped: Pick<Capped, "folds" | "expanded" | "total" | "toggle">
+  capped: Pick<Capped, "folds" | "expanded" | "total" | "toggle" | "hold">
   noun: string
   /** The id of the list it expands. */
   controls?: string
@@ -63,22 +72,68 @@ export function ShowAllButton({
   expandLabel?: string
   className?: string
 }) {
+  const button = useRef<HTMLButtonElement>(null)
+  const slide = useRef<Animation | null>(null)
+  const from = useRef<number | null>(null)
+  const folded = useRef(0)
+  const { expanded, hold } = capped
+  const list = () =>
+    controls
+      ? document.getElementById(controls)
+      : button.current?.previousElementSibling
+
+  const toggle = () => {
+    const el = list()
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    if (el?.animate && !still) {
+      from.current = el.getBoundingClientRect().height
+      if (!expanded && !slide.current) folded.current = from.current
+      hold(expanded)
+    }
+    capped.toggle()
+  }
+
+  useIsomorphicLayoutEffect(() => {
+    const el = list()
+    const start = from.current
+    from.current = null
+    if (!el || start === null) return
+    slide.current?.cancel()
+    const end = expanded ? el.getBoundingClientRect().height : folded.current
+    const run = el.animate(
+      [
+        { height: `${start}px`, overflow: "clip" },
+        { height: `${end}px`, overflow: "clip" },
+      ],
+      { duration: DURATION.fold, easing: EASE_OUT, fill: "forwards" }
+    )
+    slide.current = run
+    run.onfinish = () => {
+      if (slide.current !== run) return
+      slide.current = null
+      // The rows go first, then the height is the list's own again.
+      flushSync(() => hold(false))
+      run.cancel()
+    }
+  }, [expanded])
+
   if (!capped.folds) return null
   return (
     <Button
+      ref={button}
       variant="outline"
       size="default"
       data-disclosure-toggle=""
       aria-expanded={capped.expanded}
       aria-controls={controls}
-      onClick={capped.toggle}
+      onClick={toggle}
       className={cn("w-fit", className)}
     >
       <ChevronDownIcon
         data-icon="inline-start"
         aria-hidden
         className={cn(
-          "transition-transform duration-150 ease-out motion-reduce:transition-none",
+          "transition-transform duration-200 ease-out motion-reduce:transition-none",
           capped.expanded && "rotate-180"
         )}
       />

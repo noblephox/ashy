@@ -466,10 +466,10 @@ export function FilterBar({
               className={cn(
                 PILL,
                 "group min-w-20 cursor-pointer justify-center gap-1.5 border-dashed border-input bg-transparent px-2.5 text-muted-foreground outline-none hover:border-solid hover:bg-hover hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo",
+                "transition-[color,background-color,border-color,box-shadow,opacity,scale]",
                 showReset
-                  ? animateResetIn &&
-                      "animate-in fade-in-0 zoom-in-95 duration-150 ease-out"
-                  : "pointer-events-none animate-out fade-out-0 zoom-out-95 fill-mode-forwards duration-150 ease-out"
+                  ? animateResetIn && "starting:scale-95 starting:opacity-0"
+                  : "pointer-events-none scale-95 opacity-0"
               )}
             >
               <RotateCcwIcon

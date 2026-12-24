@@ -150,7 +150,8 @@ export function OperatorBadge({
       <Tooltip disabled={tooltipDisabled}>
         <TooltipTrigger
           render={
-            <div className="flex min-h-8 min-w-0 items-center gap-2.5 overflow-clip rounded-lg group-data-[collapsible=icon]:gap-0">
+            // As high as the account button that may replace it.
+            <div className="flex min-h-9 min-w-0 items-center gap-2.5 overflow-clip rounded-lg group-data-[collapsible=icon]:min-h-8 group-data-[collapsible=icon]:gap-0">
               {avatar}
               {label}
             </div>

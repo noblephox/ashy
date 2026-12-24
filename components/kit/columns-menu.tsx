@@ -502,10 +502,10 @@ export function TableFooter({
               }
               title="Reset columns to default"
               className={cn(
+                "transition-[color,background-color,border-color,box-shadow,opacity,scale]",
                 showResetPill
-                  ? animateResetIn &&
-                      "animate-in duration-150 ease-out fade-in-0 zoom-in-95"
-                  : "pointer-events-none animate-out duration-150 ease-out fade-out-0 fill-mode-forwards zoom-out-95",
+                  ? animateResetIn && "starting:scale-95 starting:opacity-0"
+                  : "pointer-events-none scale-95 opacity-0",
                 hideColumnsOnMobile && "max-sm:hidden"
               )}
             >
