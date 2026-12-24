@@ -40,7 +40,8 @@ const MONO_PARTS =
   "font-mono text-xs leading-5 [&>:has(>[data-size=icon-xs])>:first-child]:relative [&>:has(>[data-size=icon-xs])>:first-child]:top-px"
 
 /**
- * A `<dl>` grid of Definitions: equal columns, `gap-x-6 gap-y-4`.
+ * A `<dl>` grid of Definitions: equal columns that stand under those of a
+ * strip of figures (`Facts`) split the same way.
  *
  *   <DefinitionList columns={4}>
  *     <Definition label="Scope">Run</Definition>
@@ -63,14 +64,19 @@ export function DefinitionList({
         data-slot="definition-list"
         data-badge-size="regular"
         className={cn(
-          "grid grid-cols-1 gap-x-6 gap-y-4",
+          // Between two columns: what a strip has there, a cell's end, its line
+          // and the next cell's start. Three or four columns that only just fit
+          // keep 24px, so a chip is not cut for it.
+          "grid grid-cols-1 gap-x-[calc(2*var(--surface-pad)+1px)] gap-y-4",
           // A rail beside the main column stays one column down to 22rem, as tall
           // as what it stands beside; stacked under it, short values pair up
           // (a linked chip needs the line for its name).
           columns >= 2 &&
             "@max-[56rem]/page:@[18rem]:not-has-data-[slot=entity-chip]:grid-cols-2 @[22rem]:grid-cols-2",
-          columns >= 3 && "@[28rem]:grid-cols-3",
-          columns >= 4 && "@[42rem]:grid-cols-4"
+          columns >= 3 &&
+            "@[28rem]:grid-cols-3 @[28rem]:@max-[34rem]:gap-x-6",
+          columns >= 4 &&
+            "@[42rem]:grid-cols-4 @[42rem]:@max-[45rem]:gap-x-6"
         )}
       >
         {children}
