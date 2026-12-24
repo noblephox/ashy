@@ -1,19 +1,74 @@
-import { FormSkeleton } from "@/components/kit/form-layout"
+import {
+  FieldRow,
+  FormCardSkeleton,
+  FormGrid,
+  SkeletonField,
+} from "@/components/kit/form-layout"
+import { KeyValueGrid } from "@/components/kit/key-value-grid"
 import { PageSkeleton } from "@/components/kit/states"
 
 export default function DemoSettingsLoading() {
   return (
     <PageSkeleton variant="form">
-      <FormSkeleton
-        left={[
-          "h-87.25 @min-[30rem]/page:h-69 @min-[55rem]/page:h-87.25 @min-[58rem]/page:h-69 max-sm:h-92.5",
-          "h-64.5 max-sm:h-82",
-        ]}
-        right={[
-          "h-87.25 @min-[30rem]/page:h-69 @min-[35rem]/page:h-50.5 @min-[55rem]/page:h-87.25 @min-[58rem]/page:h-69 @min-[63rem]/page:h-50.5 max-sm:h-92.5",
-          "h-41.5 max-sm:h-38.5",
-          "h-30 @min-[55rem]/page:h-45 @min-[83.5rem]/page:h-30 max-sm:h-45.5",
-        ]}
+      <FormGrid
+        left={
+          <>
+            <FormCardSkeleton>
+              <SkeletonField label="Workspace name" />
+              <FieldRow>
+                <SkeletonField label="Refresh interval" />
+                <SkeletonField label="Audit retention" />
+              </FieldRow>
+              <SkeletonField label="Default category" />
+            </FormCardSkeleton>
+            <FormCardSkeleton>
+              <SkeletonField label="Alert webhook URL" />
+              <SkeletonField label="Webhook signing key" control="secret" />
+              <SkeletonField
+                label="Workspace maintenance mode"
+                control="switch"
+                hint="Pause background dispatchers while you change the setup"
+              />
+            </FormCardSkeleton>
+          </>
+        }
+        right={
+          <>
+            <FormCardSkeleton>
+              <FieldRow>
+                <SkeletonField label="Export batch limit" />
+                <SkeletonField label="Alert sampling threshold" />
+              </FieldRow>
+              <FieldRow wide>
+                <SkeletonField label="Maintenance" />
+                <SkeletonField label="Freeze (UTC)" />
+              </FieldRow>
+            </FormCardSkeleton>
+            <FormCardSkeleton>
+              <SkeletonField
+                label="Daily summary digest"
+                control="switch"
+                hint="Send one daily rollup of degraded or failed items"
+              />
+              <SkeletonField
+                label="Strict slug validation"
+                control="switch"
+                hint="Reject names that are not a plain slug"
+              />
+            </FormCardSkeleton>
+            {/* Environment overrides: four values, not fields. */}
+            <FormCardSkeleton>
+              <KeyValueGrid
+                values={{
+                  Region: "eu-west-1",
+                  "Proxy trust": "header-verified",
+                  "Retention floor (days)": 7,
+                  "Max batch rows": 10000,
+                }}
+              />
+            </FormCardSkeleton>
+          </>
+        }
       />
     </PageSkeleton>
   )

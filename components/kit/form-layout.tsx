@@ -122,6 +122,105 @@ export function FormSkeleton({
   )
 }
 
+/** The height of a control still loading: it follows the screen and the pointer as the real one does. */
+const SKELETON_CONTROL = {
+  input: "h-8 max-sm:h-10 pointer-coarse:h-10",
+  /** A SecretField with its Rotate button, which drops under it on a phone. */
+  secret: "h-8 max-sm:h-22 sm:pointer-coarse:h-10",
+  /** A Textarea of three rows. */
+  textarea: "h-19.5 max-sm:h-22.5 pointer-coarse:h-22.5",
+}
+
+/**
+ * The room of one field in a `FormCardSkeleton`: the real `Field`, label and hint,
+ * with a blank in place of the control (`children` for one that is none of
+ * these). It is never seen, focused or read out.
+ */
+export function SkeletonField({
+  label,
+  hint,
+  control = "input",
+  children,
+}: {
+  /** Left out where the field hides its label (`hideLabel`). */
+  label?: string
+  hint?: string
+  control?: "input" | "secret" | "textarea" | "switch"
+  children?: React.ReactNode
+}) {
+  const text = label ? <FieldLabel>{label}</FieldLabel> : null
+  const note = hint ? (
+    <div data-slot="field-note" className="min-h-[1.125rem]">
+      <FieldDescription>{hint}</FieldDescription>
+    </div>
+  ) : null
+  if (control === "switch")
+    return (
+      <Field orientation="horizontal" className="items-start">
+        <FieldContent>
+          {text}
+          {note}
+        </FieldContent>
+        <div className="h-5 w-9 shrink-0" />
+      </Field>
+    )
+  return (
+    <Field>
+      {text}
+      {children ?? <div className={SKELETON_CONTROL[control]} />}
+      {note}
+    </Field>
+  )
+}
+
+/**
+ * A `FormCard` still loading: a bar for its title and one calm block, in the
+ * page's own `FormGrid`. Its fields are the page's own too (`SkeletonField`s in
+ * `FieldRow`s), unseen: they make it as high as the real card at any width, with
+ * a mouse or a finger. Nothing in it can be focused, filled in or read out.
+ *
+ *   <PageSkeleton variant="form" back>
+ *     <FormGrid
+ *       left={
+ *         <FormCardSkeleton>
+ *           <SkeletonField label="Name" hint="Lowercase letters and dashes" />
+ *           <FieldRow>
+ *             <SkeletonField label="Owner" />
+ *             <SkeletonField label="Status" />
+ *           </FieldRow>
+ *         </FormCardSkeleton>
+ *       }
+ *     />
+ *   </PageSkeleton>
+ */
+export function FormCardSkeleton({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      data-slot="form-skeleton-card"
+      aria-hidden="true"
+      inert
+      className="min-w-0"
+    >
+      <Card>
+        <CardHeader>
+          <CardTitle as="div">
+            <span className="relative block w-32">
+              <span className="invisible">{"\u00a0"}</span>
+              <Skeleton className="absolute inset-0" />
+            </span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="relative">
+            <FieldGroup className="invisible gap-4">{children}</FieldGroup>
+            <Skeleton className="absolute inset-0" />
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
 /** A card of fields in a FormGrid. */
 export function FormCard({
   title,

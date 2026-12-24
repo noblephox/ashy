@@ -170,7 +170,7 @@ Files: `components/kit/states.tsx`, `components/kit/undo-toast.ts`, `components/
 
 | Invariant | Guard |
 |---|---|
-| A skeleton has the calm structural shape of the page it stands in for (`SkeletonTable` quiet height-reserved footer, `SkeletonFilters` 1 calm bar when `pills > 0`, calm `FormSkeleton` / `UnifiedCalendarSkeleton` blocks) | `e2e/route-skeletons.spec.ts` |
+| A skeleton has the calm structural shape of the page it stands in for (`SkeletonTable` quiet height-reserved footer, `SkeletonFilters` 1 calm bar when `pills > 0`, calm `FormCardSkeleton` / `UnifiedCalendarSkeleton` blocks), and nothing moves by more than 2px when the page arrives, on desktop, tablet and phone | `e2e/route-skeletons.spec.ts` (every demo route) |
 | Click-triggered actions (`ActionButton`, `withMinDuration`), inline loaders (`LoadingGate` `450ms`/`200ms`, `usePendingPhase`), and route skeletons (`PageFrame` `500ms` dwell / `200ms` cross-fade ghost-hold) obey the 3-tier anti-blink hysteresis rules | `tests/loading-anti-blink.test.tsx` |
 | Toasts anchor at the top below the shell bar and safe-area inset on phones (`< sm`) and bottom-right on desktop (`sm+`), where bottom-bar clearances lift them | `tests/s3-studio-picks.test.tsx` |
 

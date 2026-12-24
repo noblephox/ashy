@@ -130,7 +130,7 @@ export const serverItemsApi = createItemsApi(backend)`,
   items/(list)/page.tsx       List: server initial fetch → client view with ListTable
   items/(list)/loading.tsx    List skeleton (isolated from detail routes)
   items/new/page.tsx          Create form with FormGrid + FormBar + useLeaveGuard
-  items/[id]/page.tsx         Detail page + await orNotFound(...) on 404
+  items/[id]/(detail)/        Detail page + await orNotFound(...) on 404
   items/[id]/edit/page.tsx    Edit form matching detail card sections
   settings/page.tsx           Grouped settings with review dialog`,
     lang: "bash",

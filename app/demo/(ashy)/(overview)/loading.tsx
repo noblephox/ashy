@@ -51,42 +51,17 @@ export default function DemoLoading() {
         </KpiCardGrid>
         <LoadingFigures
           figures={[
-            {
-              label: "Active rules",
-              value: "10 / 14",
-              note: "2 muted · 2 draft",
-            },
+            { label: "Active rules", value: "10 / 14", note: "2 muted" },
             { label: "Unread alerts", value: "2", note: "1 critical" },
             {
               label: "Runtime",
               value: <StatusText look={{ tone: "warn", label: "Degraded" }} />,
-              note: "4 items failed",
             },
             { label: "Avg CPU", value: "47%", note: "Highest 97%" },
             { label: "Avg memory", value: "56%", note: "Highest 96%" },
+            { label: "Queue", value: "96%", note: "Nearly full" },
           ]}
         />
-        <SplitRow ratio="2:1">
-          {/* The unseen action keeps the room of the date pill on a phone. */}
-          <ChartCard
-            title="Request throughput (24h)"
-            action={<Skeleton className="invisible" />}
-          >
-            <div className="@container flex flex-1">
-              <Skeleton className="min-h-55 flex-1 @[28rem]:min-h-70" />
-            </div>
-          </ChartCard>
-          <ChartCard title="Items by category">
-            <div className="@container">
-              <Skeleton className="h-81.5 @[26rem]:h-50" />
-            </div>
-          </ChartCard>
-        </SplitRow>
-        <ChartCard title="Fleet capacity">
-          <div className="@container">
-            <Skeleton className="h-32 @[32rem]:h-8" />
-          </div>
-        </ChartCard>
       </CardStack>
       {/* Six rows of items needing attention and quiet space for the "Show all" line. */}
       <Section
@@ -98,6 +73,22 @@ export default function DemoLoading() {
           <div aria-hidden="true" className="min-h-8 pointer-coarse:min-h-10" />
         </div>
       </Section>
+      <SplitRow ratio="2:1">
+        {/* The unseen action keeps the room of the date pill on a phone. */}
+        <ChartCard
+          title="Request throughput (24h)"
+          action={<Skeleton className="invisible" />}
+        >
+          <div className="@container flex flex-1">
+            <Skeleton className="min-h-55 flex-1 @[28rem]:min-h-70" />
+          </div>
+        </ChartCard>
+        <ChartCard title="Items by category">
+          <div className="@container">
+            <Skeleton className="h-81.5 @[26rem]:h-50" />
+          </div>
+        </ChartCard>
+      </SplitRow>
     </PageSkeleton>
   )
 }

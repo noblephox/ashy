@@ -73,12 +73,25 @@ export function UnifiedCalendarSkeleton({
         delayed && "animate-skeleton-in"
       )}
     >
-      <div className="order-2 flex w-[294px] shrink-0 flex-col border-t border-border bg-overlay-band p-2 max-sm:pointer-coarse:w-[322px] sm:order-1 sm:w-[136px] sm:border-t-0 sm:border-r">
-        <Skeleton className="h-14 w-full rounded-lg sm:h-full" />
+      {/* The rail of presets with its button, as high as the calendar's own. */}
+      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 max-sm:pointer-coarse:w-[322px] sm:order-1 sm:w-[136px] sm:border-t-0 sm:border-r">
+        <div className="grid grid-cols-3 gap-1 sm:grid-cols-1 sm:gap-0.5 sm:pointer-coarse:gap-1">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div
+              key={index}
+              className="flex h-8 items-center px-2 pointer-coarse:h-10"
+            >
+              <Skeleton className="h-3.5 w-full" />
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-border pt-1.5 sm:mt-auto sm:pt-2">
+          <Skeleton className="h-8 w-full rounded-lg pointer-coarse:h-10" />
+        </div>
       </div>
       <div className="order-1 flex w-[294px] flex-1 flex-col gap-3 p-3 pointer-coarse:w-[322px] sm:order-2">
         <Skeleton className="h-7 w-32 shrink-0 rounded-md" />
-        <Skeleton className="min-h-60 w-full flex-1 rounded-lg" />
+        <Skeleton className="min-h-68.25 w-full flex-1 rounded-lg pointer-coarse:min-h-76.25 sm:not-pointer-coarse:min-h-0" />
       </div>
     </div>
   )

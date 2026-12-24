@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { ErrorExample, StaleErrorExample } from "@/components/examples/states"
+import { FormCardSkeleton, SkeletonField } from "@/components/kit/form-layout"
 import {
   ErrorState,
   PageSkeleton,
@@ -132,5 +133,25 @@ describe("route skeletons", () => {
     ).toHaveLength(0)
     // Only the search box skeleton is rendered when pills is 0.
     expect(bar.children).toHaveLength(1)
+  })
+
+  it("a loading form card has the real fields for its height, out of reach", () => {
+    const { container } = render(
+      <FormCardSkeleton>
+        <SkeletonField label="Name" hint="Lowercase letters" />
+        <SkeletonField label="Retry" control="switch" />
+        <SkeletonField label="Notes" control="textarea" />
+      </FormCardSkeleton>
+    )
+    const card = container.querySelector('[data-slot="form-skeleton-card"]')!
+    expect(card).toHaveAttribute("inert")
+    expect(card).toHaveAttribute("aria-hidden", "true")
+    expect(card.querySelectorAll('[data-slot="field"]')).toHaveLength(3)
+    // Nothing a browser could focus or fill in, no id to clash with the page's.
+    expect(
+      card.querySelectorAll("input, textarea, select, button, a, [id], [name]")
+    ).toHaveLength(0)
+    // One bar for the title, one block for the fields.
+    expect(card.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2)
   })
 })

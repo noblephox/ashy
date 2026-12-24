@@ -14,6 +14,18 @@ type Shape = { variant: string | null; total: number; blocks: Block[] }
 
 const TOLERANCE = 8
 
+/**
+ * Where the sample of `routes.ts` is the rarer kind of its page. The loading
+ * page is drawn as most are: on a phone the name and badges of 49 of 54 runs
+ * with a fired check take two lines (run-0240 is short), and most policies have
+ * a name of one line.
+ */
+const USUAL: Partial<Record<(typeof DEMO_ROUTES)[number], string>> = {
+  "/demo/executions/US-EAST/run-0240": "/demo/executions/US-EAST/run-0210",
+  "/demo/policies/pol-eu-payments": "/demo/policies/pol-eu-core",
+}
+const SAMPLES = DEMO_ROUTES.map((route) => USUAL[route] ?? route)
+
 async function shapeOf(page: Page, selector: string): Promise<Shape | null> {
   return page.evaluate((selector) => {
     const root = document.querySelector<HTMLElement>(selector)
@@ -68,7 +80,7 @@ async function holdData(page: Page, path: string, own: string) {
   )
 }
 
-for (const route of DEMO_ROUTES) {
+for (const route of SAMPLES) {
   test(`${route}: the skeleton has the page's shape`, async ({
     page,
     browserName,
@@ -175,6 +187,73 @@ for (const route of DEMO_ROUTES) {
         )
         .toBeLessThanOrEqual(TOLERANCE)
     })
+  })
+}
+
+/**
+ * The tops of a page's parts (its header, bars, cards, tables, headings), of
+ * the page itself or of the loading page the server sends before it, put in the
+ * page's place.
+ */
+const topsOf = (page: Page, which: "page" | "loading") =>
+  page.evaluate(async (which) => {
+    const parts =
+      ".surface, .surface-divided, [data-slot=card], [data-slot=filter-bar], [data-slot=skeleton-filters], [data-slot=section] h2, [data-slot=form-skeleton-card], [data-slot=skeleton-header], [data-slot=skeleton].rounded-xl, [data-slot=page-body] > header"
+    const body = document.querySelector<HTMLElement>("[data-slot=page-body]")!
+    const tops = () => {
+      const start = body.getBoundingClientRect().top
+      return [...body.querySelectorAll(parts)]
+        .filter((el) => {
+          const outer = el.parentElement!.closest(parts)
+          return (
+            el.getClientRects().length > 0 && !(outer && body.contains(outer))
+          )
+        })
+        .map((el) => Math.round(el.getBoundingClientRect().top - start))
+    }
+    if (which === "page") return tops()
+    const html = await (await fetch(location.href)).text()
+    const sent = new DOMParser().parseFromString(html, "text/html")
+    // The last one: the parent routes' come before it.
+    const own = [
+      ...sent.querySelectorAll(
+        'div[hidden] > [data-slot="page-skeleton"]:not([data-variant="title"])'
+      ),
+    ].at(-1)
+    if (!own) return null
+    const loading = document.importNode(own, true)
+    const blocks = [...body.children] as HTMLElement[]
+    blocks.forEach((block) => (block.style.display = "none"))
+    body.append(loading)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    const out = tops()
+    loading.remove()
+    blocks.forEach((block) => (block.style.display = ""))
+    return out
+  }, which)
+
+/** Pages that have a layout of their own between a desktop and a phone: two
+ *  columns that fold, cards two by two, a filter row that wraps. */
+const TABLET =
+  /^\/demo(\/items|\/activity|\/schedules|\/stream)?$|\/(item-001|run-|grp-[^/]*|str-)[^/]*$/
+
+for (const route of SAMPLES) {
+  test(`${route}: nothing moves when the page arrives`, async ({ page }) => {
+    test.skip(test.info().project.name !== "desktop", "sets its own widths")
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    for (const width of TABLET.test(route) ? [1440, 820, 390] : [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      // The table becomes a list, and the filters a button, a moment later.
+      await page.waitForTimeout(300)
+      const real = await topsOf(page, "page")
+      const loading = await topsOf(page, "loading")
+      const tops = `${width}px: loading ${loading}, page ${real}`
+      expect(loading, "the server sends a loading page").not.toBeNull()
+      expect(loading!.length, tops).toBe(real!.length)
+      const moved = loading!.map((y, i) => Math.abs(y - real![i]!))
+      expect(Math.max(...moved), tops).toBeLessThanOrEqual(2)
+    }
   })
 }
 

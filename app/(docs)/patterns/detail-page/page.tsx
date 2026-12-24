@@ -64,7 +64,7 @@ export default function DetailPagePattern() {
           </>
         }
       >
-        <Source file="app/demo/(ashy)/items/[id]/page.tsx" />
+        <Source file="app/demo/(ashy)/items/[id]/(detail)/page.tsx" />
         <Source file="app/demo/_lib/server-api.ts" />
       </DocSection>
 
