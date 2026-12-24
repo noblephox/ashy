@@ -68,6 +68,27 @@ describe("NotificationsBell", () => {
     expect(onMarkRead).toHaveBeenCalledWith(ITEMS[0], true)
   })
 
+  it("an empty list says so once, a failed one not at all", async () => {
+    const bell = (error?: string) => (
+      <NotificationsBell
+        items={[]}
+        unread={0}
+        error={error}
+        onMarkAllRead={() => {}}
+      />
+    )
+    const { rerender } = render(bell())
+    fireEvent.click(screen.getByRole("button", { name: /^Notifications/ }))
+    expect(await screen.findByText("Nothing yet.")).toBeInTheDocument()
+    expect(screen.queryByText("No notifications")).toBeNull()
+    expect(screen.getByText("Mark all read").closest("button")).toHaveClass(
+      "invisible"
+    )
+    rerender(bell("Could not load notifications"))
+    expect(screen.getByRole("alert")).toBeInTheDocument()
+    expect(screen.queryByText("Nothing yet.")).toBeNull()
+  })
+
   it("opening a read notice changes nothing", async () => {
     const onMarkRead = await openBell({})
     fireEvent.click(

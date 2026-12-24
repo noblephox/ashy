@@ -364,7 +364,7 @@ function ToastList() {
     <Toast key={toastItem.id} toast={toastItem}>
       <ToastContent>
         <ToastIcon type={toastItem.type} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
           <ToastTitle />
           <ToastDescription />
           {toastItem.actionProps ? (

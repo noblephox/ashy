@@ -375,7 +375,7 @@ Four kinds of thing, each one size inside a table (checked on every route by `e2
 Every data-driven screen must handle all 5 states (`components/kit/states.tsx`):
 1. **First load**: `PageSkeleton` or table skeleton rows (`loading` with empty rows).
 2. **Background refresh**: keep existing rows visible, mark table `aria-busy`, indicate spinning state in `Freshness`.
-3. **Empty**: `EmptyState` with Lucide `icon`, `title`, `description`, and primary `action`.
+3. **Empty**: `EmptyState` with Lucide `icon`, `title`, `description`, and primary `action`. In a small panel one sentence says it (`NotificationsBell`: "Nothing yet."), with no note beside the title and no button that has nothing to act on; the head keeps its height, and a failed load never claims that there is nothing.
 4. **No filter matches**: `NoMatches` paired with clear-filters affordance.
 5. **Failure**: `ErrorState` with `describeError(err)` and `onRetry` (using `startTransition(() => { router.refresh(); reset() })` in `error.tsx`). One failure reads the same on every surface: never a bare status ("503 Service Unavailable", "403 Forbidden"). `ConfirmDialog` and `usePoll` show the backend's own words when it sent some, else the same sentence (`errorReason` in `lib/api.ts`).
 

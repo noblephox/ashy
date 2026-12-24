@@ -236,6 +236,9 @@ export function NotificationsBell({
   const sorted = items
     ? items.toSorted((a, b) => Number(a.read) - Number(b.read))
     : null
+  // The list says that there is nothing (or why it failed); the head does not
+  // say it again.
+  const nothing = !unread && sorted?.length === 0
   const safeAllHref = safeHref(allHref)
 
   return (
@@ -299,16 +302,16 @@ export function NotificationsBell({
                 {num(unread)}
                 <span className="sr-only"> unread</span>
               </span>
-            ) : sorted === null ? null : (
-              <span className="text-xs text-muted-foreground">
-                {sorted.length === 0 ? "No notifications" : "All read"}
-              </span>
-            )}
+            ) : sorted?.length ? (
+              <span className="text-xs text-muted-foreground">All read</span>
+            ) : null}
           </div>
           {onMarkAllRead ? (
             <Button
               ref={markAllRef}
               variant="outline"
+              // Unseen, unread and out of Tab, but the head keeps its height.
+              className={cn(nothing && "invisible")}
               onClick={() => void handleMarkAllRead()}
               onFocus={() => {
                 markAllHadFocusRef.current = true
