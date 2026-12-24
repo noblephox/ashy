@@ -20,7 +20,7 @@ import type {
 } from "@/app/demo/_lib/store"
 import { ShowAllButton, useCapped } from "@/components/kit/capped-list"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
-import { CopyButton, CopyText } from "@/components/kit/copy-button"
+import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { CutText } from "@/components/kit/cut-text"
 import { Definition, DefinitionList } from "@/components/kit/definition"
@@ -302,9 +302,14 @@ export function ItemDetailScreen({
                       worker-3.2 · linux/amd64
                     </Definition>
                     <Definition label="Checksum" mono>
-                      <CopyText value={checksum} label="checksum">
+                      <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
                         <CutText className="min-w-0">{checksum}</CutText>
-                      </CopyText>
+                        <CopyButton
+                          value={checksum}
+                          label="checksum"
+                          size="icon-xs"
+                        />
+                      </span>
                     </Definition>
                   </DefinitionList>
                 </CardContent>

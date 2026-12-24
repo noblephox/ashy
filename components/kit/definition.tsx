@@ -29,9 +29,8 @@ export const DEFINITION_VALUE =
 // the scroll height of the card around it; nothing is clipped.
 const CENTRED_PARTS = cn(
   "has-[>:is([data-slot=meter][data-variant=inline],[data-slot=tag],[data-slot=badge],[data-slot=entity-chip],[data-slot=overflow-wrap])]:contain-layout [&>:is([data-slot=meter][data-variant=inline],[data-slot=tag],[data-slot=badge],[data-slot=entity-chip],[data-slot=overflow-wrap])]:-my-0.5",
-  // An avatar or a copy button shares a wrapper with its text; the wrapper is the 24px part
-  // (a CopyText is 20px, as the line).
-  "has-[>*>:is([data-slot=avatar],[data-size=icon-xs])]:contain-layout [&>:has(>:is([data-slot=avatar],[data-size=icon-xs])):not([data-slot=copy-text])]:-my-0.5 [&>:has(>:is([data-slot=avatar],[data-size=icon-xs]))]:align-top"
+  // An avatar or a copy button shares a wrapper with its text; the wrapper is the 24px part.
+  "has-[>*>:is([data-slot=avatar],[data-size=icon-xs])]:contain-layout [&>:has(>:is([data-slot=avatar],[data-size=icon-xs]))]:-my-0.5 [&>:has(>:is([data-slot=avatar],[data-size=icon-xs]))]:align-top"
 )
 
 /**

@@ -9,7 +9,7 @@ import {
   type PageAction,
 } from "@/components/kit/page-actions"
 import { textWidth } from "@/lib/text-width"
-import { COPY_BEHIND, CopyButton } from "@/components/kit/copy-button"
+import { CopyButton } from "@/components/kit/copy-button"
 import { cn } from "@/lib/utils"
 
 /*
@@ -73,14 +73,11 @@ export function PageHeader({
   /** A live Freshness line, under the title. */
   freshness?: React.ReactNode
   /**
-   * Badges next to the title: status, category. Never a copy button: a page
-   * has one, right after its title (`copy`).
+   * Badges next to the title: status, category. A key among them has its own
+   * copy button right behind it, in one span.
    */
   meta?: React.ReactNode
-  /**
-   * What the title is ("name", "run ID"), when it is worth copying: the page's
-   * one copy button, right after the title and before the badges. It copies the title.
-   */
+  /** What the title is ("name"), when it is worth copying: a copy button right after it. */
   copy?: string
   mono?: boolean
   className?: string
@@ -128,10 +125,10 @@ export function PageHeader({
       <div className="flex min-h-8 min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 has-[[data-slot=page-meta]_[data-slot=badge],[data-slot=page-meta]_[data-slot=status-badge],[data-slot=page-meta]_[data-slot=tag],[data-slot=page-meta]_[data-slot=button],[data-slot=page-meta]_[data-slot=entity-chip]]:items-start">
         {copy !== undefined && typeof title === "string" ? (
           // The button stands at the end of the title's first line, never on a line of its own.
-          <div className="flex max-w-full min-w-0 items-start">
+          <div className="flex max-w-full min-w-0 items-start gap-1">
             {heading}
             <span className="flex h-8 shrink-0 items-center">
-              <CopyButton value={title} label={copy} className={COPY_BEHIND} />
+              <CopyButton value={title} label={copy} />
             </span>
           </div>
         ) : (

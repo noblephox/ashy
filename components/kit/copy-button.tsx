@@ -12,45 +12,6 @@ import {
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-/**
- * A copy button right behind the text it copies: a 20px square that begins
- * where the text ends, so its glyph is 5px from the last letter and it is plain
- * whose it is. What can be pressed stays 24px (40px on touch).
- */
-export const COPY_BEHIND =
-  "size-5 pointer-fine:after:absolute pointer-fine:after:-inset-0.5"
-
-/**
- * A text with the button that copies it: an id in a line, a hash in a
- * `Definition`. Badges come after it, never between the two. A page's title
- * has its own (`PageHeader` `copy`).
- *
- *   <CopyText value={run.traceId} label="trace ID"><CutText>{run.traceId}</CutText></CopyText>
- */
-export function CopyText({
-  value,
-  label,
-  children,
-}: {
-  value: string
-  /** What is copied, for the accessible name: "Copy {label}". */
-  label: string
-  /** How the text looks, when it is not just `value`. */
-  children?: React.ReactNode
-}) {
-  return (
-    <span
-      data-slot="copy-text"
-      className="inline-flex max-w-full min-w-0 items-center align-top"
-    >
-      {children ?? (
-        <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
-      )}
-      <CopyButton value={value} label={label} className={COPY_BEHIND} />
-    </span>
-  )
-}
-
 /** Copies `value`; the icon turns into a check for 1.6s. */
 export function CopyButton({
   value,

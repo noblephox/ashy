@@ -175,23 +175,16 @@ describe("F3 demo fixes", () => {
     })
   })
 
-  it("F3-3: a run is titled with its id, its copy button right behind it, the service a tag after the level", () => {
+  it("F3-3: Execution header groups key Tag and CopyButton together", () => {
     const exec = getExecution("EU-WEST", "run-0221")!
     const { container } = render(
       <AshyProvider now={DEMO_NOW}>
         <ExecutionDetailScreen execution={exec} />
       </AshyProvider>
     )
-    const header = container.querySelector("header")!
-    const title = header.querySelector("h1")!
-    expect(title.textContent).toBe(exec.key)
-    const copies = header.querySelectorAll('button[aria-label^="Copy"]')
-    expect(copies).toHaveLength(1)
-    expect(copies[0]).toHaveAccessibleName("Copy run ID")
-    expect(title.nextElementSibling).toContainElement(copies[0] as HTMLElement)
-    expect(
-      header.querySelector('[data-slot="page-meta"]')?.textContent
-    ).toContain(exec.service)
+    const copy = container.querySelector('button[aria-label*="execution key"]')!
+    expect(copy.parentElement?.className).toContain("inline-flex")
+    expect(copy.parentElement?.textContent).toContain(exec.key)
   })
 
   it("F3-4: /demo/groups client search matches group description like listGroups", async () => {

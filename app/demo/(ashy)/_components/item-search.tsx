@@ -93,8 +93,8 @@ export function ItemSearch() {
       })
       return res.items.map((run) => ({
         id: `${run.region}/${run.key}`,
-        label: run.key,
-        secondary: run.service,
+        label: run.service,
+        secondary: run.key,
         detail: `${LEVELS[run.level].label} · ${run.region}`,
         href: `/demo/executions/${run.region}/${run.key}`,
       }))

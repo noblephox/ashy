@@ -91,32 +91,6 @@ describe("ESLint screen guardrails", () => {
     expect(good.filter((m) => m.ruleId === "no-restricted-syntax")).toEqual([])
   })
 
-  it("wants a copy button behind its text: none handed to PageHeader, none after a badge", async () => {
-    const found = async (body: string) =>
-      (
-        await lint(
-          `export function Screen() {\n  return (\n    ${body}\n  )\n}\n`
-        )
-      ).filter((m) => m.message.includes("Icon Sizing & Copy Buttons")).length
-    const copy = `<CopyButton value="run-1" label="run ID" />`
-    expect(
-      await found(
-        `<PageHeader title="run-1" meta={<><StatusBadge look={ok} /><span>${copy}</span></>} />`
-      )
-    ).toBe(1)
-    expect(await found(`<p><Tag mono>run-1</Tag>${copy}</p>`)).toBe(1)
-    expect(
-      await found(
-        `<PageHeader title="run-1" copy="run ID" meta={<Tag mono>api</Tag>} />`
-      )
-    ).toBe(0)
-    expect(
-      await found(
-        `<p><CopyText value="run-1" label="run ID" /><Tag mono>api</Tag></p>`
-      )
-    ).toBe(0)
-  })
-
   it("forbids double 'Copy ' prefix in CopyButton label", async () => {
     const bad = await lint(
       `export function Screen() {\n  return <CopyButton value="abc" label="Copy password" />\n}\n`
