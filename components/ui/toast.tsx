@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { ViewTransition } from "react"
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "cn"
 
@@ -72,11 +71,7 @@ function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
 }
 
 function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
-  return (
-    <ViewTransition default="none">
-      <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
-    </ViewTransition>
-  )
+  return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
 // Local edit: F6 (Base UI's region key) lands on the frontmost toast's

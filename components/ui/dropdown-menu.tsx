@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { ViewTransition } from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
@@ -80,11 +79,7 @@ function DropdownMenu({
 }
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
-  return (
-    <ViewTransition default="none">
-      <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
-    </ViewTransition>
-  )
+  return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
 }
 
 function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
@@ -111,30 +106,28 @@ function DropdownMenuContent({
   const resolvedFinalFocus = suppressFinalFocus ? false : finalFocus
   const inSidebar = useInSidebarSurface()
   return (
-    <ViewTransition default="none">
-      <MenuPrimitive.Portal>
-        <MenuPrimitive.Positioner
-          className="isolate z-60 outline-hidden"
-          data-sidebar-surface={inSidebar ? "" : undefined}
-          anchor={anchor}
-          align={align}
-          alignOffset={alignOffset}
-          side={side}
-          sideOffset={sideOffset}
-          collisionPadding={collisionPadding}
-        >
-          <MenuPrimitive.Popup
-            data-slot="dropdown-menu-content"
-            finalFocus={resolvedFinalFocus}
-            className={cn(
-              "z-60 flex max-h-(--available-height) w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[min(max(var(--anchor-width),10rem),calc(100vw-2rem))] origin-(--transform-origin) flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-popup-line bg-popover bg-clip-border p-1 text-popover-foreground shadow-popup transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] outline-hidden data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
-              className
-            )}
-            {...props}
-          />
-        </MenuPrimitive.Positioner>
-      </MenuPrimitive.Portal>
-    </ViewTransition>
+    <MenuPrimitive.Portal>
+      <MenuPrimitive.Positioner
+        className="isolate z-60 outline-hidden"
+        data-sidebar-surface={inSidebar ? "" : undefined}
+        anchor={anchor}
+        align={align}
+        alignOffset={alignOffset}
+        side={side}
+        sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
+      >
+        <MenuPrimitive.Popup
+          data-slot="dropdown-menu-content"
+          finalFocus={resolvedFinalFocus}
+          className={cn(
+            "z-60 flex max-h-(--available-height) w-max max-w-[min(22rem,calc(100vw-2rem))] min-w-[min(max(var(--anchor-width),10rem),calc(100vw-2rem))] origin-(--transform-origin) flex-col gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-popup-line bg-popover bg-clip-border p-1 text-popover-foreground shadow-popup transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] outline-hidden data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
+            className
+          )}
+          {...props}
+        />
+      </MenuPrimitive.Positioner>
+    </MenuPrimitive.Portal>
   )
 }
 

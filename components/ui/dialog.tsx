@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { ViewTransition } from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
@@ -61,13 +60,7 @@ function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
 }
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  // Out of any page transition's naming (inert unless a panel wraps its pages
-  // in a <ViewTransition>; docs/DESIGN_GUIDELINES.md §7 Motion Budget).
-  return (
-    <ViewTransition default="none">
-      <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
-    </ViewTransition>
-  )
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {

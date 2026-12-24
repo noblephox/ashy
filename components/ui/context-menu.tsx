@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { ViewTransition } from "react"
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu"
 import { cn } from "cn"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
@@ -79,12 +78,7 @@ function ContextMenu({
 }
 
 function ContextMenuPortal({ ...props }: ContextMenuPrimitive.Portal.Props) {
-  // Local edit: opt out of root ViewTransition while portaled (matches DropdownMenu).
-  return (
-    <ViewTransition default="none">
-      <ContextMenuPrimitive.Portal data-slot="context-menu-portal" {...props} />
-    </ViewTransition>
-  )
+  return <ContextMenuPrimitive.Portal data-slot="context-menu-portal" {...props} />
 }
 
 function ContextMenuTrigger({

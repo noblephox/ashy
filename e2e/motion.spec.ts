@@ -56,3 +56,38 @@ test("a phone row slides from where it rests and back to it", async ({
   })
   expect(seen).toEqual({ start: 0, end: 0, after: 0 })
 })
+
+test("nothing takes over the page while a toast is open", async ({ page }) => {
+  // Nothing is deleted: the write is answered here.
+  await page.route("**/*", (route) =>
+    ["GET", "HEAD"].includes(route.request().method())
+      ? route.fallback()
+      : route.fulfill({ status: 200, json: {} })
+  )
+  // The browser's view transition draws pictures of the page over the page:
+  // an open toast is blank in them (React starts one for any <ViewTransition>).
+  await page.addInitScript(() => {
+    const start = document.startViewTransition?.bind(document)
+    const w = window as unknown as { transitions: number }
+    w.transitions = 0
+    if (start)
+      document.startViewTransition = (update) => {
+        w.transitions++
+        return start(update)
+      }
+  })
+  await page.goto("/demo/items/item-001", { waitUntil: "networkidle" })
+  await page.locator("#main").getByRole("button", { name: /^Delete/ }).click()
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: /^Delete/ })
+    .click()
+  await expect(page.locator("[data-slot=toast]")).toBeVisible()
+  await page.waitForURL(/\/demo\/items(\?|$)/)
+  await expect(page.locator("tbody tr").first()).toBeVisible()
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { transitions: number }).transitions
+    )
+  ).toBe(0)
+})

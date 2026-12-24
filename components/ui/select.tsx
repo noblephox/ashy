@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { ViewTransition } from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
@@ -261,38 +260,36 @@ function SelectContent({
   }, [openCtx])
   const inSidebar = useInSidebarSurface()
   return (
-    <ViewTransition default="none">
-      <SelectPrimitive.Portal>
-        <SelectPrimitive.Positioner
-          side={side}
-          sideOffset={sideOffset}
-          align={align}
-          alignOffset={alignOffset}
-          alignItemWithTrigger={alignItemWithTrigger}
-          collisionPadding={collisionPadding}
-          data-sidebar-surface={inSidebar ? "" : undefined}
-          className="isolate z-60"
+    <SelectPrimitive.Portal>
+      <SelectPrimitive.Positioner
+        side={side}
+        sideOffset={sideOffset}
+        align={align}
+        alignOffset={alignOffset}
+        alignItemWithTrigger={alignItemWithTrigger}
+        collisionPadding={collisionPadding}
+        data-sidebar-surface={inSidebar ? "" : undefined}
+        className="isolate z-60"
+      >
+        <SelectPrimitive.Popup
+          ref={setPopupRef}
+          data-slot="select-content"
+          data-align-trigger={alignItemWithTrigger}
+          finalFocus={resolvedFinalFocus}
+          className={cn(
+            "relative isolate z-60 flex max-h-[min(var(--available-height),20rem)] w-(--anchor-width) min-w-36 origin-(--transform-origin) flex-col overflow-clip rounded-xl border border-popup-line bg-popover bg-clip-border p-0 text-popover-foreground shadow-popup outline-hidden transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] data-[align-trigger=true]:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
+            className
+          )}
+          {...props}
         >
-          <SelectPrimitive.Popup
-            ref={setPopupRef}
-            data-slot="select-content"
-            data-align-trigger={alignItemWithTrigger}
-            finalFocus={resolvedFinalFocus}
-            className={cn(
-              "relative isolate z-60 flex max-h-[min(var(--available-height),20rem)] w-(--anchor-width) min-w-36 origin-(--transform-origin) flex-col overflow-clip rounded-xl border border-popup-line bg-popover bg-clip-border p-0 text-popover-foreground shadow-popup outline-hidden transition-[opacity,translate,scale] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] data-[align-trigger=true]:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:scale-95 data-ending-style:opacity-0 data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=bottom]:data-ending-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 data-[side=top]:data-ending-style:translate-y-1.5 data-[side=left]:data-starting-style:translate-x-1.5 data-[side=left]:data-ending-style:translate-x-1.5 data-[side=right]:data-starting-style:-translate-x-1.5 data-[side=right]:data-ending-style:-translate-x-1.5",
-              className
-            )}
-            {...props}
-          >
-            <SelectScrollUpButton />
-            <SelectPrimitive.List className="grid min-h-0 flex-1 gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain p-1">
-              {children}
-            </SelectPrimitive.List>
-            <SelectScrollDownButton />
-          </SelectPrimitive.Popup>
-        </SelectPrimitive.Positioner>
-      </SelectPrimitive.Portal>
-    </ViewTransition>
+          <SelectScrollUpButton />
+          <SelectPrimitive.List className="grid min-h-0 flex-1 gap-0.5 overflow-x-hidden overflow-y-auto overscroll-contain p-1">
+            {children}
+          </SelectPrimitive.List>
+          <SelectScrollDownButton />
+        </SelectPrimitive.Popup>
+      </SelectPrimitive.Positioner>
+    </SelectPrimitive.Portal>
   )
 }
 

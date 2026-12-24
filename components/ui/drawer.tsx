@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { ViewTransition } from "react"
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
 import { cn } from "cn"
 
@@ -85,12 +84,7 @@ function DrawerTrigger({ ...props }: DrawerPrimitive.Trigger.Props) {
 }
 
 function DrawerPortal({ ...props }: DrawerPrimitive.Portal.Props) {
-  // Local edit: opt out of root ViewTransition while portaled (matches Dialog/Sheet).
-  return (
-    <ViewTransition default="none">
-      <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />
-    </ViewTransition>
-  )
+  return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />
 }
 
 function DrawerClose({ ...props }: DrawerPrimitive.Close.Props) {
