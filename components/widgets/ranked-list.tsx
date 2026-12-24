@@ -49,11 +49,12 @@ export function RankedList({
       : rows
   if (visibleRows.length === 0) return empty ?? null
   const bars = visibleRows.some((row) => row.share !== undefined)
-  const trailingCols = (bars ? 1 : 0) + columns.length
-  const gridTemplateColumns =
-    trailingCols > 0
-      ? `minmax(0, 1fr) repeat(${trailingCols}, auto)`
-      : "minmax(0, 1fr)"
+  // The bar only repeats the figure, so it gives way to the name: it takes what
+  // the longest name leaves, and no name is cut before the bars are down to 64px.
+  const gridTemplateColumns = [
+    bars ? "minmax(0, max-content) minmax(4rem, 1fr)" : "minmax(0, 1fr)",
+    ...columns.map(() => "auto"),
+  ].join(" ")
   return (
     <div
       className={cn(
@@ -129,7 +130,7 @@ export function RankedList({
             {bars ? (
               <div
                 aria-hidden
-                className="h-1.5 w-24 overflow-hidden rounded-full bg-track @max-[24rem]/ranked:hidden @[28rem]/ranked:w-36 @[40rem]/ranked:w-48"
+                className="h-1.5 w-full max-w-24 justify-self-end overflow-hidden rounded-full bg-track @max-[24rem]/ranked:hidden @[28rem]/ranked:max-w-36 @[40rem]/ranked:max-w-48"
               >
                 <div
                   className="h-full rounded-full bg-chart-value transition-[width,background-color] duration-300 ease-out motion-reduce:transition-none"
