@@ -20,7 +20,7 @@ export default function DemoGroupsLoading() {
         />
         <CardGrid cols={3} density="entries">
           {Array.from({ length: 12 }, (_, index) => (
-            <SkeletonCard key={index} className="h-34" />
+            <SkeletonCard key={index} className="h-33.75 @min-[40rem]/page:h-34.75" />
           ))}
         </CardGrid>
         <div aria-hidden="true" className="min-h-8 pointer-coarse:min-h-10" />

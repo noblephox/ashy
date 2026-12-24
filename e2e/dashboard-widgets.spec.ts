@@ -172,8 +172,8 @@ test("a card's control is level with its title, and moves no title out of its ro
     )
     for (const { offLine, titleTop, small } of gaps) {
       expect(Math.abs(offLine), route).toBeLessThanOrEqual(1.5)
-      // On a phone cards stand alone, and the title moves to a full-size control.
-      if (small || page.viewportSize()!.width >= 640)
+      // The title goes down with a full-size control only.
+      if (small)
         expect(Math.abs(titleTop), route).toBeLessThanOrEqual(0.5)
     }
   }

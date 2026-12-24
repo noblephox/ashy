@@ -193,6 +193,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | The page margin is 24px on every side, the scrollbar's lane counted (16px on a phone) | `e2e/page-margins.spec.ts` |
 | Tabs sit 8px above what they switch | `e2e/tabs.spec.ts` |
 | The page never scrolls sideways | `e2e/layout.spec.ts`, `e2e/fleet-demo.spec.ts` |
+| A full-size control in a card's corner has the same room over it as beside it, its title centred on it, and the titles of a row of cards are level | `e2e/detail-pages.spec.ts` |
 | Cards in columns side by side (`MainAside`, `FormGrid`, `SplitRow`, `CardGrid`) end on one line: the last card of the shorter column grows, its content stays at the top | `e2e/column-feet.spec.ts` |
 | `MainAside` defaults `sticky={false}` and `width="md"` (`minmax(20rem,32%)`) for static entity detail rails; opt-in `sticky` (live companions only) caps height at the page area less 24px above and below (`ASIDE_CAP`) with 12px (`--card-gap`, 8px phone) between columns; `<Section>` heading, note and actions share the edges of the block under them and stand `8px` above it (line-1 `actions` with `-my-1`) | `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/aside-card.spec.ts`, `e2e/detail-pages.spec.ts`; ESLint (no sized `ScrollArea` or primitive padding overrides in screens) |
 | `prefers-reduced-motion: reduce` collapses animations and turns transitions off, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |

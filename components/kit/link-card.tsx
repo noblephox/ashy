@@ -124,7 +124,8 @@ export function LinkCard({
     >
       <div className={cn("flex min-w-0 flex-1 flex-col", safe && "row-host")}>
         {safe ? <RowLink href={safe} label={label} /> : null}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-1 px-(--strip-px) py-(--strip-py)">
+        {/* The badge in the corner has the room over it that it has beside it, as in a Card. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-1 px-(--strip-px) pt-[calc(var(--strip-px)-1px)] pb-(--strip-py)">
           <div className="flex min-w-0 items-center justify-between gap-2">
             <CutText className="min-w-0 font-heading leading-5 font-medium">
               {title}

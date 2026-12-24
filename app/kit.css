@@ -2360,6 +2360,58 @@ html[data-sidebar-auto-fold="1"]
   background-color: var(--table);
 }
 
+/* A full-size control in a card's corner takes the title down with it
+   (components/ui/card.tsx). Where cards stand side by side the others of the row
+   follow, so their titles stay level; in one column each stands for itself. */
+@container page (min-width: 56rem) {
+  [data-slot="split-row"]:has(> [data-slot="card"] > [data-slot="card-header"] [data-slot="card-action"] :is(button, a, input, [data-slot="skeleton"]):not([data-size$="xs"], [data-slot="entity-chip"]))
+    > [data-slot="card"] > [data-slot="card-header"] {
+    --card-row-lift: 1;
+  }
+  [data-slot="main-aside"]:has(> * > [data-slot="card"]:first-child > [data-slot="card-header"] [data-slot="card-action"] :is(button, a, input, [data-slot="skeleton"]):not([data-size$="xs"], [data-slot="entity-chip"]), > aside > div > [data-slot="card"]:first-child > [data-slot="card-header"] [data-slot="card-action"] :is(button, a, input, [data-slot="skeleton"]):not([data-size$="xs"], [data-slot="entity-chip"])) {
+    > * > [data-slot="card"]:first-child > [data-slot="card-header"],
+    > aside > div > [data-slot="card"]:first-child > [data-slot="card-header"] {
+      --card-row-lift: 1;
+    }
+  }
+}
+@container form (min-width: 52rem) {
+  [data-slot="form-grid"]:has(> * > [data-slot="card"]:first-child > [data-slot="card-header"] [data-slot="card-action"] :is(button, a, input, [data-slot="skeleton"]):not([data-size$="xs"], [data-slot="entity-chip"]))
+    > * > [data-slot="card"]:first-child > [data-slot="card-header"] {
+    --card-row-lift: 1;
+  }
+}
+@container page (min-width: 33rem) {
+  [data-slot="card-grid"][data-min="16rem"]:has(> [data-slot="card"] > [data-slot="card-header"] [data-slot="card-action"] :is(button, a, input, [data-slot="skeleton"]):not([data-size$="xs"], [data-slot="entity-chip"]))
+    > [data-slot="card"] > [data-slot="card-header"] {
+    --card-row-lift: 1;
+  }
+}
+@container page (min-width: 39rem) {
+  [data-slot="card-grid"][data-min="19rem"]:has(> [data-slot="card"] > [data-slot="card-header"] [data-slot="card-action"] :is(button, a, input, [data-slot="skeleton"]):not([data-size$="xs"], [data-slot="entity-chip"]))
+    > [data-slot="card"] > [data-slot="card-header"] {
+    --card-row-lift: 1;
+  }
+}
+@container page (min-width: 41rem) {
+  [data-slot="card-grid"][data-min="20rem"]:has(> [data-slot="card"] > [data-slot="card-header"] [data-slot="card-action"] :is(button, a, input, [data-slot="skeleton"]):not([data-size$="xs"], [data-slot="entity-chip"]))
+    > [data-slot="card"] > [data-slot="card-header"] {
+    --card-row-lift: 1;
+  }
+}
+@container page (min-width: 49rem) {
+  [data-slot="card-grid"][data-min="24rem"]:has(> [data-slot="card"] > [data-slot="card-header"] [data-slot="card-action"] :is(button, a, input, [data-slot="skeleton"]):not([data-size$="xs"], [data-slot="entity-chip"]))
+    > [data-slot="card"] > [data-slot="card-header"] {
+    --card-row-lift: 1;
+  }
+}
+@container page (min-width: 57rem) {
+  [data-slot="card-grid"][data-min="28rem"]:has(> [data-slot="card"] > [data-slot="card-header"] [data-slot="card-action"] :is(button, a, input, [data-slot="skeleton"]):not([data-size$="xs"], [data-slot="entity-chip"]))
+    > [data-slot="card"] > [data-slot="card-header"] {
+    --card-row-lift: 1;
+  }
+}
+
 /* In a card grown level with its neighbour (MainAside), a code block at its end takes the height. */
 [data-slot="main-aside"] [data-slot="card"]:last-child > [data-slot="card-content"]:last-child:has(> [data-slot="code-block"]:last-child) {
   display: flex;

@@ -2,54 +2,63 @@ import { expect, test } from "@playwright/test"
 
 /** The detail pages: card titles, the run page's shards, the job's bar. */
 
-test("card titles sit at one height; on a phone one beside a control moves down to the control's middle", async ({
-  page,
-}) => {
-  // Below 40rem cards stand alone, so a title there lines up with its control
-  // instead of with the neighbouring card's title (components/ui/card.tsx).
-  const alone = page.viewportSize()!.width < 640
-  for (const route of [
-    "/demo/reports/streams/str-001",
-    "/demo/items/item-001",
-  ]) {
-    await page.goto(route, { waitUntil: "networkidle" })
-    const titles = await page
-      // Cards and chart cards (ChartCard preserves data-slot="card" with data-widget="chart-card").
-      .locator('[data-slot="card"]:has([data-slot="card-title"])')
-      .evaluateAll((cards) =>
-        cards.map((card) => {
-          const title = card.querySelector('[data-slot="card-title"]')!
-          const control = title
-            .closest('[data-slot="card-header"]')
-            ?.querySelector('[data-slot="card-action"]')
-          const line = document.createRange()
-          line.selectNodeContents(title)
-          const middle = (box: DOMRect) => box.top + box.height / 2
-          return {
-            top: Math.round(
-              title.getBoundingClientRect().top -
-                card.getBoundingClientRect().top
-            ),
-            offControl: control
-              ? Math.abs(
-                  middle(control.getBoundingClientRect()) -
-                    middle(line.getClientRects()[0]!)
+for (const route of [
+  "/demo",
+  "/demo/reports/streams/str-001",
+  "/demo/settings",
+  "/widgets",
+])
+  test(`${route}: a control in a card's corner has the same room over it as beside it, and the titles of a row are level`, async ({
+    page,
+  }) => {
+    for (const width of test.info().project.name === "phone"
+      ? [390]
+      : [820, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(route, { waitUntil: "networkidle" })
+      const cards = await page
+        .locator('main [data-slot="card"]:has(> [data-slot="card-header"])')
+        .evaluateAll((all) =>
+          all
+            .filter((card) => card.checkVisibility())
+            .map((card) => {
+              const box = card.getBoundingClientRect()
+              const words = document.createRange()
+              words.selectNodeContents(
+                card.querySelector('[data-slot="card-title"]')!
+              )
+              const line = words.getClientRects()[0]!
+              const middle = (line.top + line.bottom) / 2
+              const control = card
+                .querySelector(
+                  '[data-slot="card-action"] :is(button, [data-slot="tag"])'
                 )
-              : null,
-          }
-        })
-      )
-    expect(titles.length, route).toBeGreaterThan(2)
-    const inLine = titles.filter((t) => !alone || t.offControl === null)
-    expect(inLine.length, route).toBeGreaterThan(0)
-    expect([...new Set(inLine.map((t) => t.top))], route).toHaveLength(1)
-    for (const { top, offControl } of titles) {
-      if (offControl === null) continue
-      expect(offControl, route).toBeLessThanOrEqual(1.5)
-      if (alone) expect(top, route).toBeGreaterThan(inLine[0]!.top)
+                ?.getBoundingClientRect()
+              return {
+                name: words.toString(),
+                top: Math.round(box.top),
+                title: middle - box.top,
+                uneven: control
+                  ? Math.abs(
+                      control.top - box.top - (box.right - control.right)
+                    )
+                  : 0,
+                offTheLine: control
+                  ? Math.abs((control.top + control.bottom) / 2 - middle)
+                  : 0,
+              }
+            })
+        )
+      expect(cards.length, route).toBeGreaterThan(1)
+      for (const card of cards) {
+        const at = `${route} at ${width}px, ${card.name}`
+        expect(card.uneven, at).toBeLessThanOrEqual(1.2)
+        expect(card.offTheLine, at).toBeLessThanOrEqual(1.5)
+        for (const beside of cards.filter((c) => c.top === card.top))
+          expect(Math.abs(beside.title - card.title), at).toBeLessThan(0.6)
+      }
     }
-  }
-})
+  })
 
 test("a job's progress shows only while it runs", async ({ page }) => {
   await page.goto("/demo/groups/grp-eu-payments", { waitUntil: "networkidle" })

@@ -228,6 +228,7 @@ export function CardGrid({
     <div
       data-slot="card-grid"
       data-density={density}
+      data-min={min}
       className={cn(
         "grid min-w-0 items-stretch gap-(--grid-gap) *:min-w-0",
         density === "entries"
