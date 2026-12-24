@@ -10,8 +10,10 @@ import { cn } from "@/lib/utils"
  * the cell. One for ListTable and DataTable, so their heads
  * look and read the same.
  *
- * The arrow sits in the cell's own side padding, so it costs the
- * column next to nothing (`columnHeadPx` in table-columns.ts counts on it).
+ * The word is level with the cells under it. The button around it reaches into
+ * the cell's own side padding, with the same 6px before the word and behind
+ * the arrow, so it costs the column little (`columnHeadPx` in
+ * table-columns.ts counts on it).
  * In a table too narrow for all it holds, the arrows of the columns that are
  * not the sort give way first: they show when the head is pointed at or
  * focused (`--idle-arrow`, set by the column widths). Nothing moves either way.
@@ -74,10 +76,10 @@ export function SortHead({
             type="button"
             onClick={onSort}
             className={cn(
-              "group/sort touch-hit relative flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md transition-[color,background-color,box-shadow] duration-150 ease-out outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              "group/sort touch-hit relative flex h-6 max-w-[calc(100%+1.125rem)] min-w-0 cursor-pointer items-center gap-0.5 rounded-md px-1.5 transition-[color,background-color,box-shadow] duration-150 ease-out outline-none hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
               align === "end"
-                ? "-mr-1.5 -ml-3 flex-row-reverse pr-1.5"
-                : "-mr-3 -ml-1.5 pl-1.5",
+                ? "-mr-1.5 -ml-3 flex-row-reverse"
+                : "-mr-3 -ml-1.5",
               sorted && !isDefault && "text-foreground"
             )}
           >

@@ -420,3 +420,27 @@ test("floating popups render edges stronger than --border and standalone LinkCar
     await page.keyboard.press("Escape")
   }
 })
+
+// VISION.md: "A hover fill has even room around what it holds, left and right alike, icon included."
+test("the hover fill of a column head has the same room at both ends", async ({ page }) => {
+  await page.goto("/demo/items")
+  await expect(page.locator("thead button").first()).toBeVisible()
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 900 })
+    const uneven = () =>
+      page.locator("thead th:visible button").evaluateAll((heads) =>
+        heads.flatMap((head) => {
+          const box = head.getBoundingClientRect()
+          const cell = head.closest("th")!.getBoundingClientRect()
+          const parts = [...head.children].map((el) => el.getBoundingClientRect())
+          const start = Math.min(...parts.map((r) => r.left)) - box.left
+          const end = box.right - Math.max(...parts.map((r) => r.right))
+          const fits = box.left >= cell.left - 0.1 && box.right <= cell.right + 0.1
+          return fits && start >= 4 && Math.abs(start - end) < 0.6
+            ? []
+            : [`${head.textContent}: ${start.toFixed(1)} / ${end.toFixed(1)}`]
+        })
+      )
+    await expect.poll(uneven).toEqual([])
+  }
+})

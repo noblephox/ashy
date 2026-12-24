@@ -303,7 +303,7 @@ export const MAX_FIT_PX = 240
 const CELL_PAD_PX = 24
 const EDGE_PAD_PX = 4
 /** What a sort button needs beyond its text: the arrow mostly sits in the cell's own padding (sort-head.tsx), plus room for Linux/macOS font variance. */
-const SORT_PX = 4
+const SORT_PX = 8
 
 export type ColumnBudgetItem = {
   id: string
