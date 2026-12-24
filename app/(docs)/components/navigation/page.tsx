@@ -154,8 +154,8 @@ export default function NavigationPage() {
             <code>Tabs</code> split one record into views; they never move
             between records. <code>Segmented</code> switches a parameter such as
             the time range: a radiogroup with a roving tab stop. Both share one
-            look: an outlined button with the chosen part pressed, hover only
-            brightening the text.
+            look: a quiet rail without an outline, and on it the chosen part as an
+            outlined button as high as the rail. Hover only brightens the text.
           </>
         }
       >

@@ -93,7 +93,7 @@
   --color-placeholder: var(--placeholder);
   --color-primary-hover: var(--primary-hover);
   --color-primary-edge: var(--primary-edge);
-  /* The edge of a filled button: the outline beside it, in the accent's hue. */
+  /* The edge of a filled button: brighter than its fill in Dark, darker in Light. */
   --color-primary-line: var(--primary-line);
   --color-primary-line-hover: var(--primary-line-hover);
   /* What sits on an accent fill as a mark (switch thumb, radio dot): matches
@@ -110,8 +110,8 @@
      artifacts on translucent rows with positioned children (buttons, sr-only links). */
   --color-table-hover: var(--table-hover);
   /* Neutral pill fill (docs/DESIGN_GUIDELINES.md §6, "What Sits in a Cell"):
-     see-through in Dark, so it lifts off a lit or open row as off a resting
-     one; white in Light. A badge of a status has the same with its own ink. */
+     see-through in Dark, so it lifts off a lit row as off a resting one;
+     white in Light. A badge of a status has the same with its own ink. */
   --color-pill: var(--pill-bg);
   --color-pill-line: var(--pill-line);
   --color-warn-pill: var(--warn-pill);

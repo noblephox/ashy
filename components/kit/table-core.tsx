@@ -100,7 +100,7 @@ export type TableProps<T> = {
   rowHref?: (row: T) => string
   /** Drawer/dialog row opener (accessible stretched `<button>` sibling to `rowHref`). */
   onRowOpen?: (row: T) => void
-  /** Fills the row whose details are open (matching the row id), a step past hover. */
+  /** The row whose details are open (matching the row id): `aria-current` on its button, no fill. */
   activeRowId?: string | null
   /** The row link/button's accessible name ("Open invoice 2041"); default "Open row". */
   rowLabel?: (row: T) => string
@@ -1242,7 +1242,6 @@ export function TableCore<T, R>({
         )
     )
   )
-  // Only a table that marks a current row animates it in and out.
   const canToggleSelect = Boolean(selection && selectionMode === "toggle")
 
   const openColumnsAtElement = useCallback(

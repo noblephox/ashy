@@ -73,7 +73,8 @@ app/globals.css   → Tailwind v4 + tw-animate-css + Base UI state variants + @t
   ├── ./themes.css  → GENERATED: surfaces, texts, outlines, neutral focus ring (--ring)
   │                   and sidebar per base × level × mode, highlights with them, accent tokens
   │                   (--primary, --primary-foreground, --primary-hover, --primary-edge,
-  │                   --primary-knob) per accent × level, highlight ink and strengths (--wash,
+  │                   --primary-line, --primary-line-hover, --primary-knob) per accent and mode,
+  │                   highlight ink and strengths (--wash,
   │                   --hover-a, --selected-a), surface-aware state fills (ON_SURFACE),
   │                   statuses per mode, neutral charts (--chart-1..6, --heat-1..4) with the base
   ├── ./kit.css     → Tailwind @theme inline mappings, fixed neutral fills, code colours,

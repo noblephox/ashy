@@ -259,7 +259,7 @@ Every outline is one of these. A share of the text colour chosen in a component 
 | `border-control-set-line` | a control holding a value, a latched toggle, calendar today | uniform 1.3 × the control outline (`OUTLINE.set`) | same |
 | `border-action-line` | outlined things inside content: entity chips, fold buttons, a label that can be pressed ("+N") | control outline 86% | same |
 | `border-box-line`, `-hover` | an unticked checkbox or radio, also in menus | 4.2 / 3.3 / 2.85 by level (`OUTLINE.box`, clearly above `OUTLINE.set` at every level); hovered 1.35 × it | same |
-| `ring-swatch-line` | colour swatches, heat cells, the slider thumb | text 14% / 12% / 10% by level (`--swatch-edge`) | same |
+| `ring-swatch-line` | colour swatches, the chart samples in the docs | text 14% / 12% / 10% by level (`--swatch-edge`) | same |
 | `border-popup-line` (`--popup-line`) | everything that floats: menus, dialogs, toasts, the bulk bar (`--sidebar-float-edge` for Light's floating night sidebar over pale canvas) | solved to control outline contrast off `--popover` (3 / 2.25 / 2.02, base-tinted) | solved to control outline contrast off `--popover` (3 / 2.25 / 2.02, base-tinted) |
 | `border-kbd-line`, `-inverse` (in a tooltip) | key hints | `--border`; card 25% | `--border`; text 18% |
 | `border-{status}-edge`, `border-danger-button-edge`, `border-danger-line` | status badges/pills/tiles (`StatusBadge`, `Badge destructive`, `Delta`, `NotificationsBell`, `ActivityFeed`, `ToastIcon`) and status boxes (`Alert`/`ErrorState`); destructive / `outline-danger` buttons & error toasts; invalid fields | see Statuses | |
@@ -546,7 +546,7 @@ syntax token and `--muted-foreground` ≥ 4.5:1 in both editable and read-only b
 |---|---|---|---|---|
 | surfaces, outlines, texts, highlights, sidebar, ring | ✓ | ✓ | ✓ | |
 | accent fill, text, edge, knob, mark | | | | ✓ |
-| accent hover | ✓ | | | ✓ |
+| accent hover, button edge (`--primary-line`) | ✓ | | | ✓ |
 | statuses, code colours | ✓ | | | |
 | chart greys, heat | ✓ | ✓ *(tint)* | ✓ | |
 
@@ -668,7 +668,7 @@ That is how R12 tests it, and how to try a new base in `/studio` before adding i
 - **Contrast has a ceiling as well as a floor.** Readability rises up to about 12–15:1. Beyond that,
   dark mode gets glare and halation. Hence R2 and the balanced default.
 - **Darkness is not crispness.** Sharpness comes from bright text, bright secondary text and clear surface steps. A darker background adds only glare (§1).
-- **Dark pages stay above black** (Crisp, the deepest, is `#050505`). Pure black makes every lighter
+- **Dark pages stay above black** (Crisp, the deepest, is `#070707`). Pure black makes every lighter
   element glow and smears on OLED when scrolling.
 - **Desaturate as the area grows.** A colour's saturation should shrink with its area: big surfaces
   ≤ 0.045 chroma, buttons ~0.15–0.2, small marks can go higher. Large saturated areas fatigue the
