@@ -165,7 +165,7 @@ When creating a new project from the `noblephox/ashy` template:
    git fetch ashy --tags
    npm run ashy:diff -- ashy/vX.Y.Z
    ```
-3. Review `CHANGELOG.md` for `vX.Y.Z` (especially any breaking notes or newly added kit files).
+3. Review `CHANGELOG.md` for `vX.Y.Z` (especially any breaking notes or newly added kit files). `next.config.ts` is a kit file: a panel that keeps its own must take over new options by hand. Since the line for a page on its way (`PageOpening`) that is `instrumentationClientInject: ["./lib/page-opening.ts"]`; without it the panel works, without the line.
 4. Bring the updated kit files into your downstream branch (via `git checkout ashy/vX.Y.Z -- <changed-kit-files>` or cherry-picking the kit commits — never overwriting your project's `lib/ashy-meta.ts`, `kit.config.ts`, or `app/ashy.css` unless intentionally adopting a schema update).
 5. Update `.ashy-version.json` to match `ashy/vX.Y.Z`'s `ashy.manifest.json`, then run your project's `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`.
 

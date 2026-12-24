@@ -14,10 +14,11 @@ const SAY_AFTER_MS = 1000
 /** A press on the same link again is a retry only after this long. */
 const RETRY_AFTER_MS = 10_000
 
-/** "Open health-sampler" → "health-sampler". "Edit" names no page. */
+/** "Open health-sampler" → "health-sampler". "Edit" and
+ *  a notice ("Open: export-bundler failed") name no page. */
 function nameOf(link: HTMLElement | null): string {
   const label = link?.getAttribute("aria-label") ?? link?.textContent ?? ""
-  const name = label.replace(/^(open|back to)\b:?\s+/i, "").trim()
+  const name = label.replace(/^(open|back to)\s+/i, "").trim()
   const names = name !== label.trim() || !!link?.closest("nav")
   return names && name.length <= 80 ? name : "the page"
 }

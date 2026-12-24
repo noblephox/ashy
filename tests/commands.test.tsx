@@ -303,6 +303,8 @@ describe("CommandPalette entity search", () => {
       await screen.findByText("No matches", {}, { timeout: 2000 })
     ).toBeInTheDocument()
     expect(selected()).toHaveAccessibleName("Rules")
+    // The page is lit: a screen reader is not told "0 results found".
+    expect(screen.queryByText(/results? found/)).toBeNull()
     fireEvent.keyDown(input, { key: "Enter" })
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/rules"))
     off()

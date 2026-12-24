@@ -42,6 +42,19 @@ describe("guarded navigation from code (C3)", () => {
     expect(push).toHaveBeenCalledWith("/nodes")
   })
 
+  it("another address of the same page takes its place in the history", () => {
+    window.history.replaceState(null, "", "/edit")
+    push.mockClear()
+    replace.mockClear()
+    const { result } = renderHook(() => useGuardedPush())
+    act(() => result.current("/edit?inspect=new"))
+    expect(replace).toHaveBeenCalledWith("/edit?inspect=new")
+    expect(push).not.toHaveBeenCalled()
+    // A jump to a heading is a step of its own.
+    act(() => result.current("/edit#general"))
+    expect(push).toHaveBeenCalledWith("/edit#general")
+  })
+
   it("asks a dirty dialog (useCloseGuard) before navigating via useGuardedPush", () => {
     window.history.replaceState(null, "", "/demo/rules")
     push.mockClear()

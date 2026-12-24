@@ -120,6 +120,23 @@ function openHeightRef(
 }
 
 /**
+ * A dialog that an address opened (`?inspect=<id>`) has no opener to give the
+ * focus back to, and closing it left the focus nowhere. The page's title takes
+ * the place of the opener, before the dialog takes the focus. Only on a page
+ * nothing was pressed on yet: a pressed row that Safari does not focus is not
+ * swapped for the title.
+ */
+function standInOpener() {
+  const active = document.activeElement
+  if (active && active !== document.body) return
+  if (navigator.userActivation?.hasBeenActive) return
+  const title = document.querySelector<HTMLElement>("#main h1")
+  if (!title) return
+  if (!title.hasAttribute("tabindex")) title.setAttribute("tabindex", "-1")
+  title.focus({ preventScroll: true })
+}
+
+/**
  * Where a dialog starts when its caller names no `initialFocus`: a form in its
  * first field, on touch on the dialog itself. Any other as Base UI does it:
  * on the first thing in it, opened by touch on the dialog itself.
@@ -233,6 +250,7 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Popup
         ref={(node) => {
+          if (node && !popup.current) standInOpener()
           popup.current = node
           return openHeightRef(ref)(node)
         }}

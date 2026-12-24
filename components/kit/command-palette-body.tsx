@@ -26,6 +26,7 @@ import {
   CommandItem,
   CommandList,
   CommandShortcut,
+  useCommandState,
 } from "@/components/ui/command"
 import {
   getCommands,
@@ -71,6 +72,25 @@ const ENTER_WAIT_MS = 5000
 const SEARCH_PREFIX = "search:"
 const LIST_ROW_SCORE = 0.1
 const RESULT_SCORE = 0.85
+/**
+ * What the entity searches found, for screen readers. None of them, while a page
+ * or an action is lit, is not "0 results": the lit row is read by itself.
+ */
+function Found({ count, ready }: { count: number; ready: boolean }) {
+  const rows = useCommandState((state) => state.filtered.count)
+  return (
+    <p role="status" className="sr-only">
+      {!ready
+        ? ""
+        : count > 0
+          ? `${plural(count, "result")} found`
+          : rows === 0
+            ? "Nothing matches"
+            : ""}
+    </p>
+  )
+}
+
 /**
  * The Appearance rows change the panel, so they are found less easily than
  * what the reader came to open: every word typed must start one of the row's
@@ -776,10 +796,7 @@ export default function CommandPaletteBody({
           setQuery(value)
         }}
       />
-      {/* What the entity searches found, for screen readers. */}
-      <p role="status" className="sr-only">
-        {searching.length && !busy ? `${plural(found, "result")} found` : ""}
-      </p>
+      <Found count={found} ready={searching.length > 0 && !busy} />
       <CommandList className="h-[min(var(--cmdk-list-height),24rem,60dvh)] max-h-[min(24rem,60dvh)]">
         <CommandEmpty>Nothing matches.</CommandEmpty>
         {blocks.map((entry) => entry.node)}

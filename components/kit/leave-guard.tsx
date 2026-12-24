@@ -80,14 +80,22 @@ function registerActiveGuard(ask: (to: string) => boolean) {
   }
 }
 
-/** `push(to)` that asks a dirty editor first, like a link click would. */
+/**
+ * `push(to)` that asks a dirty editor first, like a link click would. Another
+ * address of the page one is on (`?inspect=new` on Rules) takes its place in
+ * the history, as the page's own filters and dialogs do.
+ */
 export function useGuardedPush() {
   const router = useRouter()
+  const pathname = usePathname()
   return (to: string) => {
     for (let i = activeGuards.length - 1; i >= 0; i--) {
       if (activeGuards[i].ask(to)) return
     }
-    router.push(to)
+    const [path] = to.split(/[?#]/)
+    if (!to.includes("#") && normalizePath(path) === normalizePath(pathname))
+      router.replace(to)
+    else router.push(to)
   }
 }
 
