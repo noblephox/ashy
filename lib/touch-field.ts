@@ -22,13 +22,13 @@ export const TOUCH_FIELD =
 export const TOUCH_SELECT =
   "in-data-[slot=field]:data-[size=default]:max-sm:h-10 in-data-[slot=field]:data-[size=default]:max-sm:text-base in-data-[slot=field]:data-[size=default]:pointer-coarse:h-10 in-data-[slot=field]:data-[size=default]:pointer-coarse:text-base"
 
-/** The same for a date field's ×: centred in the taller field's end. */
+/** The same for a date field's ×: as far from the taller field's side as from its top (6px). */
 export const TOUCH_CLEAR =
-  "in-data-[slot=field]:max-sm:right-[5px] in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:right-[5px] in-data-[slot=field]:pointer-coarse:size-7"
+  "in-data-[slot=field]:max-sm:right-1.5 in-data-[slot=field]:max-sm:size-7 in-data-[slot=field]:pointer-coarse:right-1.5 in-data-[slot=field]:pointer-coarse:size-7"
 
 /**
  * Right padding on clearable triggers/inputs so `TOUCH_CLEAR` (`size-7` +
- * `right-[5px]` = 33px) never crowds or overlaps text inside a `Field` on
+ * `right-1.5` = 34px) never crowds or overlaps text inside a `Field` on
  * phones / touch. Scoped identically to `TOUCH_CLEAR`.
  */
 export const TOUCH_CLEAR_PADDING =

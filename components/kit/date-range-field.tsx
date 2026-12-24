@@ -523,7 +523,7 @@ export function DateRangeField({
                 triggerRef.current?.focus()
               }}
               className={cn(
-                "absolute right-[3px]",
+                "absolute right-1",
                 size === "default" && TOUCH_CLEAR
               )}
             />

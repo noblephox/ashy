@@ -154,7 +154,8 @@ function ComboboxInput({
       />
       <InputGroupAddon
         align="inline-end"
-        className="in-data-[slot=field]:max-sm:has-[>button]:pr-[5px] in-data-[slot=field]:pointer-coarse:has-[>button]:pr-[5px]"
+        // The arrow stands on the arrows' axis, 9px from the edge.
+        className="has-[>button]:pr-1 in-data-[slot=field]:max-sm:has-[>button]:pr-[5px] in-data-[slot=field]:pointer-coarse:has-[>button]:pr-[5px]"
       >
         {showTrigger && (
           <ComboboxTrigger

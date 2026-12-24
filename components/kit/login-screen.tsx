@@ -279,7 +279,10 @@ export function LoginScreen({
                   autoComplete="current-password"
                   placeholder={passwordPlaceholder}
                 />
-                <InputGroupAddon align="inline-end">
+                <InputGroupAddon
+                  align="inline-end"
+                  className="max-sm:has-[>button]:pr-[7px] pointer-coarse:has-[>button]:pr-[7px]"
+                >
                   <InputGroupButton
                     type="button"
                     size="icon-xs"

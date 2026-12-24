@@ -26,15 +26,17 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
 
 // Touch: buttons side by side stand 16px apart, so their 40px hit areas
 // (`touch-hit`) meet without overlapping; the buttons keep their size.
+// A 24px button at an end has the same room at its side as above it: 4px,
+// 1px of it the field's edge.
 const inputGroupAddonVariants = cva(
   "flex h-auto cursor-text items-center justify-center gap-2 pointer-coarse:has-[>button~button]:gap-4 text-sm font-medium text-muted-foreground select-none in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&>kbd]:rounded-[max(0px,calc(var(--radius)-5px))] [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-4",
   {
     variants: {
       align: {
         "inline-start":
-          "order-first py-0 pl-2 has-[>button]:pl-1 has-[>kbd]:pl-1.5",
+          "order-first py-0 pl-2 has-[>button]:pl-[3px] has-[>kbd]:pl-1.5",
         "inline-end":
-          "order-last py-0 pr-2 has-[>button]:pr-1 has-[>kbd]:pr-1.5",
+          "order-last py-0 pr-2 has-[>button]:pr-[3px] has-[>kbd]:pr-1.5",
         "block-start":
           "order-first w-full justify-start px-2.5 py-2",
         "block-end":

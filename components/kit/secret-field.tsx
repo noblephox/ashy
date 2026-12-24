@@ -82,7 +82,7 @@ export function SecretField({
       />
       <InputGroupAddon
         align="inline-end"
-        className="py-0 pr-1 has-[>button]:mr-0 has-[>button]:pr-1 max-sm:gap-1 max-sm:pr-0.5 max-sm:has-[>button]:pr-0.5 pointer-coarse:pr-0.5 pointer-coarse:has-[>button]:pr-0.5 pointer-coarse:has-[>button~button]:gap-1"
+        className="py-0 has-[>button]:mr-0 max-sm:gap-1 max-sm:has-[>button]:pr-px pointer-coarse:has-[>button]:pr-px pointer-coarse:has-[>button~button]:gap-1"
       >
         <InputGroupButton
           size="icon-xs"

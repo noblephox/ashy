@@ -112,7 +112,7 @@ Related: `components/ui/calendar.tsx`.
 | Invariant | Guard |
 |---|---|
 | A picked value can always be cleared when the field is optional | `tests/calendar-date-field.test.tsx` |
-| A date field in a form fills its column, the date next to its icon (alone on its row it takes half, full width on a phone), and elsewhere is as wide as its longest date; `DateField`/`DateRangeField` share the `pl-2.5` (`10px`) leading axis and `pr-8` clear clearance, and clearable `DateTimeField` (`w-15` time, `max-sm:w-20`, `pl-2.5`, `gap-1.5`, from `sm` up `pr-6.5` with a mouse and `pr-8` on touch) fits `"DD Mon YYYY"` in 2-up `<FieldRow wide>` at `1280px` and on a tablet without truncation (on touch, under `231px`, its icon goes) | `e2e/form-fields.spec.ts`, `tests/layouts-4.test.tsx` |
+| A date field in a form fills its column, the date next to its icon (alone on its row it takes half, full width on a phone), and elsewhere is as wide as its longest date; `DateField`/`DateRangeField` share the `pl-2.5` (`10px`) leading axis and `pr-8` clear clearance, and clearable `DateTimeField` (`w-15` time, `max-sm:w-20`, `pl-2.5`, `gap-1.5`, from `sm` up `27px` with a mouse and `pr-8` on touch) fits `"DD Mon YYYY"` in 2-up `<FieldRow wide>` at `1280px` and on a tablet without truncation (on touch, under `231px`, its icon goes) | `e2e/form-fields.spec.ts`, `tests/layouts-4.test.tsx` |
 | The popover fits the viewport, binds to enclosing dialog scroll containers, and ignores background `#shell-foot` bars inside modals | `PopoverContent` (`max-h-(--available-height)`), `DateField` fluid height, `useFormPopoverLayout` / `formBarPadding` (`components/kit/form-bar.tsx`) |
 
 ### Forms

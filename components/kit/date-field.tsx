@@ -470,7 +470,7 @@ export function DateField({
             "has-[>svg:first-child:not(:last-child)]:pl-2.5 has-[>svg:last-child:not(:first-child)]:pr-2",
             showTriggerClear
               ? cn(
-                  "pr-8 in-data-[slot=date-time-field]:sm:pointer-fine:pr-6.5",
+                  "pr-8 in-data-[slot=date-time-field]:sm:pointer-fine:pr-[27px]",
                   size === "default" && TOUCH_CLEAR_PADDING,
                   // Beside a time the date ends where the × begins.
                   "in-data-[slot=date-time-field]:sm:pointer-coarse:pr-8"
@@ -603,7 +603,7 @@ export function DateField({
                 triggerRef.current?.focus()
               }}
               className={cn(
-                "absolute right-[3px]",
+                "absolute right-1",
                 size === "default" && TOUCH_CLEAR
               )}
             />
