@@ -23,9 +23,11 @@ export default async function DemoLiveStreamLoading() {
         <MainAside
           width="md"
           sticky
+          // Without room beside the table there is none, as on the page.
+          className="@max-[56rem]/page:[&>aside]:hidden"
           aside={
             // Beside the table it is stretched to its foot, like the real one.
-            <SkeletonCard className="h-130.25 sm:h-133.25 @min-[56rem]/page:h-auto" />
+            <SkeletonCard />
           }
         >
           <SkeletonTable filters={false} rows={rows} phoneList={{}} />

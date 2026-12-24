@@ -113,7 +113,7 @@ test("a side card dropped under a table keeps the page's gap", async ({
     [800, 24],
   ]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto("/demo/stream", { waitUntil: "networkidle" })
+    await page.goto("/components/tables/matrix", { waitUntil: "networkidle" })
     const main = (await page
       .locator("[data-slot=main-aside] > div")
       .boundingBox())!
@@ -121,6 +121,29 @@ test("a side card dropped under a table keeps the page's gap", async ({
       .locator("[data-slot=main-aside] > aside")
       .boundingBox())!
     expect(aside.y - (main.y + main.height)).toBeCloseTo(gap, 0)
+  }
+})
+
+test("without room beside the list an event opens over it, and closing it returns to the row", async ({
+  page,
+}) => {
+  for (const width of [390, 820]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/demo/stream", { waitUntil: "networkidle" })
+    const row = page.getByRole("button", { name: /^Inspect / }).nth(8)
+    const top = () => page.locator("#main").evaluate((el) => el.scrollTop)
+    await row.evaluate((el) => el.scrollIntoView({ block: "center" }))
+    const place = await top()
+    await row.click()
+    const dialog = page.getByRole("dialog", { name: "Payload inspector" })
+    await expect(dialog).toBeVisible()
+    await expect(page).toHaveURL(/inspect=/)
+    expect(await top(), "nothing scrolls").toBe(place)
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
+    await expect(row).toBeFocused()
+    await expect(page).not.toHaveURL(/inspect=/)
+    expect(await top()).toBe(place)
   }
 })
 
@@ -136,7 +159,10 @@ for (const route of [
     await page.goto(route, { waitUntil: "networkidle" })
     const rest = await measure(page)
     expect(rest.position, "static detail rail is not sticky").not.toBe("sticky")
-    expect(rest.asideWidth, 'width="md" scales above 320px floor').toBeGreaterThanOrEqual(320)
+    expect(
+      rest.asideWidth,
+      'width="md" scales above 320px floor'
+    ).toBeGreaterThanOrEqual(320)
     expect(rest.between).toBe(COLUMNS)
     expect(rest.scrolls).toBe(false)
   })

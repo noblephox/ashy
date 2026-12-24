@@ -44,6 +44,13 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
 } from "@/components/ui/code-block"
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { useSearchState } from "@/hooks/use-search-state"
 import {
@@ -251,6 +258,61 @@ function TelemetryLiveStrip({
   )
 }
 
+/** What the inspector says of an event, in the card and in the dialog. */
+function EventDetails({ event }: { event: LiveTelemetryRow }) {
+  return (
+    <>
+      <div
+        data-badge-size="regular"
+        className="flex flex-wrap items-center gap-2"
+      >
+        <StatusBadge look={statusOf(LEVELS, event.severity)} />
+        <Tag mono>{event.region}</Tag>
+        <Tag mono>HTTP {event.code}</Tag>
+      </div>
+
+      <DefinitionList columns={2}>
+        <Definition label="Service" mono valueClassName="font-medium">
+          {event.service}
+        </Definition>
+        <Definition label="Trace ID" mono>
+          <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+            <CutText>{event.traceId}</CutText>
+            <CopyButton value={event.traceId} label="trace ID" size="icon-xs" />
+          </span>
+        </Definition>
+        <Definition label="Latency" valueClassName="tabular-nums">
+          {withUnit(event.latencyMs, "ms")}
+        </Definition>
+        <Definition label="Time">
+          <Time iso={event.at} />
+        </Definition>
+        <Definition label="Message" span>
+          {event.message}
+        </Definition>
+      </DefinitionList>
+
+      <Separator />
+
+      <CodeBlock size="sm">
+        <CodeBlockHeader>
+          <CodeBlockTitle translate="no">payload.json</CodeBlockTitle>
+          <CodeBlockActions>
+            <CopyButton
+              value={event.payload}
+              label="JSON payload"
+              size="icon-xs"
+            />
+          </CodeBlockActions>
+        </CodeBlockHeader>
+        <CodeBlockContent lineNumbers wrap>
+          {event.payload}
+        </CodeBlockContent>
+      </CodeBlock>
+    </>
+  )
+}
+
 export function LiveStreamScreen({
   initial,
 }: {
@@ -262,19 +324,43 @@ export function LiveStreamScreen({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Filters live in the URL, so reload, Back and a shared link keep them.
-  const [params, setParams] = useSearchState({ q: "", level: "", region: "" })
+  const [params, setParams] = useSearchState({
+    q: "",
+    level: "",
+    region: "",
+    inspect: "",
+  })
   const q = params.q.trim()
   const severities = useMemo(() => picksOf(params.level), [params.level])
   const regions = useMemo(() => picksOf(params.region), [params.region])
   const setQ = (next: string) => setParams({ q: next })
   const setRegions = (next: string[]) => setParams({ region: next.join(",") })
   const setSeverities = (next: string[]) => setParams({ level: next.join(",") })
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(
+    params.inspect || null
+  )
+  const [seenInspect, setSeenInspect] = useState(params.inspect)
+  if (params.inspect !== seenInspect) {
+    setSeenInspect(params.inspect)
+    if (params.inspect) setSelectedId(params.inspect)
+  }
   const [firstVisibleId, setFirstVisibleId] = useState<string | null>(null)
   const handleFirstRowChange = useCallback((row: LiveTelemetryRow | null) => {
     setFirstVisibleId(row?.id ?? null)
   }, [])
+  // Without room beside the list the inspector is a dialog (MainAside below).
   const inspectorRef = useRef<HTMLDivElement>(null)
+  const dialogBodyRef = useRef<HTMLDivElement>(null)
+  const [inDialog, setInDialog] = useState(false)
+  useEffect(() => {
+    const aside = inspectorRef.current?.closest("aside")
+    if (!aside) return
+    const look = () => setInDialog(getComputedStyle(aside).display === "none")
+    look()
+    const observer = new ResizeObserver(look)
+    observer.observe(aside)
+    return () => observer.disconnect()
+  }, [])
   const requestSeq = useRef(0)
 
   const refresh = useCallback(async () => {
@@ -330,6 +416,9 @@ export function LiveStreamScreen({
       null,
     [filtered, firstVisibleId, selectedRow]
   )
+
+  const dialogOpen =
+    inDialog && selectedRow !== null && params.inspect === selectedRow.id
 
   const columns = useMemo<Columns<LiveTelemetryRow>>(
     () => [
@@ -542,6 +631,7 @@ export function LiveStreamScreen({
         <MainAside
           width="md"
           sticky
+          className="@max-[56rem]/page:[&>aside]:hidden"
           label="Telemetry payload inspector"
           aside={
             <Card ref={inspectorRef} className="min-w-0">
@@ -550,63 +640,7 @@ export function LiveStreamScreen({
               </CardHeader>
               <CardContent className="grid min-w-0 gap-4">
                 {selected ? (
-                  <>
-                    <div
-                      data-badge-size="regular"
-                      className="flex flex-wrap items-center gap-2"
-                    >
-                      <StatusBadge look={statusOf(LEVELS, selected.severity)} />
-                      <Tag mono>{selected.region}</Tag>
-                      <Tag mono>HTTP {selected.code}</Tag>
-                    </div>
-
-                    <DefinitionList columns={2}>
-                      <Definition
-                        label="Service"
-                        mono
-                        valueClassName="font-medium"
-                      >
-                        {selected.service}
-                      </Definition>
-                      <Definition label="Trace ID" mono>
-                        <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
-                          <CutText>{selected.traceId}</CutText>
-                          <CopyButton
-                            value={selected.traceId}
-                            label="trace ID"
-                            size="icon-xs"
-                          />
-                        </span>
-                      </Definition>
-                      <Definition label="Latency" valueClassName="tabular-nums">
-                        {withUnit(selected.latencyMs, "ms")}
-                      </Definition>
-                      <Definition label="Time">
-                        <Time iso={selected.at} />
-                      </Definition>
-                      <Definition label="Message" span>
-                        {selected.message}
-                      </Definition>
-                    </DefinitionList>
-
-                    <Separator />
-
-                    <CodeBlock size="sm">
-                      <CodeBlockHeader>
-                        <CodeBlockTitle translate="no">payload.json</CodeBlockTitle>
-                        <CodeBlockActions>
-                          <CopyButton
-                            value={selected.payload}
-                            label="JSON payload"
-                            size="icon-xs"
-                          />
-                        </CodeBlockActions>
-                      </CodeBlockHeader>
-                      <CodeBlockContent lineNumbers wrap>
-                        {selected.payload}
-                      </CodeBlockContent>
-                    </CodeBlock>
-                  </>
+                  <EventDetails event={selected} />
                 ) : (
                   <EmptyState
                     icon={RadioIcon}
@@ -632,18 +666,12 @@ export function LiveStreamScreen({
             onFirstRowChange={handleFirstRowChange}
             onRowOpen={(row) => {
               setSelectedId(row.id)
-              const inspector = inspectorRef.current
-              if (inspector) {
-                const rect = inspector.getBoundingClientRect()
-                if (rect.top < 0 || rect.top >= window.innerHeight - 120) {
-                  inspector.scrollIntoView({
-                    behavior: reducedMotion ? "auto" : "smooth",
-                    block: "start",
-                  })
-                }
-              }
+              // Beside the list it is a look; a dialog has an address, as on Activity.
+              setParams({ inspect: inDialog ? row.id : "" })
             }}
-            activeRowId={selected?.id ?? null}
+            activeRowId={
+              inDialog && !dialogOpen ? null : (selected?.id ?? null)
+            }
             rowLabel={telemetryRowLabel}
             mobileRow={(row) => (
               <PhoneRow
@@ -671,6 +699,22 @@ export function LiveStreamScreen({
           />
         </MainAside>
       </Filtered>
+
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          if (!open) setParams({ inspect: "" })
+        }}
+      >
+        <DialogContent initialFocus={dialogBodyRef}>
+          <DialogHeader>
+            <DialogTitle>Payload inspector</DialogTitle>
+          </DialogHeader>
+          <DialogBody ref={dialogBodyRef}>
+            {selected ? <EventDetails event={selected} /> : null}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

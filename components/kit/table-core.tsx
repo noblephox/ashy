@@ -1502,7 +1502,7 @@ export function TableCore<T, R>({
                     : undefined
                 }
                 className={cn(
-                  "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                  "outline-none focus-visible:rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
                   useFixedLayout && "table-fixed"
                 )}
               >

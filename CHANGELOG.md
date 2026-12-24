@@ -85,6 +85,8 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **An event of Live stream opens over the list on phones and tablets (demo, `live-stream-screen.tsx`)**: In a dialog with its own address, as on Activity, and closing it returns to the row. It scrolled the page to an inspector under the 20 rows.
+- **Focus rings that were not drawn (`components/kit/table-core.tsx`, demo report calendar)**: The table has its ring when it takes the focus, after a delete or on leaving Select Mode, and so has each day of a report's calendar.
 - **After a Retry that worked the keyboard goes on from the answer (`components/kit/{states,retry-button}.tsx`)**: Focus moves to the table that came, to the card the error was in, or to the page's title. It was thrown to the start of the page.
 - **Loading pages as high as the page (demo reports and Live stream, `app/demo/(ashy)/_components/day-grid.tsx`)**: By touch a loading report was up to 48px shorter than the page, because its days are 40px high there and the loading card had one height for both. It now draws the calendar's own grid. The loading inspector of Live stream reaches the foot of the table on a large screen, as the real one does.
 - **An empty table's message stands in the middle of its card (`components/kit/table-core.tsx`)**, also when the card is stretched to the one beside it.
