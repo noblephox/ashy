@@ -75,6 +75,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **Hover leaves the lines alone (`--row-divider` in `scripts/palette/spec.mjs`, `app/kit.css`)**: The line above and the line below a lit row look the same, and as before. One of them used to brighten with the row, in tables, trees, lists and notifications.
 - **The hover fill of a column head has even room (`components/kit/sort-head.tsx`)**: `6px` before the word and behind the arrows. The arrows touched its end. The word stays level with the cells.
 - **A filter button lights up in one step (`components/kit/{filter-context,option-list,date-field,date-range-field}.tsx`)**: Its word and icons fade with the button. They had fades of their own that started late, so the text blinked when the mouse came in slowly.
 - **Select Mode without a stutter (`app/kit.css`, `components/kit/{table-core,row-select,bulk-bar,filter-bar}.tsx`, `afterMotion` in `lib/motion.ts`)**: On a list of 20 rows the page stood still for 0.12 seconds and the columns slid in four or five steps; now it is about half of that, and the slide has every frame. `--select-col` and `--bulk-bar-clearance` are no longer inherited: read them where the kit puts them (the columns, `#main`, the toasts).

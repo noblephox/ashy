@@ -246,7 +246,7 @@ in `ON_SURFACE` and in this table.
 
 ### Outlines
 
-**An interactive outline (`border-input`, `border-action-line`) is for what does something when clicked**, and for cards and what floats. **A line is see-through, so a box's edge is laid on the box's own fill**: white boxes
+**An interactive outline (`border-input`, `border-action-line`) is for what does something when clicked**, and for cards and what floats. **A line is see-through, so a box's edge is laid on the box's own fill** (only the line between rows is solid, `--row-divider`: it belongs to one of the two, and must not light up with it): white boxes
 look alike on the page, and a frame around the page's colour shows. Neutral passive pills (`Tag`, neutral `StatusBadge`, `Badge variant="secondary"`, folded `OverflowList` labels, flat `Delta`, `ActivityFeed` neutral tile) wear a calm rounded pill (`rounded-full bg-pill`) framed by quiet separator hairline `border-border bg-clip-border` (`ComboboxChip` uses `bg-label`; both stay distinct from stronger `border-input` / `border-action-line` on pressables and transparent `Badge variant="outline"` with `border-input text-foreground`), with arrow cursor (`cursor: default`) and click-through inside `.row-host`. Badges, pills and icon tiles (`StatusBadge`, `Badge variant="destructive"`, `Delta`, `NotificationsBell`, `ActivityFeed`; one map, `TONE_CLASS`) wear a tinted wash with a matching hairline (`border-{status}-edge bg-{status}-bg bg-clip-border`) only when the state asks for a look: warning, danger, info. **What is well is quiet**: `ok` wears the neutral pill, and only its icon is green (`text-ok-icon`), so a column of healthy rows does not hide the broken one. The answer to an action (`Alert`, a success toast) keeps its green.
 
 Every outline is one of these. A share of the text colour chosen in a component is a lint error.
@@ -470,7 +470,8 @@ step on the card (`--on-card-*`); on Light's page static labels and tab tracks t
 |---|---|
 | `--foreground`, `--muted-foreground`, `--placeholder` | text, muted, placeholder; `--*-foreground` repeat the text |
 | `--border` (also `border-shell-line`, `border-kbd-line`), `--surface-line` | the line ink (`--line-ink`) at `--line-a`, see-through; laid on the card |
-| `--divider` | the quiet hairline inside a card and between the rows of a table or list, loading rows too: `--line-ink` at `--divider-a` (`DIVIDER`, 66% of `--line-a`), see-through, so it is as clear on a lit card or row as at rest. A table head keeps the full `--border` under it |
+| `--divider` | the quiet hairline inside a card and between loading rows: `--line-ink` at `--divider-a` (`DIVIDER`, 66% of `--line-a`), see-through. A table head keeps the full `--border` under it |
+| `--row-divider` | the same hairline between rows that light up (tables, lists, trees, a link card's foot), laid solid on `--surface`: the lines above and below a lit row look the same, and as they did at rest |
 | `--input`, `--surface-input` | control (`--surface-input` stores the neutral control outline so neutral containers inside status boxes reset `--input` cleanly) |
 | `--control-set-line`, `--box-line`, `--box-line-hover` | see "Outlines" |
 | `--track` (empty part of meters, bars, sliders, rings) | the surface with `--track-a`: rung `5` in Light / rung `3` in Dark (`FILLS.*.empty`) |

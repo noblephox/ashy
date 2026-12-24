@@ -444,3 +444,47 @@ test("the hover fill of a column head has the same room at both ends", async ({ 
     await expect.poll(uneven).toEqual([])
   }
 })
+
+// VISION.md: "Hover does not touch the lines."
+test("the lines above and below a row look the same lit and at rest", async ({ page }) => {
+  for (const [route, row] of [
+    ["/demo/items", '[data-slot="table-body"] > tr:nth-child(3)'],
+    ["/demo/policies", '[data-slot="tree-row"]'],
+  ] as const) {
+    await page.goto(route)
+    const target = page.locator(row).nth(route === "/demo/policies" ? 2 : 0)
+    await expect(target).toBeVisible()
+    /** Every line of the row, laid on the fills under it. */
+    const lines = () =>
+      target.evaluate((el) => {
+        const ctx = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!
+        const painted: string[] = []
+        for (const part of [el, ...el.querySelectorAll("*")]) {
+          const style = getComputedStyle(part)
+          for (const [width, colour] of [
+            [style.borderTopWidth, style.borderTopColor],
+            [style.borderBottomWidth, style.borderBottomColor],
+          ]) {
+            // A line across the row: nothing on the other sides.
+            if (width !== "1px" || style.borderLeftWidth !== "0px") continue
+            const fills: string[] = []
+            for (let up: Element | null = part; up; up = up.parentElement) fills.unshift(getComputedStyle(up).backgroundColor)
+            for (const fill of [...fills, colour]) {
+              ctx.fillStyle = fill
+              ctx.fillRect(0, 0, 1, 1)
+            }
+            painted.push([...ctx.getImageData(0, 0, 1, 1).data].join(" "))
+          }
+        }
+        return [...new Set(painted)]
+      })
+    const fill = () => target.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const [rest, restFill] = [await lines(), await fill()]
+    await target.hover()
+    await expect.poll(fill, route).not.toBe(restFill)
+    await page.waitForTimeout(250)
+    expect(rest.length, route).toBeGreaterThan(0)
+    expect(await lines(), route).toEqual(rest)
+    await page.mouse.move(0, 0)
+  }
+})

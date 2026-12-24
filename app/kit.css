@@ -2381,14 +2381,21 @@ html[data-sidebar-auto-fold="1"]
 [data-slot="card"] [data-slot="item-list"] {
   border-top-color: var(--divider);
 }
-[data-slot="card"] .divide-y > :not(:last-child),
 [data-slot="card"] > [data-slot="card-header"].border-b,
 [data-slot="card"] > [data-slot="card-footer"],
 [data-slot="card-content"] div.rounded-lg.border:is(.border-border, .border-dashed):not(:has(:focus-visible:not(button))),
-[data-slot="table-body"] > tr > td,
-[data-slot="table-footer"] > tr > td,
-[data-table-home].divide-y > :not(:last-child) {
+[data-slot="table-footer"] > tr > td {
   border-color: var(--divider);
+}
+/* Between rows that light up the line is solid, so it looks the same above and
+   below a lit row, and as it did before (docs/COLOR.md, Outlines). */
+[data-slot="card"] .divide-y > :not(:last-child),
+[data-slot="table-body"] > tr > td,
+[data-table-home].divide-y > :not(:last-child) {
+  border-color: var(--row-divider);
+}
+[data-slot="popover-content"] .divide-y > :not(:last-child) {
+  border-color: color-mix(in srgb, var(--line-ink) var(--line-a), var(--surface));
 }
 
 /* Badges & neutral tags: always brighter than local surface behind them */

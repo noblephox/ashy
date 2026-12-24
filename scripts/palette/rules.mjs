@@ -264,6 +264,9 @@ export function audit() {
               if (contrast(line, under) < 1.13)
                 fail("R21", where, `--divider on ${fill} only ${contrast(line, under).toFixed(3)} < 1.13`)
             }
+            // The line between rows lies on what the rows lie on, never on a lit row.
+            if (contrast(as("--row-divider"), under) < 1.13)
+              fail("R21", where, `--row-divider only ${contrast(as("--row-divider"), under).toFixed(3)} < 1.13`)
             const minRowDist = cls === "dark" ? 0.036 : 0.025
             for (const n of ["ok", "warn", "info", "danger"])
               if (distance(as(`--${n}-bg`), rowBg) < minRowDist)

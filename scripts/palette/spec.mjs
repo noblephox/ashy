@@ -167,9 +167,9 @@ export const DIVIDER = 0.66
      share  the custom property holding its strength
      over   "surface", another token, or null (see-through: it may lie on
             anything, a lit row or an open control included)
-   See-through: what appears under the pointer, and every line, so a box's edge
-   is laid on the box's own fill. Solid: what must not change as its row lights
-   up (labels, badges), and whole rows (seams).
+   See-through: what appears under the pointer, and every other line, so a box's
+   edge is laid on the box's own fill. Solid: what must not change as its row
+   lights up (labels, badges, the lines between rows), and whole rows (seams).
    A control: lit is one hover step on its own white (--control-ground; Dark's
    control is see-through, so nothing), pressed is pushed into the surface,
    disabled has no fill. Told apart everywhere (R23). */
@@ -205,6 +205,9 @@ export const ON_SURFACE = {
   "--surface-line": ["--line-ink", "--line-a", "--card"],
   // See-through, so it is as clear on a lit card or row as on one at rest.
   "--divider": ["--line-ink", "--divider-a", null],
+  // The same line between rows that light up. Solid: it is a part of one of the
+  // two rows, and see-through it would brighten with that one and not the other.
+  "--row-divider": ["--line-ink", "--divider-a", "--surface"],
   // A status in Light is laid on white wherever it stands: over a tinted page
   // red turns brown. Its own colour sets it off there. Dark's is laid in place.
   "--status-ground": ["--card", "--clean-a", "--surface"],
