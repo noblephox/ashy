@@ -151,7 +151,13 @@ export function OperatorBadge({
         <TooltipTrigger
           render={
             // As high as the account button that may replace it.
-            <div className="flex min-h-9 min-w-0 items-center gap-2.5 overflow-clip rounded-lg group-data-[collapsible=icon]:min-h-8 group-data-[collapsible=icon]:gap-0">
+            <div
+              className={cn(
+                "flex min-h-9 min-w-0 items-center gap-2.5 overflow-clip rounded-lg group-data-[collapsible=icon]:min-h-8 group-data-[collapsible=icon]:gap-0",
+                // Folded by its width, before the page is live (app/layout.tsx).
+                "[html[data-sidebar-auto-fold]_[data-auto-collapse=icon]_[data-state=expanded]_&]:min-h-8"
+              )}
+            >
               {avatar}
               {label}
             </div>
@@ -204,7 +210,9 @@ export function OperatorBadge({
                     aria-label={`Account menu (${displayName})`}
                     className={cn(
                       "flex min-h-8 min-w-0 cursor-pointer items-center gap-2.5 overflow-clip rounded-lg text-left transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                      "-mx-2 -my-1.5 w-[calc(100%+1rem)] p-2 group-data-[collapsible=icon]:mx-0 group-data-[collapsible=icon]:my-0 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0"
+                      "-mx-2 -my-1.5 w-[calc(100%+1rem)] p-2 group-data-[collapsible=icon]:mx-0 group-data-[collapsible=icon]:my-0 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0",
+                      // The same for a button that the server sent.
+                      "[html[data-sidebar-auto-fold]_[data-auto-collapse=icon]_[data-state=expanded]_&]:-my-2"
                     )}
                   >
                     {avatar}

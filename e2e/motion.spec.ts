@@ -198,6 +198,45 @@ test("the sidebar's foot is as high while it loads", async ({
   expect(heights[0]).toBe(heights[1])
 })
 
+test("the folded sidebar's foot stands where it stays, before any script loads", async ({
+  page,
+  isMobile,
+  baseURL,
+}) => {
+  test.skip(isMobile, "a phone's sidebar is a sheet")
+  const foot = () =>
+    page.evaluate(() =>
+      ["", " [data-slot=avatar]"].map((part) => {
+        const el = document.querySelector(`[data-slot=sidebar-footer]${part}`)!
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return [x, y, width, height].map(Math.round)
+      })
+    )
+  // Folded by its width, then by hand.
+  for (const [width, byHand] of [
+    [820, false],
+    [1100, false],
+    [820, true],
+    [1440, true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.context().clearCookies()
+    if (byHand)
+      await page
+        .context()
+        .addCookies([{ name: "sidebar_state", value: "false", url: baseURL }])
+    await page.route(/\.js(\?|$)/, (route) => route.abort())
+    await page.goto("/demo/items", { waitUntil: "load" })
+    const early = await foot()
+    await page.unroute(/\.js(\?|$)/)
+    await page.goto("/demo/items", { waitUntil: "networkidle" })
+    await expect(
+      page.locator("[data-slot=sidebar-footer] button")
+    ).toBeVisible()
+    expect(early, `${width}${byHand ? ", by hand" : ""}`).toEqual(await foot())
+  }
+})
+
 test("every loading bar starts to pulse at the same time", async ({ page }) => {
   await page.goto("/demo/items")
   const delays = await page.evaluate(() => {
