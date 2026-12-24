@@ -475,6 +475,10 @@ test("Tab leaves the code editor and reaches Save, changing nothing", async ({
 })
 
 test.describe("touch", () => {
+  test.skip(
+    ({ browserName }) => browserName === "firefox",
+    "Playwright's Firefox hangs with isMobile"
+  )
   test.use({ hasTouch: true, isMobile: true })
   for (const width of [390, 820])
     test(`form fields are 40px tall with 16px text at ${width}`, async ({

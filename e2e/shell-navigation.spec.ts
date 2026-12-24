@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
+
 /**
  * Getting around the shell. Browser Back and Forward return to the place a page was left at; any other
  * way to a page starts at its top (NavTrailRecorder). A dead link says what is
@@ -18,21 +20,6 @@ async function scrollTo(page: Page, top: number) {
   )
 }
 
-async function waitForHydration(page: Page) {
-  await expect
-    .poll(() =>
-      page
-        .locator("#main")
-        .evaluate((el) =>
-          Object.keys(el).some(
-            (k) =>
-              k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
-          )
-        )
-    )
-    .toBe(true)
-}
-
 async function openList(page: Page, url = LIST) {
   await page.goto(url)
   // A phone has the rows twice, as cards and as a hidden table.
@@ -40,7 +27,7 @@ async function openList(page: Page, url = LIST) {
     page.locator("#main a[data-row-link]:visible").first()
   ).toBeVisible()
   await page.waitForLoadState("networkidle")
-  await waitForHydration(page)
+  await waitForHydration(page.locator("#main"))
 }
 
 /** Opens a row that is on screen, so the click itself scrolls nothing. */
@@ -140,7 +127,7 @@ test("Back waits for a list that loads slowly", async ({ page }) => {
   await openRow(page)
   // A reload empties the router's cache: Back has to fetch the list again.
   await page.reload({ waitUntil: "networkidle" })
-  await waitForHydration(page)
+  await waitForHydration(page.locator("#main"))
   await page.route(
     (url) => url.searchParams.has("_rsc"),
     async (route) => {
@@ -206,7 +193,7 @@ test("a long sidebar shows the current item, and moves only when it is outside",
     await page.unroute(scripts)
   }
   await page.goto("/patterns/access")
-  await waitForHydration(page)
+  await waitForHydration(page.locator("#main"))
   if (isMobile)
     await page.getByRole("button", { name: "Toggle sidebar" }).click()
   const start = await place()
@@ -229,7 +216,7 @@ test("a long sidebar shows the current item, and moves only when it is outside",
   await expect.poll(async () => (await place()).top).toBe(start.top)
   await list.evaluate((el) => (el.scrollTop = 100))
   letScriptsIn()
-  await waitForHydration(page)
+  await waitForHydration(page.locator("#main"))
   await page.waitForLoadState("load")
   expect((await place()).top).toBe(100)
   await page.unrouteAll({ behavior: "wait" })

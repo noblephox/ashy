@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
 import { DEMO_ROUTES } from "./routes"
 
 test.skip(
@@ -610,15 +611,7 @@ test("Calendar popover has content-sized trigger, double-arrow header, and left-
 
   const trigger = page.getByRole("button", { name: "Due" })
   await expect(trigger).toBeVisible()
-  await expect
-    .poll(() =>
-      trigger.evaluate((el) =>
-        Object.keys(el).some(
-          (k) => k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
-        )
-      )
-    )
-    .toBe(true)
+  await waitForHydration(trigger)
   await trigger.hover()
   const initialTrigBox = await trigger.boundingBox()
   expect(initialTrigBox).not.toBeNull()

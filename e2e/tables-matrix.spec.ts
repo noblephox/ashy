@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
+
 /**
  * Comprehensive Table Layout, Wrapping & Stability Matrix (TODO-TABLES.md + REVIEW-TABLES.md).
  *
@@ -382,15 +384,7 @@ async function selectLabMode(page: Page, name: string) {
   const radio = lab.getByRole("radio", { name, exact: true })
   // Wait for client hydration before clicking SSR-rendered Segmented radios
   // (under CI load, networkidle can resolve before React attaches handlers).
-  await expect
-    .poll(() =>
-      radio.evaluate((el) =>
-        Object.keys(el).some(
-          (k) => k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
-        )
-      )
-    )
-    .toBe(true)
+  await waitForHydration(radio)
   await lab.scrollIntoViewIfNeeded()
   await radio.scrollIntoViewIfNeeded()
   await radio.click()
@@ -1273,15 +1267,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
       await clippedSpan.evaluate((el) => getComputedStyle(el).webkitLineClamp)
     ).toBe("2")
     await page.evaluate(() => document.fonts.ready)
-    await expect
-      .poll(() =>
-        clippedSpan.evaluate((el) =>
-          Object.keys(el).some(
-            (k) => k.startsWith("__reactProps$") || k.startsWith("__reactFiber$")
-          )
-        )
-      )
-      .toBe(true)
+    await waitForHydration(clippedSpan)
     await clippedSpan.scrollIntoViewIfNeeded()
     const clippedBox = (await clippedSpan.boundingBox())!
     await page.mouse.move(

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
 import { ALL_ROUTES } from "./routes"
 
 // Every route, plus two states a path alone does not reach.
@@ -25,19 +26,8 @@ for (const route of ROUTES) {
     await page.waitForLoadState("networkidle")
     // Ensure React client hydration & layout effects (ResizableHandle, FadeScroll)
     // have flushed before running axe on slower CI runners.
-    await page.waitForFunction(
-      () => {
-        const root =
-          document.querySelector("#main") ?? document.querySelector("main")
-        if (!root) return true
-        return Object.keys(root).some(
-          (key) =>
-            key.startsWith("__reactFiber$") || key.startsWith("__reactProps$")
-        )
-      },
-      null,
-      { timeout: 10_000 }
-    )
+    const main = page.locator("#main, main").first()
+    if (await main.count()) await waitForHydration(main)
     await page.evaluate(
       () =>
         new Promise<void>((resolve) =>

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
+
 /**
  * Column widths (docs/KIT_MAP.md, "Tables"): worked out while rendering, so
  * the server's first paint is final; no head is ever cut; Select Mode hides
@@ -117,6 +119,7 @@ test("cut text says itself in full to the pointer, through the row's link", asyn
   )
   expect(index, "a summary that is cut").toBeGreaterThanOrEqual(0)
   const cut = lines.nth(index)
+  await waitForHydration(cut)
   const box = (await cut.boundingBox())!
   await page.mouse.move(box.x + 40, box.y + 6)
   await page.mouse.move(box.x + 44, box.y + 6)

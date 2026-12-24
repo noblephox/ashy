@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
 
 /** Let ResizeObserver → rAF → setState → paint chains (OverflowList, column budget) settle. */
 export async function settle(page: Page) {
@@ -9,6 +9,37 @@ export async function settle(page: Page) {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
         )
     )
+}
+
+/**
+ * Wait until React answers events on `target`. `networkidle` can come before
+ * that, and so can React's keys on the node: it writes them while it still
+ * works, and drops what the pointer does until that work is put on the page.
+ * So this asks as React does (getNearestMountedFiber): no part above the node
+ * still has the flag Placement (2) or Hydrating (4096).
+ */
+export async function waitForHydration(target: Locator) {
+  await expect
+    .poll(
+      () =>
+        target.evaluate((el) => {
+          type Fiber = {
+            flags: number
+            alternate: Fiber | null
+            return: Fiber | null
+          }
+          const key = Object.keys(el).find((k) => k.startsWith("__reactFiber$"))
+          if (!key) return false
+          let fiber: Fiber | null = (el as unknown as Record<string, Fiber>)[
+            key
+          ]
+          for (; fiber && !fiber.alternate; fiber = fiber.return)
+            if (fiber.flags & (2 | 4096)) return false
+          return true
+        }),
+      { message: "the page is live", timeout: 15_000 }
+    )
+    .toBe(true)
 }
 
 /**
