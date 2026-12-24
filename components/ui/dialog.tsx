@@ -21,6 +21,27 @@ function isSecondClickOutside({
   return reason === "outside-press" && (event as UIEvent).detail > 1
 }
 
+/**
+ * For the portals of Dialog, Sheet and Drawer: in Firefox a tap beside the
+ * popup leaves the focus in it. There a whole tap arrives at once, and the
+ * focus going out with its mousedown makes Base UI (1.9) take the click right
+ * behind it for one inside: the first tap closed nothing. Only on their own
+ * layers beside the popup (shade, viewport); a select open over it closes its
+ * own way. `mozInputSource` is Firefox's alone; 5 is touch.
+ */
+const TAP_BESIDE = {
+  onMouseDown: (event: React.MouseEvent) => {
+    const target = event.target as Element
+    if (
+      (event.nativeEvent as { mozInputSource?: number }).mozInputSource === 5 &&
+      target.closest("[data-base-ui-portal]") === event.currentTarget &&
+      !target.closest("[role=dialog]")
+    ) {
+      event.preventDefault()
+    }
+  },
+}
+
 function Dialog({ onOpenChange, ...props }: DialogPrimitive.Root.Props) {
   const handleOpenChange: DialogPrimitive.Root.Props["onOpenChange"] = (
     nextOpen,
@@ -60,7 +81,13 @@ function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
 }
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
+  return (
+    <DialogPrimitive.Portal
+      data-slot="dialog-portal"
+      {...TAP_BESIDE}
+      {...props}
+    />
+  )
 }
 
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
@@ -394,6 +421,7 @@ function DialogDescription({
 
 export {
   DIALOG_TOP,
+  TAP_BESIDE,
   Dialog,
   DialogBody,
   DialogClose,

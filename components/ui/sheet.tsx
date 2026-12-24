@@ -5,7 +5,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { isSecondClickOutside } from "@/components/ui/dialog"
+import { isSecondClickOutside, TAP_BESIDE } from "@/components/ui/dialog"
 import { XIcon } from "lucide-react"
 
 function Sheet({ onOpenChange, ...props }: SheetPrimitive.Root.Props) {
@@ -51,7 +51,13 @@ function SheetClose({ ...props }: SheetPrimitive.Close.Props) {
 }
 
 function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
-  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
+  return (
+    <SheetPrimitive.Portal
+      data-slot="sheet-portal"
+      {...TAP_BESIDE}
+      {...props}
+    />
+  )
 }
 
 function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
