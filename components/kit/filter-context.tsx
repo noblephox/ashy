@@ -35,10 +35,11 @@ export const useFilterField = () => useContext(FilterFieldContext)
  * For a control's trigger inside a FilterField: no frame of its own (the
  * field draws the pill and the focus ring), and no colour or fade of its own:
  * the pill fades, what is in it inherits. Two fades in one another run one
- * behind the other, and the text blinks at the pill's edge.
+ * behind the other, and the text blinks at the pill's edge. As high as the
+ * pill's inside: a Button's own 40px on touch would hang over its lower edge.
  */
 export const FILTER_BARE =
-  "h-full min-w-0 flex-1 rounded-[inherit] border-0 bg-transparent py-0 text-inherit shadow-none not-disabled:not-aria-disabled:hover:text-inherit aria-expanded:text-inherit not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:text-inherit ring-0 transition-none outline-none hover:bg-transparent! focus-visible:border-0 focus-visible:ring-0 aria-expanded:border-0 aria-expanded:bg-transparent!"
+  "h-full min-w-0 flex-1 rounded-[inherit] pointer-coarse:min-h-0 border-0 bg-transparent py-0 text-inherit shadow-none not-disabled:not-aria-disabled:hover:text-inherit aria-expanded:text-inherit not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:text-inherit ring-0 transition-none outline-none hover:bg-transparent! focus-visible:border-0 focus-visible:ring-0 aria-expanded:border-0 aria-expanded:bg-transparent!"
 
 /**
  * The trigger's classes inside a FilterField, or "" outside one: bare,

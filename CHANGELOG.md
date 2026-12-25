@@ -85,6 +85,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 - **Lint rules (`eslint.config.mjs`)**: Twelve more screen rules from the panels.
 
 ### Fixed
+- **The date filter by touch (`components/kit/filter-context.tsx`)**: Its icon, word and arrow stand on the pill's middle, level with the pills beside it; they were 1px lower.
 - **An event of Live stream opens over the list on phones and tablets (demo, `live-stream-screen.tsx`)**: In a dialog with its own address, as on Activity, and closing it returns to the row. It scrolled the page to an inspector under the 20 rows.
 - **A focused table shows its ring on a desktop (`components/kit/table-core.tsx`)**: Where a control in it vanishes (Retry, the bulk bar, a dialog) the table takes the keyboard's focus, and nothing showed it. The ring lies inside the card's rounded edge, as on a phone.
 - **A short table ends with the card beside it (`TABLE_CARD` in `components/kit/layout.tsx`)**: On Live stream a list of one row ended 284px above the inspector, because the pager's row took half of the spare height. The card takes all of it now; its rows stay at the top and the pager 8px below it.

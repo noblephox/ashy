@@ -118,6 +118,8 @@ describe("Pass #14 kit bug fixes (GEN-90..GEN-93)", () => {
 
   it("GEN-92: FILTER_BARE resets vertical padding with py-0", () => {
     expect(FILTER_BARE.split(/\s+/)).toContain("py-0")
+    // A Button's own 40px on touch is higher than the pill's inside.
+    expect(FILTER_BARE.split(/\s+/)).toContain("pointer-coarse:min-h-0")
   })
 
   it("GEN-93: SearchSelect lets Escape bubble when closed and suppresses title while open", () => {
