@@ -199,6 +199,56 @@ function turn() {
   })
 }
 
+/** Where a row stood, for a way back that finds the list drawn the other way. */
+export type RowPlace = {
+  /** Which list of the page, which row of it, and whether it was a table's. */
+  list: number
+  index: number
+  table: boolean
+  /** Its top to the upper edge of the page area; above it, a share of its height. */
+  px: number
+  share: number
+}
+
+/** The place of the row that holds `link`, else of the first one in view. */
+export function rowPlaceOf(
+  scroller: Element,
+  link?: Element
+): RowPlace | undefined {
+  const edge = edgeOf(scroller)
+  const mark = link ? undefined : markAt(scroller, edge)?.row
+  const list = link ? link.closest(LISTS) : mark?.list
+  const rows = list && rowsOf(list)
+  if (!rows) return
+  const index = link
+    ? Array.from(rows).findIndex((row) => row.contains(link))
+    : mark!.index
+  if (index < 0) return
+  const row = rows[index]
+  const { top, height } = row.getBoundingClientRect()
+  return {
+    list: Array.from(scroller.querySelectorAll(LISTS)).indexOf(list),
+    index,
+    table: row.localName === "tr",
+    px: Math.max(0, top - edge),
+    share: Math.min(0, (top - edge) / height),
+  }
+}
+
+/** The scroll that puts the row back there, all of it in view, now that its list
+ *  is drawn the other way. Null when it is drawn as it was: the pixel is right. */
+export function scrollToRow(scroller: Element, place: RowPlace) {
+  const list = scroller.querySelectorAll(LISTS)[place.list]
+  const row = list && rowsOf(list)?.[place.index]
+  if (!row || (row.localName === "tr") === place.table) return null
+  const { top, height } = row.getBoundingClientRect()
+  const lowest = Math.max(0, scroller.clientHeight - height)
+  const at = Math.min(place.px, lowest) + place.share * height
+  const most = scroller.scrollHeight - scroller.clientHeight
+  const y = scroller.scrollTop + top - edgeOf(scroller) - at
+  return Math.round(Math.min(most, Math.max(0, y)))
+}
+
 export function subscribeListTurn(draw: () => void) {
   if (!canAsk()) return () => {}
   lists.add(draw)

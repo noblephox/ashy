@@ -8,6 +8,7 @@ import { ChevronLeftIcon } from "lucide-react"
 import { toastsOnPageChange } from "@/components/ui/toast"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { onApiWrite } from "@/lib/api"
+import { rowPlaceOf, scrollToRow, type RowPlace } from "@/lib/list-turn"
 import {
   getServerTrailSnapshot,
   getTrailSnapshot,
@@ -43,10 +44,15 @@ export { syncTrailUrl, trailLabel, type TrailEntry }
  * is in, also while a table's rows are being asked for again (aria-busy), and
  * held there until no request runs, the link of the page you left has the focus
  * and its width has been the same for a moment (the other shell folds its
- * sidebar first). What ends that is the reader scrolling, pressing or typing, or
- * 10s of a page that loads nothing and never gets that far. A way back Next must
- * load as a new document leaves a mark for it (lib/scroll-before-paint.ts). Any
- * other page starts at its top (ShellScrollReset) and writes that down.
+ * sidebar first). A list that is drawn the other way by then (phone rows or a
+ * table: the phone was turned meanwhile) has rows of another height, so the
+ * place also knows a row: the one that was opened, else the first in view, and it
+ * stands where it stood. Drawn the same way, the pixel is what counts. The rows
+ * are in memory only; a new document goes by the pixel. What ends the holding is
+ * the reader scrolling, pressing or typing, or 10s of a page that loads nothing
+ * and never gets that far. A way back Next must load as a new document leaves a
+ * mark for it (lib/scroll-before-paint.ts). Any other page starts at its top
+ * (ShellScrollReset) and writes that down.
  */
 const SCROLL_KEY = ashyStorageKey("scroll")
 const BACK_KEY = `${SCROLL_KEY}:back`
@@ -56,6 +62,8 @@ const SETTLED_MS = 500
 /** A loaded page that is still too short, or has no rows, is given up then. */
 const GIVE_UP_MS = 10_000
 let positions: Record<string, number> = {}
+/** The row of a place, under its two names, from when its page was left. */
+const rowPlaces = new Map<string, RowPlace | undefined>()
 let positionsLoaded = false
 let knownBasePath = ""
 let scrollSaveTimer = 0
@@ -75,7 +83,7 @@ const ASKING = ':is(table, ul)[aria-busy="true"]:not([data-slot="example"] *)'
 /** When #main was last scrolled by anything but this file and the pager. */
 let movedAt = -1000
 /** The way back under way (Back, Forward, a back link): its page and place. */
-let asked: { url: string; top: number } | null = null
+let asked: { url: string; top: number; row?: RowPlace } | null = null
 /** The next opening is that of the back link just pressed. */
 let byBackLink = false
 /** The page on screen is being put at its place. */
@@ -88,6 +96,7 @@ let restoring: { top: number; stop: () => void } | null = null
  */
 export function clearScrollMemory(): void {
   positions = {}
+  rowPlaces.clear()
   positionsLoaded = false
   asked = null
   restoring?.stop()
@@ -110,7 +119,7 @@ export function clearScrollMemory(): void {
 const askRestore = (href: string) => {
   loadPositions()
   const url = pageUrl(href)
-  asked = { url, top: positions[url] ?? 0 }
+  asked = { url, top: positions[url] ?? 0, row: rowPlaces.get(url) }
   byBackLink = true
 }
 
@@ -140,7 +149,10 @@ function savePositions() {
     const keys = Object.keys(positions)
     // Keep it small: the last 60 places, each under its two names.
     if (keys.length > 120)
-      for (const k of keys.slice(0, keys.length - 120)) delete positions[k]
+      for (const k of keys.slice(0, keys.length - 120)) {
+        delete positions[k]
+        rowPlaces.delete(k)
+      }
     window.sessionStorage.setItem(SCROLL_KEY, JSON.stringify(positions))
   } catch {
     // storage off: memory for this page load only
@@ -217,12 +229,25 @@ export function holdPlaceWithout(el: HTMLElement) {
   })
 }
 
-/** The page on screen is about to be left: its place, unless it never got there. */
-function keepPlaceNow() {
+/** The page on screen is about to be left for `href`: its place, unless it never
+ *  got there. */
+function keepPlaceNow(href: string) {
   const main = document.getElementById("main")
-  if (main && !restoring && !main.querySelector(NOT_HERE))
-    keepPlace(main.scrollTop)
+  if (!main || !here || restoring || main.querySelector(NOT_HERE)) return
+  keepPlace(main.scrollTop)
+  const [path] = pageUrl(href, true).split("?")
+  const row = rowPlaceOf(main, rowLinkTo(main, path))
+  rowPlaces.set(here.url, row).set(here.key, row)
 }
+
+/** The row of a list that opens the page at `path`. */
+const rowLinkTo = (main: HTMLElement, path: string) =>
+  Array.from(main.querySelectorAll<HTMLAnchorElement>("a[data-row-link]")).find(
+    (a) =>
+      pageUrl(a.href, true).split("?")[0] === path &&
+      // A list may draw a row twice (table and phone cards): the shown one.
+      a.getClientRects().length > 0
+  )
 
 // From here on, not from the recorder's first effect: that one can come alive
 // after the page's links.
@@ -233,14 +258,15 @@ if (typeof window !== "undefined") {
       if (!byBackLink) asked = null
       byBackLink = false
       // Filters change the address and not the place: note it under the new one.
-      keepPlaceNow()
+      keepPlaceNow(href)
       return
     }
     const url = pageUrl(href, true)
     if (url !== here?.url) {
-      keepPlaceNow()
+      keepPlaceNow(href)
       loadPositions()
-      asked = { url, top: positions[entryKey()] ?? positions[url] ?? 0 }
+      const name = entryKey() in positions ? entryKey() : url
+      asked = { url, top: positions[name] ?? 0, row: rowPlaces.get(name) }
       return
     }
     // The page is here already: only Back over a #hash link moves it.
@@ -286,9 +312,12 @@ if (typeof window !== "undefined") {
   })
 }
 
-/** Puts #main at `top` and holds it there until the page has settled; the row
- *  link of the page left (`from`) gets the focus. */
-function restoreScroll(top: number, from: string | null) {
+/** Puts #main at its place and holds it there until the page has settled; the
+ *  row link of the page left (`from`) gets the focus. */
+function restoreScroll(
+  { top: pixel, row: rowPlace }: { top: number; row?: RowPlace },
+  from: string | null
+) {
   const main = document.getElementById("main")
   if (!main) return
   let placed = false
@@ -313,25 +342,20 @@ function restoreScroll(top: number, from: string | null) {
     if (ms) timer = window.setTimeout(stop, ms)
   }
 
-  // Back on the list: the row you left gets focus (keyboard users carry on there).
-  const rowLeft = () =>
-    Array.from(
-      main.querySelectorAll<HTMLAnchorElement>("a[data-row-link]")
-    ).find(
-      (a) =>
-        pageUrl(a.href, true).split("?")[0] === from &&
-        // A list may draw a row twice (table and phone cards): the shown one.
-        a.getClientRects().length > 0
-    )
-
   const attempt = () => {
     // However long that takes.
     if (main.querySelector(NOT_HERE)) return stopIn(0)
+    const top = (rowPlace && scrollToRow(main, rowPlace)) ?? pixel
+    if (restoring && restoring.top !== top) {
+      restoring.top = top
+      keepPlace(top)
+    }
     // A list that got shorter ends at its foot; one still growing goes on.
     placed ||= main.scrollHeight - main.clientHeight + 1 >= top
     main.scrollTo({ top })
     if (main.querySelector(ASKING)) return stopIn(0)
-    const row = from && rowLeft()
+    // Back on the list: the row you left gets focus (keyboard users carry on there).
+    const row = from && rowLinkTo(main, from)
     const active = document.activeElement
     // The shell put focus on the h1 meanwhile; the row wins, unless the
     // reader has moved it somewhere else.
@@ -359,7 +383,7 @@ function restoreScroll(top: number, from: string | null) {
     attempt()
   })
   restoring?.stop()
-  restoring = { top, stop }
+  restoring = { top: pixel, stop }
   // The browser holds what is in view when a width changes: another place, and
   // Safari goes there a frame after `sizes` has put this one back.
   main.style.overflowAnchor = "none"
@@ -408,7 +432,7 @@ function arrive(url: string, pathname: string) {
   asked = null
   if (back?.url === arrived) {
     keepPlace(back.top)
-    restoreScroll(back.top, from)
+    restoreScroll(back, from)
   } else keepPlace(document.getElementById("main")?.scrollTop ?? 0)
 }
 
