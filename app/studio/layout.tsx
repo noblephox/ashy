@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs"
+
 import type { Metadata } from "next"
 import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
@@ -45,8 +47,23 @@ export default async function StudioLayout({
         {
           items: [
             { href: "/studio", label: "Studio", icon: <FlaskConicalIcon /> },
-            { href: "/demo", label: "Demo", icon: <LayoutDashboardIcon /> },
-            { href: "/", label: "Kit docs", icon: <BookOpenIcon /> },
+            // A panel has deleted the demo and the docs: "/" is its own page.
+            ...(existsSync("app/demo")
+              ? [
+                  {
+                    href: "/demo",
+                    label: "Demo",
+                    icon: <LayoutDashboardIcon />,
+                  },
+                  { href: "/", label: "Kit docs", icon: <BookOpenIcon /> },
+                ]
+              : [
+                  {
+                    href: "/",
+                    label: kitConfig.productName,
+                    icon: <LayoutDashboardIcon />,
+                  },
+                ]),
           ],
         },
       ]}
