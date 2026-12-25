@@ -820,10 +820,9 @@ export const DEMO_THROUGHPUT_SERIES_30D: ReadonlyArray<ThroughputPoint> =
 
 /**
  * Throughput points covering the picked `[from, to]` calendar dates (UTC).
- * Unset range or "Last 24h" (`[yesterday, today]`) uses the 24h hourly series;
- * "Today" slices today's hours from it; "Last 7d" uses the 7d series; every
- * other preset or custom range plots deterministic points strictly inside
- * `[from, to]`. All ranges sample the same underlying series so shared
+ * An unset range uses the 24h hourly series; "Today" slices today's hours
+ * from it; "Last 7d" uses the 7d series; every other preset or custom range
+ * plots deterministic points strictly inside `[from, to]`. All ranges sample the same underlying series so shared
  * timestamps always agree.
  */
 export function throughputSeriesForRange(
@@ -844,12 +843,7 @@ export function throughputSeriesForRange(
   if (!normFrom && !normTo) return data.throughputSeries
   const startDay = normFrom ?? normTo!
   const endDay = normTo ?? normFrom!
-  const yesterdayDay = new Date(refMs - DAY).toISOString().slice(0, 10)
   const sevenDaysStart = new Date(refMs - 6 * DAY).toISOString().slice(0, 10)
-
-  if (startDay === yesterdayDay && endDay === todayDay) {
-    return data.throughputSeries
-  }
 
   if (startDay === todayDay && endDay === todayDay) {
     const todayPoints = data.throughputSeries.filter(

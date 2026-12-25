@@ -52,16 +52,16 @@ describe("generic workspace demo store", () => {
     const overview = getOverview()
     const days = (pts: { at: string }[]) => pts.map((p) => p.at.slice(0, 10))
 
-    // Unset and Last 24h both plot the 24h hourly series.
+    // Unset plots the 24h hourly series, Last 2d both whole days up to now.
     expect(throughputSeriesForRange(overview, { from: "", to: "" })).toEqual(
       overview.throughputSeries
     )
-    expect(
-      throughputSeriesForRange(overview, {
-        from: "2026-12-04",
-        to: "2026-12-05",
-      })
-    ).toEqual(overview.throughputSeries)
+    const last2 = throughputSeriesForRange(overview, {
+      from: "2026-12-04",
+      to: "2026-12-05",
+    })
+    expect(last2[0]?.at).toBe("2026-12-04T00:00:00.000Z")
+    expect(last2.at(-1)?.at).toBe(overview.now)
 
     // Today plots only 2026-12-05 points.
     const todayPts = throughputSeriesForRange(overview, {

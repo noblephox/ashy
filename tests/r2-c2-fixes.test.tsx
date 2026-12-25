@@ -205,7 +205,7 @@ describe("r2 C2 pass-2 regression guards", () => {
     })
     unmount()
 
-    // Inverted "Last 24h" window highlights the preset as active.
+    // Inverted "Last 2d" window highlights the preset as active.
     wrap(
       <FilterField id="c2-6-preset" label="Date" active onClear={() => {}}>
         <DateRangeField
@@ -220,8 +220,8 @@ describe("r2 C2 pass-2 regression guards", () => {
     )
     fireEvent.click(document.getElementById("c2-6-preset")!)
     await screen.findByRole("button", { name: "Apply" })
-    const last24 = screen.getByRole("button", { name: "Last 24h" })
-    expect(last24).toHaveAttribute("aria-pressed", "true")
+    const last2 = screen.getByRole("button", { name: "Last 2d" })
+    expect(last2).toHaveAttribute("aria-pressed", "true")
   })
 
   it("C2-7: malformed or impossible date URL params are ignored as if absent on Activity, Items, QueryFilters, and DateField", () => {
