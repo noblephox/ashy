@@ -287,6 +287,7 @@ export function FieldNote({
   id,
   error,
   was,
+  said,
   onUndo,
   undoLabel,
   hint,
@@ -294,6 +295,8 @@ export function FieldNote({
   id?: string
   error?: React.ReactNode
   was?: React.ReactNode
+  /** What the control made of the last text ("At most 60,000"), before the old value. */
+  said?: string | null
   onUndo?: () => void
   /** "Undo Timeout". */
   undoLabel?: string
@@ -340,7 +343,12 @@ export function FieldNote({
       </FieldError>
     )
     return undo ? (
-      <div data-slot="field-error-row" className="flex min-w-0 items-start gap-1">
+      <div
+        // One place for both lines: the undo keeps the focus as they swap.
+        key="line"
+        data-slot="field-error-row"
+        className="flex min-w-0 items-start gap-1"
+      >
         {message}
         {undo}
       </div>
@@ -348,24 +356,33 @@ export function FieldNote({
       message
     )
   }
+  // "At most 60,000; was 1,500 ms"
+  const line =
+    typeof was === "string"
+      ? said
+        ? `${said}; ${was.charAt(0).toLowerCase()}${was.slice(1)}`
+        : was
+      : undefined
   if (was)
     return (
       <div
-        key={typeof was === "string" ? was : "was"}
+        key="line"
         data-slot="field-was"
         className="flex min-w-0 animate-in items-center gap-1 text-xs leading-normal font-normal text-muted-foreground duration-150 ease-out fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
       >
         <CutText
+          key="was"
           id={id}
-          text={typeof was === "string" ? was : undefined}
+          text={line}
           className="min-w-0"
         >
-          {was}
+          {line ?? was}
         </CutText>
         {undo}
       </div>
     )
-  return hint ? <FieldDescription id={id}>{hint}</FieldDescription> : null
+  const below = said ?? hint
+  return below ? <FieldDescription id={id}>{below}</FieldDescription> : null
 }
 
 /** What a control under a FormField is: the element its id names, or the first focusable one inside it. */
@@ -487,6 +504,7 @@ export function FormField<T extends object, K extends keyof T & string>({
 }) {
   const { label } = form.fields[name]
   const error = errorOverride ?? form.errors[name]
+  const said = form.said[name]
   const before = form.was(name)
   const labelId = `${id}-label`
   const labelNode = hideLabel ? null : (
@@ -496,14 +514,15 @@ export function FormField<T extends object, K extends keyof T & string>({
   )
   const noteId = `${id}-note`
   const wasLine = before === null ? null : (was ?? `Was ${before}`)
-  const hasNote = Boolean(error || wasLine || hint)
+  const hasNote = Boolean(error || said || wasLine || hint)
   const showNote = hasNote || reserveNote
   const describe = (field: HTMLDivElement | null) =>
     describeControl(field, id, hasNote ? noteId : null, Boolean(error))
   const note = showNote ? (
     <FieldNote
       id={noteId}
-      error={error}
+      error={said?.refused ? said.text : error}
+      said={said?.text}
       was={wasLine}
       onUndo={undo ? () => form.undo(name) : undefined}
       undoLabel={`Undo ${label}`}
@@ -517,6 +536,7 @@ export function FormField<T extends object, K extends keyof T & string>({
       registerReset={form.registerReset}
       setControlError={form.setControlError}
       setControlDirty={form.setControlDirty}
+      setControlSaid={form.setControlSaid}
       error={errorOverride}
       name={name}
     >

@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs"
+
 import { expect, test } from "@playwright/test"
 
 test("number and date fields end where their form column ends", async ({
@@ -542,3 +544,63 @@ test("a pasted number is the number that was copied", async ({ page }) => {
   await expect(timeout).toHaveValue("2,500")
   await expect(page.getByText(/is not a number/)).toHaveCount(0)
 })
+
+for (const engine of ["chromium", "webkit", "firefox"] as const)
+  test(`${engine}: a limited number keeps its way back, is sent as shown, and Home and End move the cursor`, async ({
+    playwright,
+    baseURL,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one keyboard")
+    test.skip(!existsSync(playwright[engine].executablePath()), "not installed")
+    const browser = await playwright[engine].launch()
+    const page = await browser.newPage({ baseURL })
+    try {
+      const sent: { timeoutMs?: number; box: string }[] = []
+      const timeout = page.locator("#item-timeout")
+      await page.route("**/api/**", async (route) => {
+        if (route.request().method() === "GET") return route.fallback()
+        sent.push({
+          timeoutMs: route.request().postDataJSON()?.timeoutMs,
+          box: await timeout.inputValue(),
+        })
+        await route.fulfill({ status: 503, json: { detail: "Not now" } })
+      })
+      await page.goto("/demo/items/item-001/edit")
+      await page.waitForLoadState("networkidle")
+      const undo = page.getByRole("button", { name: "Undo Timeout" })
+      const before = await timeout.inputValue()
+
+      await timeout.press("Home")
+      await timeout.press("Shift+End")
+      await expect(timeout).toHaveValue(before)
+      expect(
+        await timeout.evaluate((el: HTMLInputElement) => [
+          el.selectionStart,
+          el.selectionEnd,
+        ])
+      ).toEqual([0, before.length])
+
+      await page.keyboard.type("99999")
+      await page.keyboard.press("Tab")
+      await expect(timeout).toHaveValue("60,000")
+      await expect(
+        page.getByText(`At most 60,000; was ${before} ms`)
+      ).toBeVisible()
+      await expect(undo).toBeFocused()
+      await page.keyboard.press("Enter")
+      await expect(timeout).toHaveValue(before)
+
+      for (const key of ["Enter", "ControlOrMeta+s"]) {
+        // Afresh: a save under way takes no second one.
+        await page.goto("/demo/items/item-001/edit")
+        await page.waitForLoadState("networkidle")
+        await timeout.fill("99999")
+        await timeout.press(key)
+        await expect.poll(() => sent.length).toBeGreaterThan(0)
+        expect(sent.splice(0)).toEqual([{ timeoutMs: 60000, box: "60,000" }])
+      }
+    } finally {
+      await browser.close()
+    }
+  })

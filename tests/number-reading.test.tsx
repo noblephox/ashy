@@ -180,6 +180,67 @@ describe("NumberField", () => {
     expect(screen.queryAllByText("At most 5")).toHaveLength(0)
   })
 
+  it("typed groups go on grouping while digits are edited, a typed decimal sign does not", () => {
+    render(<NumberField aria-label="Records" defaultValue={1} />)
+    const edit = (text: string) => fireEvent.change(field(), { target: { value: text } })
+    type(field(), "12,500")
+    edit("12,50")
+    fireEvent.blur(field())
+    expect(field().value).toBe("1,250")
+    type(field(), "12,50")
+    edit("12,5")
+    fireEvent.blur(field())
+    expect(field().value).toBe("12.5")
+  })
+
+  it("a refused text holds any form once, and says why", () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
+    render(
+      <form noValidate onSubmit={onSubmit}>
+        <NumberField aria-label="Threshold" defaultValue={350} />
+        <button>Create</button>
+      </form>
+    )
+    for (const enter of [type, paste]) {
+      onSubmit.mockClear()
+      enter(field(), "1,2,3")
+      fireEvent.blur(field())
+      fireEvent.click(screen.getByRole("button", { name: "Create" }))
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(screen.getByRole("alert")).toHaveTextContent("350 is still set")
+      expect(field()).toHaveFocus()
+      // Said and seen: now it sends what the box shows.
+      fireEvent.click(screen.getByRole("button", { name: "Create" }))
+      expect(onSubmit).toHaveBeenCalledOnce()
+    }
+  })
+
+  it("Home and End leave the value alone, with Shift too", () => {
+    const onValueChange = vi.fn()
+    render(<NumberField aria-label="Timeout" defaultValue={3000} min={100} max={60_000} onValueChange={onValueChange} />)
+    field().focus()
+    for (const key of ["Home", "End"])
+      for (const shiftKey of [false, true])
+        expect(fireEvent.keyDown(field(), { key, shiftKey })).toBe(true)
+    expect(onValueChange).not.toHaveBeenCalled()
+    expect(field().value).toBe("3,000")
+  })
+
+  it.each([["Enter", {}], ["s", { ctrlKey: true }]])("%s puts the limited number into the box and says so", (key, held) => {
+    const onValueChange = vi.fn()
+    render(
+      <form>
+        <NumberField aria-label="Timeout" defaultValue={3000} max={60_000} onValueChange={onValueChange} />
+      </form>
+    )
+    type(field(), "99999")
+    expect(field().value).toBe("99999")
+    fireEvent.keyDown(field(), { key, ...held })
+    expect(field().value).toBe("60,000")
+    expect(onValueChange).toHaveBeenLastCalledWith(60_000)
+    expect(screen.getAllByText("At most 60,000")).toHaveLength(2)
+  })
+
   it("steps from what was typed, and Enter sends no text that is not a number", () => {
     const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
     render(

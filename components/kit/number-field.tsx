@@ -1,10 +1,16 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field"
 import { MinusIcon, PlusIcon } from "lucide-react"
 
-import { useFormFieldCheck, useFormFieldReset } from "@/components/kit/form-state"
+import { isSaveChord } from "@/components/kit/form-bar"
+import {
+  type ControlNote,
+  useFormFieldCheck,
+  useFormFieldReset,
+  useFormFieldSaid,
+} from "@/components/kit/form-state"
 import { FieldDescription, FieldError } from "@/components/ui/field"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { ashyMeta } from "@/lib/ashy-meta"
@@ -145,21 +151,22 @@ export function NumberField({
 
   const [draft, setDraft] = useState<Draft | null>(null)
   /** The line under the field: what became of the last text, until the next edit. */
-  const [note, setNote] = useState<{ text: string; refused: boolean } | null>(
-    null
-  )
+  const [note, setNote] = useState<ControlNote | null>(null)
+  const saidByField = useFormFieldSaid(note)
   // A mistake found later, by the form or the server, is the newer word.
   const [seenInvalid, setSeenInvalid] = useState(invalid)
   if (seenInvalid !== invalid) {
     setSeenInvalid(invalid)
     if (invalid) setNote(null)
   }
-  /** Refused by the press that may be on Save: `check` has to see it. */
+  /** Refused, and no form has been held for it yet. */
   const refusedRef = useRef<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   /** The text before the first edit: what a refused one goes back to. */
   const startRef = useRef<string | null>(null)
-  /** The group signs in the box are the field's own, not typed. */
+  /** The value as last handed on: limited and rounded. */
+  const heldRef = useRef<number | null>(null)
+  /** The group signs in the box do group: the field's own, or typed as such. */
   const ownGroupsRef = useRef(true)
   const caretRef = useRef<number | null>(null)
   useIsomorphicLayoutEffect(() => {
@@ -221,7 +228,22 @@ export function NumberField({
     settle()
     return problem
   })
+  // Any form, checked or not, is held once by a refused text: what it would
+  // send is not what was meant, and a dialog would close over the reason.
+  useEffect(() => {
+    const onSubmit = (event: SubmitEvent) => {
+      const input = inputRef.current
+      if (!refusedRef.current || !input || event.target !== input.form) return
+      refusedRef.current = null
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      input.focus()
+    }
+    document.addEventListener("submit", onSubmit, true)
+    return () => document.removeEventListener("submit", onSubmit, true)
+  }, [])
   useFormFieldReset(() => {
+    refusedRef.current = null
     setNote(null)
     settle()
   })
@@ -237,10 +259,15 @@ export function NumberField({
       nativeEvent: Event
     ) => {
       const start = (startRef.current ??= printed)
-      ownGroupsRef.current = ownGroups
       const empty = text.trim() === ""
       const figure = empty ? "" : readText(text, ownGroups)
       const problem = empty ? null : problemOf(text, figure, start)
+      // "12,500" typed so groups from here on, less a zero too.
+      ownGroupsRef.current =
+        ownGroups ||
+        (figure !== null &&
+          /\d$/.test(text) &&
+          figure === readText(text, true))
       // Until it can be read, the value is the one before the edit.
       const read = problem || figure === null ? start : figure
       setNote(null)
@@ -285,6 +312,7 @@ export function NumberField({
           )
           if (problem) {
             setNote({ text: problem, refused: true })
+            refusedRef.current = problem
             return
           }
           caretRef.current = from + piece.length
@@ -292,13 +320,27 @@ export function NumberField({
           take(text, ownGroups, new Event("input"))
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && draft) {
-            setNote(verdict())
-            if (draft.problem) {
+          // They move the cursor, as in every field; Base UI sets a limit.
+          if (event.key === "Home" || event.key === "End") return
+          const sends = event.key === "Enter" || isSaveChord(event.nativeEvent)
+          if (sends && draft) {
+            const said = verdict()
+            setNote(said)
+            if (said?.refused) {
               // The form is not sent with a number nobody typed.
-              event.preventDefault()
+              if (event.key === "Enter") event.preventDefault()
+              refusedRef.current = said.text
               settle()
-              return
+              if (event.key === "Enter") return
+            } else if (said && heldRef.current !== null) {
+              // What is sent is what the box shows.
+              settle()
+              const text = print(heldRef.current)
+              props.onChange?.({
+                nativeEvent: new Event("input"),
+                currentTarget: { value: text },
+                target: { value: text },
+              } as React.ChangeEvent<HTMLInputElement>)
             }
           }
           props.onKeyDown?.(event)
@@ -359,6 +401,7 @@ export function NumberField({
           setNote(null)
           settle()
         }
+        heldRef.current = next
         onValueChange?.(next)
       }}
       min={min}
@@ -440,7 +483,7 @@ export function NumberField({
           <PlusIcon className="size-3.5" aria-hidden />
         </NumberFieldPrimitive.Increment>
       </NumberFieldPrimitive.Group>
-      {note ? (
+      {note && !saidByField ? (
         <div data-slot="number-field-note" className="pt-1.5">
           {note.refused ? (
             <FieldError>{note.text}</FieldError>

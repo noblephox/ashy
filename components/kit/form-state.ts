@@ -27,7 +27,10 @@ type FieldControlBridge = {
   registerCheck: RegisterControlCheck
   registerReset: RegisterControlReset
   setDirty: (dirty: boolean) => void
+  setSaid?: (said: ControlNote | null) => void
 }
+/** What a control says about the last text: refused, or made to fit. */
+export type ControlNote = { text: string; refused: boolean }
 
 const FieldCheckContext = createContext<FieldControlBridge | null>(null)
 
@@ -37,6 +40,7 @@ export function FormFieldCheckScope<K extends string>({
   registerReset,
   setControlError,
   setControlDirty,
+  setControlSaid,
   error,
   name,
   children,
@@ -45,6 +49,7 @@ export function FormFieldCheckScope<K extends string>({
   registerReset?: (name: K, reset: ControlReset | null) => void
   setControlError?: (name: K, error: string | null) => void
   setControlDirty?: (name: K, dirty: boolean) => void
+  setControlSaid?: (name: K, said: ControlNote | null) => void
   error?: string | null
   name: K
   children: ReactNode
@@ -54,8 +59,9 @@ export function FormFieldCheckScope<K extends string>({
       registerCheck: (check) => registerCheck(name, check),
       registerReset: (reset) => registerReset?.(name, reset),
       setDirty: (dirty) => setControlDirty?.(name, dirty),
+      setSaid: setControlSaid && ((said) => setControlSaid(name, said)),
     }),
-    [registerCheck, registerReset, setControlDirty, name]
+    [registerCheck, registerReset, setControlDirty, setControlSaid, name]
   )
   useEffect(() => {
     setControlError?.(name, error ?? null)
@@ -92,6 +98,17 @@ export function useFormFieldReset(reset: ControlReset) {
     bridge.registerReset(run)
     return () => bridge.registerReset(null)
   }, [bridge])
+}
+
+/** Hand a control's note to its FormField, whose line shows it. False without one. */
+export function useFormFieldSaid(said: ControlNote | null): boolean {
+  const setSaid = useContext(FieldCheckContext)?.setSaid
+  useIsomorphicLayoutEffect(() => {
+    if (!setSaid) return
+    setSaid(said)
+    return () => setSaid(null)
+  }, [setSaid, said])
+  return Boolean(setSaid)
 }
 
 /** Report whether a control holds an uncommitted local draft (e.g. unblurred DateTimeField time). */
@@ -285,6 +302,13 @@ export function useFormState<T extends object>(
       return { ...prev, [name]: true }
     })
   }, [])
+  const [said, setSaid] = useState<Partial<Record<K, ControlNote>>>({})
+  const setControlSaid = useCallback((name: K, next: ControlNote | null) => {
+    setSaid((prev) => {
+      if ((prev[name] ?? null) === next) return prev
+      return { ...prev, [name]: next ?? undefined }
+    })
+  }, [])
   const { formRef, errors, otherErrors, refuse, fail, clear, reset } =
     useFormErrors(names)
 
@@ -394,6 +418,9 @@ export function useFormState<T extends object>(
     registerReset,
     setControlError,
     setControlDirty,
+    setControlSaid,
+    /** What a control said of its last text; its value is right all the same. */
+    said,
     refuse: (fields: Partial<Record<K, string>>, other?: string[]) => {
       setCheckedFields([])
       refuse(fields, other)
