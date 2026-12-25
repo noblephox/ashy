@@ -267,12 +267,19 @@ for (const { route, first } of [
     first: "Updated runtime policy on price-normalizer (concurrency 13)",
   },
   { route: "/demo/system", first: "" },
+  { route: "/demo/stream", first: "" },
 ])
   test(`${route}: the loading rows are as high as the real ones, at every width`, async ({
-    page,
+    playwright,
+    baseURL,
   }) => {
     test.skip(test.info().project.name !== "desktop", "sets its own widths")
-    for (const width of [700, 820, 900, 1024, 1280, 1440]) {
+    // Letters as wide as on a Mac: hinted ones are up to 1px wider each.
+    const browser = await playwright.chromium.launch({
+      args: ["--disable-lcd-text", "--font-render-hinting=none"],
+    })
+    const page = await browser.newPage({ baseURL })
+    for (const width of [700, 820, 900, 1024, 1280, 1440, 1680, 1728]) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(route, { waitUntil: "networkidle" })
       await waitForHydration(page.locator("#main tbody"))
@@ -313,6 +320,7 @@ for (const { route, first } of [
         `${width}px: loading ${loading.height}, page ${real.height}`
       ).toBeLessThanOrEqual(TOLERANCE)
     }
+    await browser.close()
   })
 
 /** By touch a day of the calendar is 40px high, with a mouse 32. */

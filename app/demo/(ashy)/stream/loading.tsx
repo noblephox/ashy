@@ -6,9 +6,27 @@ import {
   SkeletonCard,
   SkeletonFilters,
   SkeletonTable,
+  type SkeletonSentence,
 } from "@/components/kit/states"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DEFAULT_PAGE_SIZE } from "@/lib/page-size-prefs"
+
+/** The messages as the page first lists them. Beside them Level, Service, Latency, Code, Time. */
+const SENTENCE: SkeletonSentence = {
+  widths: [
+    301.4, 322.3, 349.3, 281.4, 356, 322.3, 349.3, 281.4, 356, 322.3, 338.3,
+    281.4, 338.3, 322.3, 338.3, 281.4, 356, 281.4, 338.3, 327.8,
+  ],
+  beside: [
+    116,
+    172,
+    { width: 92, from: 620 },
+    { width: 64, from: 840 },
+    { width: 124, from: 840 },
+  ],
+  // Under its 240: Level and Service stay at every width.
+  min: 230,
+}
 
 export default async function DemoLiveStreamLoading() {
   const rows = await skeletonRows(STREAM_TABLE_KEY, DEFAULT_PAGE_SIZE)
@@ -30,7 +48,12 @@ export default async function DemoLiveStreamLoading() {
             <SkeletonCard />
           }
         >
-          <SkeletonTable filters={false} rows={rows} phoneList={{}} />
+          <SkeletonTable
+            filters={false}
+            rows={rows}
+            sentence={SENTENCE}
+            phoneList={{}}
+          />
         </MainAside>
       </div>
     </PageSkeleton>

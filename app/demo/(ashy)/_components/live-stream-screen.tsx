@@ -455,7 +455,8 @@ export function LiveStreamScreen({
         sortFn: "text",
         meta: {
           width: "fit",
-          priority: 2,
+          // The inspector has it, with its copy button.
+          priority: 4,
           wrap: "truncate",
         },
         cell: ({ row }) => (
@@ -472,7 +473,8 @@ export function LiveStreamScreen({
         header: "Message",
         meta: {
           priority: 1,
-          wrap: "truncate",
+          wrap: "clamp-2",
+          minWidth: 240,
         },
         cell: ({ row }) => row.original.message,
       },

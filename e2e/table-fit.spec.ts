@@ -106,7 +106,7 @@ for (const [route, width] of [
 }
 
 for (const { route, width, cell, lines } of [
-  { route: "/demo/stream", width: 1100, cell: "message", lines: "one line" },
+  { route: "/demo/stream", width: 1100, cell: "service", lines: "one line" },
   { route: "/demo/activity", width: 820, cell: "summary", lines: "two lines" },
 ])
   test(`${route}: text cut after ${lines} says itself in full to the pointer, through the row's link`, async ({
@@ -118,6 +118,11 @@ for (const { route, width, cell, lines } of [
       `td[data-col-id="${cell}"] :is(.truncate, .font-medium)`
     )
     await waitForHydration(texts.first())
+    // No service in the demo is this long.
+    if (cell === "service")
+      await texts.first().evaluate((el) => {
+        el.textContent = "a_service_with_a_name_longer_than_its_column"
+      })
     // The newest entries may be short enough to fit: take one that is cut.
     const index = await texts.evaluateAll((all) =>
       all.findIndex(
@@ -221,7 +226,7 @@ test("/demo/rules?sort=name at 1024px: Select Mode keeps wrapped row heights and
 
 for (const [route, columns] of [
   ["/demo/rules", ["targetItemName"]],
-  ["/demo/stream", ["service", "traceId"]],
+  ["/demo/stream", ["service"]],
   ["/demo/system", ["target"]],
   ["/demo/executions", ["service", "groupNames"]],
 ] as const) {

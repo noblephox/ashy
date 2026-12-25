@@ -13,8 +13,8 @@ import { DEFAULT_PAGE_SIZE } from "@/lib/page-size-prefs"
 /** The events as the page first lists them. Beside them Level, Time, Target, Region, Kind, Duration. */
 const SENTENCE: SkeletonSentence = {
   widths: [
-    430, 371, 442, 287, 265, 347, 519, 466, 287, 265, 395, 287, 437, 254, 269,
-    382, 295, 454, 370, 267,
+    407, 356, 416, 272, 247, 329, 494, 442, 272, 247, 376, 273, 417, 238, 252,
+    361, 285, 434, 350, 251,
   ],
   beside: [112, 124, 204, 104, 128, 80],
   min: 240,
@@ -28,9 +28,7 @@ export default async function DemoSystemLoading() {
         figures={[
           {
             label: "Engine status",
-            value: (
-              <StatusText look={{ tone: "warn", label: "Degraded" }} />
-            ),
+            value: <StatusText look={{ tone: "warn", label: "Degraded" }} />,
             note: "All regions",
           },
           { label: "Evaluated streams", value: "36", note: "This cycle" },

@@ -405,8 +405,9 @@ export type SkeletonPhoneList = {
 export type SkeletonSentence = {
   /** How wide the sentences of a usual page are on one line, in px, row by row. */
   widths: readonly number[]
-  /** The other columns' widths, in px, in the order the table keeps them (`priority`). */
-  beside: readonly number[]
+  /** The other columns' widths, in px, in the order the table keeps them (`priority`);
+   *  `from`: the table width under which one stays away though it would fit. */
+  beside: readonly (number | { width: number; from: number })[]
   /** The sentence column's `minWidth`. */
   min: number
 }
@@ -437,9 +438,23 @@ function SentenceSkeleton({
             <span className="h-4 w-0" />
           </div>
         </div>
-        {beside.map((width, index) => (
-          <span key={index} className="shrink-0" style={{ width }} />
-        ))}
+        {beside.map((column, index) => {
+          const { width, from } =
+            typeof column === "number" ? { width: column, from: 0 } : column
+          return (
+            <span
+              key={index}
+              className="shrink-0"
+              // Under `from` a margin wider than the row leaves it no room.
+              style={{
+                width,
+                marginLeft: from
+                  ? `max(0px, (${from}px - 100%) * 999)`
+                  : undefined,
+              }}
+            />
+          )
+        })}
       </div>
     </Skeleton>
   )

@@ -5,8 +5,8 @@ import { DEFAULT_PAGE_SIZE } from "@/lib/page-size-prefs"
 /** The events as the page first lists them. Beside them Level, Target, Time, Actor. */
 const SENTENCE: SkeletonSentence = {
   widths: [
-    429, 669, 678, 439, 323, 563, 415, 344, 427, 336, 315, 314, 358, 302, 308,
-    407, 442, 293, 410, 342,
+    413, 640, 647, 418, 309, 535, 398, 329, 409, 322, 301, 298, 340, 287, 294,
+    388, 425, 279, 394, 326,
   ],
   beside: [112, 224, 124, 144],
   min: 240,
