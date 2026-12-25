@@ -377,7 +377,7 @@ export default function LayoutsPage() {
               why: "Title, optional live context (only when non-obvious), and actions on the right. A detail page adds Back, a mono identifier title, and status metadata beside the heading.",
             },
             {
-              rule: "Every route group has loading, error, and not-found.",
+              rule: "Every page has its own loading file; error and not-found stand once per route group.",
               why: "Shaped like the page they stand in for, so nothing jumps when the real content arrives.",
             },
           ]}

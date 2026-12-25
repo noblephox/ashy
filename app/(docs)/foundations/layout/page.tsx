@@ -387,7 +387,7 @@ export default function LayoutPage() {
             },
             {
               rule: "A Section heading shares the edges of what it stands over.",
-              why: "The heading, its note and its actions are flush with the card, table or list under them, as the page title is, and 8px above it. The page keeps 24px (16px on phones) over the heading, so it clearly belongs to the block below.",
+              why: "The heading and its note stand 4px in from the edges of the card, table or list under them, where its corner has straightened; its actions stand on the edge. All are 8px above it. The page keeps 24px (16px on phones) over the heading, so it clearly belongs to the block below.",
             },
           ]}
         />

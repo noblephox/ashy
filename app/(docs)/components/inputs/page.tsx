@@ -193,8 +193,8 @@ export default function InputsPage() {
               state: "Loading",
               what: (
                 <>
-                  CodeEditor shows skeleton lines in its frame; nothing below it
-                  moves when the editor arrives.
+                  CodeEditor shows its code in plain ink; nothing moves when the
+                  editor arrives.
                 </>
               ),
             },

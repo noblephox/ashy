@@ -109,7 +109,7 @@ const GROUPS: {
     id: "tones",
     title: "Status tones",
     description:
-      "Semantic status tokens generated in app/themes.css and shared across every theme. Each tone provides a solid step (dots, borders), -fg on the tinted -bg wash (plus -edge; danger also adds -bg-hover, -button-edge, -line, and -ring), standalone -label and -icon steps, and --chart-{tone} for status meters and chart series.",
+      "Semantic status tokens generated in app/themes.css and shared across every theme. Each tone provides a solid step (borders), a chart step for everything filled (bars, dots, meters), -fg on the tinted -bg wash (plus -edge; danger also adds -bg-hover, -button-edge, -line, and -ring), standalone -label and -icon steps, and --chart-{tone} for status meters and chart series.",
     names: [
       "ok",
       "ok-fg",

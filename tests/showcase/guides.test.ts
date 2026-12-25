@@ -115,3 +115,11 @@ it("names no part, prop, token or file that is gone", () => {
     }
   expect(gone).toEqual([])
 })
+
+it("the guide's layout names a record in its breadcrumb", () => {
+  // SetCrumb, which every [param] page renders, reaches only this breadcrumb.
+  const layout = readFileSync("docs/AUTH.md", "utf8")
+    .split("```tsx")
+    .find((block) => block.includes("function PanelLayout"))
+  expect(layout).toMatch(/breadcrumb=\{\s*<AshyBreadcrumb\b/)
+})

@@ -44,6 +44,7 @@ Read `getAuthConfig()`, `getOperatorName()` and `getAuthMethod()` once in your s
 ```tsx
 import { AppShell } from "@/components/kit/app-shell"
 import { AshyProvider } from "@/components/kit/ashy-context"
+import { AshyBreadcrumb } from "@/components/kit/crumbs"
 import { OperatorBadge } from "@/components/kit/operator"
 import { kitConfig } from "@/kit.config"
 import { getAuthConfig, signOutFor } from "@/lib/auth"
@@ -66,6 +67,7 @@ export default async function PanelLayout({
         icon={kitConfig.icon}
         logo={kitConfig.logo}
         nav={NAV}
+        breadcrumb={<AshyBreadcrumb groups={NAV} home="/" />}
         footer={
           auth.mode === "public" ? undefined : (
             <OperatorBadge

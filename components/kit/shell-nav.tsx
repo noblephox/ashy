@@ -330,7 +330,7 @@ export function ShellNav({
                         <span
                           data-slot="sidebar-menu-dot"
                           aria-hidden
-                          className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-chart-warn opacity-0 ring-2 ring-sidebar transition-[opacity,box-shadow] delay-0 duration-100 ease-out group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-100 group-data-[collapsible=icon]:duration-100 peer-hover/menu-button:ring-sidebar-accent peer-data-active/menu-button:ring-sidebar-accent dark:bg-warn"
+                          className="pointer-events-none absolute top-1 left-5 size-2 rounded-full bg-chart-warn opacity-0 ring-2 ring-sidebar transition-[opacity,box-shadow] delay-0 duration-100 ease-out group-data-[collapsible=icon]:opacity-100 group-data-[collapsible=icon]:delay-100 group-data-[collapsible=icon]:duration-100 peer-hover/menu-button:ring-sidebar-accent peer-data-active/menu-button:ring-sidebar-accent"
                         />
                       </>
                     ) : null}
