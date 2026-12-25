@@ -14,6 +14,7 @@ import {
   useValueStore,
   type ValueStore,
 } from "@/hooks/use-value-store"
+import { openOnPress } from "@/lib/open-on-press"
 import {
   dismissShellOverlays,
   hasOpenModalOverlay,
@@ -756,11 +757,13 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 // Active and hovered sidebar items share one fill (`bg-sidebar-accent`,
-// docs/COLOR.md "Sidebars"). Touch: a 40px hit area (`touch-hit`; nothing
-// clips it, the label truncates itself) and 8px between the rows, so two
-// never overlap.
+// docs/COLOR.md "Sidebars"); the bar at the menu's edge and the icon tell the
+// open page (app/kit.css "The side menu's bar"). The bar lies outside the item,
+// so a clip with room at that side cuts the rest, not `overflow`. Touch: a
+// 40px hit area (`touch-hit`; nothing clips it, the label truncates itself)
+// and 8px between the rows, so two never overlap.
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-button touch-hit relative flex w-full cursor-pointer items-center gap-2 overflow-hidden rounded-lg p-2 text-left text-sm font-medium whitespace-nowrap text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[color,background-color,width,height,padding] duration-[var(--transition-duration-150),var(--transition-duration-150),var(--transition-duration-200),var(--transition-duration-200),var(--transition-duration-200)] ease-out group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-has-data-[sidebar=menu-badge]/menu-item:pr-9 group-data-[collapsible=icon]:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-badge]/menu-item:pr-2 group-data-[variant=floating]:rounded-md not-disabled:not-aria-disabled:not-data-active:hover:bg-sidebar-accent not-disabled:not-aria-disabled:not-data-active:hover:text-sidebar-accent-foreground focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) not-data-active:not-data-disclosure-toggle:aria-expanded:bg-sidebar-accent not-data-active:not-data-disclosure-toggle:aria-expanded:text-sidebar-accent-foreground pointer-coarse:overflow-visible not-data-active:not-data-disclosure-toggle:data-open:bg-sidebar-accent not-data-active:not-data-disclosure-toggle:data-open:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span:not(.sr-only)]:truncate [&>span:not(.sr-only)]:whitespace-nowrap group-data-[collapsible=icon]:[&>span:not(.sr-only)]:text-clip!",
+  "peer/menu-button group/menu-button touch-hit relative flex w-full cursor-pointer items-center gap-2 rounded-lg p-2 text-left text-sm font-medium whitespace-nowrap text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[color,background-color,--menu-open,width,height,padding] duration-[var(--transition-duration-150),var(--transition-duration-150),var(--transition-duration-150),var(--transition-duration-200),var(--transition-duration-200),var(--transition-duration-200)] ease-out [clip-path:inset(-0.25rem_-0.25rem_-0.25rem_-3rem)] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-has-data-[sidebar=menu-badge]/menu-item:pr-9 group-data-[collapsible=icon]:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:group-has-data-[sidebar=menu-badge]/menu-item:pr-2 group-data-[variant=floating]:rounded-md not-disabled:not-aria-disabled:not-data-active:hover:bg-sidebar-accent not-disabled:not-aria-disabled:not-data-active:hover:text-sidebar-accent-foreground focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) not-data-active:not-data-disclosure-toggle:aria-expanded:bg-sidebar-accent not-data-active:not-data-disclosure-toggle:aria-expanded:text-sidebar-accent-foreground pointer-coarse:[clip-path:none] not-data-active:not-data-disclosure-toggle:data-open:bg-sidebar-accent not-data-active:not-data-disclosure-toggle:data-open:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span:not(.sr-only)]:truncate [&>span:not(.sr-only)]:whitespace-nowrap group-data-[collapsible=icon]:[&>span:not(.sr-only)]:text-clip!",
   {
     variants: {
       variant: {
@@ -806,6 +809,7 @@ function SidebarMenuButton({
     props: mergeProps<"button">(
       {
         className: cn(sidebarMenuButtonVariants({ variant, size }), className),
+        onPointerDown: openOnPress,
       },
       props
     ),
@@ -962,9 +966,10 @@ function SidebarMenuSubButton({
     props: mergeProps<"a">(
       {
         className: cn(
-          "touch-hit relative flex h-7 min-w-0 -translate-x-px cursor-pointer items-center gap-2 overflow-hidden rounded-lg px-2 font-medium text-sidebar-foreground ring-sidebar-ring outline-hidden transition-colors duration-150 group-data-[collapsible=icon]:hidden group-data-[variant=floating]:rounded-md not-disabled:not-aria-disabled:not-data-active:hover:bg-sidebar-accent not-disabled:not-aria-disabled:not-data-active:hover:text-sidebar-accent-foreground focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) data-[size=md]:text-sm data-[size=sm]:text-xs pointer-coarse:overflow-visible data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+          "touch-hit relative flex h-7 min-w-0 -translate-x-px cursor-pointer items-center gap-2 rounded-lg px-2 font-medium text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[color,background-color,--menu-open] duration-150 ease-out [--menu-edge:2.0625rem] [clip-path:inset(-0.25rem_-0.25rem_-0.25rem_-3rem)] group-data-[collapsible=icon]:hidden group-data-[variant=floating]:rounded-md not-disabled:not-aria-disabled:not-data-active:hover:bg-sidebar-accent not-disabled:not-aria-disabled:not-data-active:hover:text-sidebar-accent-foreground focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) data-[size=md]:text-sm data-[size=sm]:text-xs pointer-coarse:[clip-path:none] data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
+        onPointerDown: openOnPress,
       },
       props
     ),

@@ -553,6 +553,7 @@
   }
   :is(
     [data-slot="sidebar-menu-button"][data-active],
+    [data-slot="sidebar-menu-sub-button"][data-active],
     [data-slot="tabs-trigger"][data-active],
     button[role="radio"][aria-checked="true"],
     button[aria-pressed="true"],
@@ -1130,7 +1131,72 @@ textarea:-webkit-autofill:focus {
 }
 [data-slot="sidebar-inner"],
 [data-sidebar-surface] {
+  --menu-bar: color-mix(in oklab, var(--sidebar-foreground) 50%, transparent);
   color: var(--foreground);
+}
+
+/* The side menu's bar: one mark per item, at the menu's edge, through all its
+   states. Pointed at it is short and grey; on the open page it has grown to
+   60% of the item and is the accent, and the icon takes the accent with it.
+   The fill is the same for both. `--menu-edge` is how far the item stands from
+   the edge. `--menu-open` runs on the item, so the icon follows the item's ink
+   without a transition of its own, which would lag behind it. In a layer: an
+   icon's own `text-*` wins. */
+@property --menu-open {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+@layer components {
+  :is(
+    [data-slot="sidebar-menu-button"],
+    [data-slot="sidebar-menu-sub-button"]
+  ) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(-1 * var(--menu-edge, 0.5rem));
+      width: 0.25rem;
+      height: 60%;
+      margin-block: auto;
+      border-start-end-radius: 0.25rem;
+      border-end-end-radius: 0.25rem;
+      scale: 1 0.55;
+      pointer-events: none;
+      transition-property: scale, background-color;
+      transition-duration: var(--transition-duration-150);
+      transition-timing-function: var(--ease-out);
+    }
+    /* Under forced colours an icon with a colour of its own would keep it. */
+    @media not (forced-colors: active) {
+      & > svg {
+        color: color-mix(
+          in oklab,
+          var(--primary) var(--menu-open),
+          currentColor
+        );
+      }
+    }
+    &:not([data-disclosure-toggle]):is(
+        [aria-expanded="true"],
+        [data-open]
+      )::before {
+      background-color: var(--menu-bar);
+    }
+    @media (hover: hover) {
+      &:not(:disabled, [aria-disabled="true"]):hover::before {
+        background-color: var(--menu-bar);
+      }
+    }
+    &[data-active] {
+      --menu-open: 100%;
+    }
+    &[data-active][data-active]::before {
+      scale: 1;
+      background-color: var(--primary);
+    }
+  }
 }
 
 @utility row-host {

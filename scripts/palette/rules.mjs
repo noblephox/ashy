@@ -478,6 +478,23 @@ export function audit() {
         if (contrast(edge, r.fill) < 3)
           fail("R20", `${lv.id}/${b.id}/${a.id}`, `sidebar primary-edge on sidebar < 3`)
       }
+      // The open page's bar and icon are the accent (Ash: its button's grey),
+      // on the sidebar and on the lit item; the bar under the pointer is half
+      // of the sidebar's ink. In Ash only their greys and heights differ.
+      for (const mode of ["light", "dark"]) {
+        const m = schemeOf(mode, lv.id, b.id)
+        const { fill, item, text } = m.sidebar
+        const hoverBar = overlay(fill, text, 0.5)
+        const ash = ashButton("dark", mode === "light" ? m.night : m).primary
+        const where = `${mode}/${lv.id}/${b.id}`
+        if (contrast(hoverBar, fill) < 3) fail("R20", where, "the pointer's bar on the sidebar < 3")
+        if (contrast(ash, hoverBar) < 3) fail("R20", where, "Ash's open bar off the pointer's bar < 3")
+        for (const a of ACCENTS) {
+          const mark = a.neutral ? ash : accentTokens(mode, lv.id, a.id).primary
+          for (const [name, f] of [["sidebar", fill], ["lit item", item]])
+            if (contrast(mark, f) < 3) fail("R20", `${where}/${a.id}`, `the open page's bar or icon on the ${name} < 3`)
+        }
+      }
     }
 
   // R11 crisp -> balanced -> soft: contrast falls in every text and outline,

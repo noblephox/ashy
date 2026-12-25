@@ -71,6 +71,8 @@ rulebooks.** What is wrong is theirs; how it is cured was left to us, so a cure 
    The space over a table belongs to its heading and is no larger than it needs to be.
 3. **Content sits in the middle of its card**, not at the top with a hole under it.
 4. **A selected or open row is marked quietly**, by a neutral fill. No coloured bar.
+   In the side menu hover and open share one grey; the bar and the icon tell the open page, and a mouse opens it on
+   the press *(picked, 2026-12-25)*.
 5. **Same height, same weight.** A filled button does not look taller or thicker than an outlined one beside it.
 6. **Even padding.** What sits in a bar or a box has the same space above, below and at its sides.
 7. **Two kinds of cards.** *Fixed cards* are a set number of panels on a page and stand a card gap apart. *Entry

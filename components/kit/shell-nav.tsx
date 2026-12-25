@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useOptimistic, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ChevronRightIcon } from "lucide-react"
@@ -40,6 +40,7 @@ import {
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { num } from "@/lib/format"
 import { showCurrentNavItem } from "@/lib/nav-in-view"
+import { onPageOpening } from "@/lib/page-opening"
 import { dismissShellOverlays } from "@/lib/shortcuts"
 import { cn, normalizePath } from "@/lib/utils"
 
@@ -98,6 +99,32 @@ function useActiveHref(groups: NavGroup[], home: string) {
     .sort((x, y) => y.length - x.length)[0]
 }
 
+/**
+ * The pressed item, from the press until its page is there, so it goes from
+ * pointed at to open in one step. The router's own transition holds it: it ends
+ * in the commit that brings the page, however long that takes, wherever the
+ * page redirects to and whatever is pressed meanwhile. Opened another way
+ * (Back, the palette), the menu follows the address.
+ */
+function useOpeningHref() {
+  const [openingHref, setOpeningHref] = useOptimistic<string | undefined>(
+    undefined
+  )
+  const pressed = useRef<string | undefined>(undefined)
+  useEffect(
+    () => onPageOpening(() => setOpeningHref(pressed.current)),
+    [setOpeningHref]
+  )
+  // The link opens its page within this event, right after its onClick.
+  const onPress = (href: string) => {
+    pressed.current = href
+    queueMicrotask(() => {
+      pressed.current = undefined
+    })
+  }
+  return { openingHref, onPress }
+}
+
 /** Sidebar navigation. Real links, so middle-click and new-tab keep working. */
 export function ShellNav({
   groups,
@@ -106,37 +133,9 @@ export function ShellNav({
   groups: NavGroup[]
   home: string
 }) {
-  const pathname = usePathname()
   const activeHref = useActiveHref(groups, home)
   const { setOpenMobile } = useSidebar()
-  // Optimistically hold the clicked section active while Next.js resolves the
-  // route so the button transitions hover -> active in one step instead of
-  // blinking hover -> press -> hover -> active on click. Auto-expires the
-  // instant `pathname` changes (no effect needed) and falls back if aborted.
-  const [pendingNav, setPendingNav] = useState<{
-    href: string
-    fromPathname: string
-  } | null>(null)
-  const clearTimerRef = useRef<number | null>(null)
-
-  if (pendingNav && pendingNav.fromPathname !== pathname) {
-    setPendingNav(null)
-  }
-
-  useEffect(() => {
-    if (pendingNav === null && clearTimerRef.current !== null) {
-      window.clearTimeout(clearTimerRef.current)
-      clearTimerRef.current = null
-    }
-  }, [pendingNav])
-
-  useEffect(() => {
-    return () => {
-      if (clearTimerRef.current !== null) {
-        window.clearTimeout(clearTimerRef.current)
-      }
-    }
-  }, [])
+  const { openingHref, onPress } = useOpeningHref()
 
   // Another section, or the phone's sheet opening: its item comes into view.
   // A list already scrolled when this mounts was placed by the first-paint
@@ -153,38 +152,11 @@ export function ShellNav({
     if (!first || !list.scrollTop) showCurrentNavItem(list)
   }, [activeHref])
 
-  const visualActiveHref =
-    pendingNav && pendingNav.fromPathname === pathname
-      ? pendingNav.href
-      : activeHref
+  const visualActiveHref = openingHref ?? activeHref
 
-  const startOptimisticNav = (
-    event: React.MouseEvent<HTMLAnchorElement>,
-    href: string
-  ) => {
+  const openItem = (event: React.MouseEvent, href: string) => {
     setOpenMobile(false)
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      href === activeHref
-    ) {
-      return
-    }
-    setPendingNav({
-      href,
-      fromPathname: pathname,
-    })
-    if (clearTimerRef.current !== null) {
-      window.clearTimeout(clearTimerRef.current)
-    }
-    clearTimerRef.current = window.setTimeout(() => {
-      setPendingNav(null)
-      clearTimerRef.current = null
-    }, 4000)
+    if (!event.defaultPrevented) onPress(href)
   }
 
   return (
@@ -262,7 +234,7 @@ export function ShellNav({
                                         subCommitted ? "page" : undefined
                                       }
                                       onClick={(event) =>
-                                        startOptimisticNav(event, sub.href)
+                                        openItem(event, sub.href)
                                       }
                                     />
                                   }
@@ -305,9 +277,7 @@ export function ShellNav({
                               : item.label
                           }
                           aria-current={committedActive ? "page" : undefined}
-                          onClick={(event) =>
-                            startOptimisticNav(event, item.href)
-                          }
+                          onClick={(event) => openItem(event, item.href)}
                         />
                       }
                     >
