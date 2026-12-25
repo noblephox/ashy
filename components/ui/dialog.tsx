@@ -138,10 +138,14 @@ function openHeightRef(
   }
 }
 
-/** The page's title when something was last pressed: which page that was on. */
+/** What was last pressed, and the page's title then: which page it was on. */
+let pressed: Element | null = null
 let pressedOn: Element | null = null
 if (typeof document !== "undefined") {
-  const note = () => (pressedOn = document.querySelector("#main h1"))
+  const note = (event: Event) => {
+    pressed = event.target instanceof Element ? event.target : null
+    pressedOn = document.querySelector("#main h1")
+  }
   for (const type of ["pointerdown", "keydown", "click"])
     document.addEventListener(type, note, { capture: true, passive: true })
 }
@@ -162,7 +166,12 @@ function standInOpener(popup: Element) {
   if (stoodIn.has(popup)) return
   stoodIn.add(popup)
   const title = document.querySelector<HTMLElement>("#main h1")
-  if (!title || title === pressedOn) return
+  // Pressed in a popup that closes or is gone (the palette): no opener either.
+  const popupBefore = pressed?.closest("[role$=dialog]")
+  const leaves =
+    popupBefore &&
+    !(popupBefore.isConnected && popupBefore.hasAttribute("data-open"))
+  if (!title || (title === pressedOn && !leaves)) return
   const active = document.activeElement
   // A control of this page has the focus already (an autoFocus field).
   if (active?.parentElement?.closest("#main")) return
