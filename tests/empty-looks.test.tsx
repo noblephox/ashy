@@ -36,7 +36,7 @@ it("a phone list says 'no match' in the box every other list has (112px)", () =>
     removeEventListener: () => {},
   }))
   const { container } = render(table(<NoMatches what="rows" />))
-  const home = container.querySelector(".sm\\:hidden > [data-table-home]")
+  const home = container.querySelector("div[data-table-home]")
   expect(home).toHaveTextContent("No rows match these filters.")
   expect(home).toHaveClass("min-h-28")
 })

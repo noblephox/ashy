@@ -40,7 +40,7 @@ Each family lists its files, what must always hold, and what proves it.
 ### Tables
 Files: `components/kit/table-core.tsx`, `components/kit/data-table.tsx`, `components/kit/list-table.tsx`, `components/kit/card-list.tsx`, `components/kit/phone-row.tsx`, `components/kit/table-columns.ts`, `components/kit/cell-width.ts`, `components/kit/table-prefs-provider.tsx`, `components/kit/columns-menu.tsx`, `components/kit/sort-head.tsx`, `components/kit/pager.tsx`, `components/kit/row-link.tsx`, `components/kit/row-select.tsx`, `components/kit/row-menu.tsx`, `components/kit/bulk-bar.tsx`, `hooks/use-server-table.ts`, `hooks/use-server-table-state.ts`
 
-Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-menu-point.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, `lib/page-size-prefs.ts`, the table block of `app/kit.css`.
+Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/use-column-visibility.ts`, `hooks/use-menu-point.ts`, `hooks/use-page-size-pref.ts`, `hooks/use-row-selection.ts`, `lib/page-size-prefs.ts`, `lib/list-turn.ts`, the table block of `app/kit.css`.
 
 | Invariant | Guard |
 |---|---|
@@ -66,6 +66,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | No row changes height in any frame while the sidebar opens or closes | `e2e/table-resize.spec.ts` |
 | No horizontal scroll on desktop; headers never collide; columns keep their floor | `e2e/tables-matrix.spec.ts` |
 | Cell content is vertically centred; a row is 44px | `e2e/row-centring.spec.ts`, `e2e/tables-matrix.spec.ts` |
+| A phone turned or a window dragged over 640px changes table and phone rows in one commit: the first row in view stays the first, the top stays the top and the foot the foot, and turning back returns to the same row (`lib/list-turn.ts`) | `e2e/list-turn.spec.ts` (Chromium and WebKit) |
 | The footer stays put when the page changes | `tests/table-controls.test.tsx` |
 | A list keeps its search, filters, sort and page across a reload and Back (the URL), and its hidden columns and page size (cookies) | `e2e/reload-state.spec.ts` (every list screen), `tests/list-url-state.test.ts` (every screen file) |
 | The pager's scroll keeping gives way to any other scroll: it never pulls the page back. New rows leave the page where it is, in Safari too | `e2e/pager-anchor.spec.ts`, `e2e/shell-navigation.spec.ts` |

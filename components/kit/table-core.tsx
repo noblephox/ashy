@@ -83,6 +83,7 @@ import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
 import { num } from "@/lib/format"
+import { isListWide, subscribeListTurn } from "@/lib/list-turn"
 import { withMinDuration } from "@/lib/min-duration"
 import { safeHref } from "@/lib/safe-href"
 import { offPage, type BulkContext } from "@/lib/selection"
@@ -206,34 +207,12 @@ export type HeadCell = {
   onSort?: (event: React.MouseEvent<HTMLButtonElement>) => void
 }
 
-const SM_QUERY = "(min-width: 640px)"
-
-function subscribeSm(onChange: () => void) {
-  if (
-    typeof window === "undefined" ||
-    typeof window.matchMedia !== "function"
-  ) {
-    return () => {}
-  }
-  const mql = window.matchMedia(SM_QUERY)
-  mql.addEventListener("change", onChange)
-  return () => mql.removeEventListener("change", onChange)
-}
-
-function getSmSnapshot(): boolean | null {
-  if (
-    typeof window === "undefined" ||
-    typeof window.matchMedia !== "function"
-  ) {
-    return true
-  }
-  return window.matchMedia(SM_QUERY).matches
-}
-
 // On SSR the viewport width is unknown: returning `null` renders both the
 // `max-sm:hidden` desktop table and `sm:hidden` phone rows so mobile SSR paints
 // real rows (matching `SkeletonTable`) with zero hydration mismatch, then
-// immediately unmounts the inactive branch post-hydration.
+// immediately unmounts the inactive branch post-hydration. From then on CSS hides
+// neither: at 640px it would hide the one before React has drawn the other, and
+// a page with no rows for that moment loses its place (lib/list-turn.ts).
 const getSmServerSnapshot = (): boolean | null => null
 
 const HIDDEN_TOKEN = /(^|\s)hidden(\s|$)/
@@ -627,8 +606,8 @@ export function TableCore<T, R>({
     (ColumnsMenuPoint & { fromFooter?: boolean }) | null
   >(null)
   const viewport = useSyncExternalStore(
-    subscribeSm,
-    getSmSnapshot,
+    subscribeListTurn,
+    isListWide,
     getSmServerSnapshot
   )
   // Below `sm` every table is a list of phone rows (its own `mobileRow`,
@@ -1484,7 +1463,10 @@ export function TableCore<T, R>({
             <div
               ref={surfaceRef}
               data-table-budget={budgetCss ? budgetScopeId : undefined}
-              className="@container/table min-w-0 max-sm:hidden"
+              className={cn(
+                "@container/table min-w-0",
+                viewport === null && "max-sm:hidden"
+              )}
             >
               {budgetCss ? <style>{budgetCss}</style> : null}
               <Table
@@ -1776,7 +1758,7 @@ export function TableCore<T, R>({
             </div>
           ) : null}
           {showMobileList ? (
-            <div className="min-w-0 sm:hidden">
+            <div className={cn("min-w-0", viewport === null && "sm:hidden")}>
               {showSkeleton ? (
                 <div
                   className="animate-skeleton-in divide-y divide-(--divider)"

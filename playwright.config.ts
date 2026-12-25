@@ -24,8 +24,8 @@ export default defineConfig({
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
       testMatch:
-        /(layout|aside-card|row-centring|tables-matrix|cell-geometry|pager-anchor|shell-navigation|filter-popups)\.spec\.ts/,
-      grep: /structural alignment|side card|card beside it|row text and boxes|Calendar popover|Segmented indicator|TODO-TABLES matrix|table cells contain|turning the page|next page of a list|goes on from the lit row/,
+        /(layout|aside-card|row-centring|tables-matrix|cell-geometry|pager-anchor|list-turn|shell-navigation|filter-popups)\.spec\.ts/,
+      grep: /structural alignment|side card|card beside it|row text and boxes|Calendar popover|Segmented indicator|TODO-TABLES matrix|table cells contain|turning the page|next page of a list|goes on from the lit row|a turned phone/,
     },
   ],
 })
