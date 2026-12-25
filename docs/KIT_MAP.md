@@ -128,7 +128,7 @@ Related: `components/ui/field.tsx`, `components/ui/input.tsx`, `components/ui/di
 | Invariant | Guard |
 |---|---|
 | A refused save shows the first wrong field and focuses it; editing a field clears its error | `tests/form-errors.test.tsx`, `e2e/form-fields.spec.ts` |
-| Saving an existing record sends only the fields this reader changed (`form.edits`, `editsOf`), so what someone else changed meanwhile stays; a New page sends every field | `tests/form-edits.test.tsx`, `e2e/save-edits.spec.ts` |
+| Saving an existing record sends only the fields this reader changed (`form.edits`, `editsOf`), so what someone else changed meanwhile stays; a New page sends every field | `tests/showcase/form-edits.test.tsx`, `e2e/save-edits.spec.ts` |
 | A half-filled dialog asks before it closes; untouched, it closes | `e2e/dialog-forms.spec.ts` |
 | 3-zone `Dialog` / `AlertDialog` (`DialogHeader` / `AlertDialogHeader` `border-b py-3` + `DialogBody` / `AlertDialogBody` `py-4` + `DialogFooter` `p-(--overlay-px)` with scoped coarse `px-4`) has one way out (the cross, or a footer with Cancel and the action), clamps width presets (`min(..., calc(100%-2rem))`), pins header/footer flush with 0px bottom void, scrolls body with `tabIndex={0}` (`scrollable={false}` for inner-scrolling code blocks), wraps all 3 zones in `<form className="contents">`, frames `otherErrors` in `<DialogError>` (`[data-slot="dialog-error"]`), keeps `AlertDialogHeader` left-aligned, and keeps `ConfirmDialog` single-scroller with `py-4` and zero resting spinner bloat | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/dialog-forms.spec.ts` |
 | Tab leaves the code editor | `e2e/dialog-forms.spec.ts` |

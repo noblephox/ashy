@@ -62,7 +62,7 @@ describe("layouts-3 layout, modal, and form invariants", () => {
 
     const liveRail = stickyAside.querySelector("aside")!
     expect(liveRail.className).toContain("@min-[56rem]/page:sticky")
-    expect(liveRail.className).toContain("@min-[56rem]/page:top-(--card-gap)")
+    expect(liveRail.className).toContain("@min-[56rem]/page:top-[calc(var(--card-gap)+var(--stuck-strip,0px))]")
   })
 
   it("FIX-02A: DefinitionList uses @[22rem], @[28rem], and @[42rem] thresholds (never @[18rem])", () => {
