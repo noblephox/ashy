@@ -145,12 +145,15 @@ export default async function RootLayout({
         "font-sans"
       )}
     >
-      <body>
-        {/* A first visit on a device set to dark: Dark before first paint. */}
+      <head>
+        {/* A first visit on a device set to dark: Dark before first paint. Not
+            in the body: a slow line paints that before a script in it runs. */}
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }}
         />
+      </head>
+      <body>
         {/* Marks narrow-desktop viewports (768..1279px) before first paint so
             auto-collapsing sidebars start at rail width and foldBeforePaint
             measures against the real content column width. */}

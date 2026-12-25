@@ -41,7 +41,8 @@ to the defaults.
 2. `app/layout.tsx` reads the `ashy_mode`, `ashy_theme`, `ashy_gray` and `ashy_contrast` cookies on the server
    and stamps the attributes onto `<html>` in the SSR HTML, so no inline script is needed.
 3. `MODE_SCRIPT` (`lib/themes.ts`), with the same nonce, is the theme's inline step: it turns a first visit on
-   a dark device Dark before anything is painted (alongside the nonced sidebar auto-fold and fold-before-paint scripts in `app/layout.tsx`).
+   a dark device Dark before anything is painted. It stands in `<head>`: a slow line paints an empty `<body>` before
+   a script in it runs. The other nonced steps (sidebar auto-fold, fold-before-paint) open the body in `app/layout.tsx`.
 4. Switching an axis sets the attribute, briefly sets `data-theme-switching` (suppressing CSS
    transitions for one frame so colours swap atomically), writes the cookie and `localStorage`
    (cross-tab sync), and updates `<meta name="theme-color">`.
