@@ -9,7 +9,7 @@ import {
   useState,
 } from "react"
 import { useRouter } from "next/navigation"
-import { CheckCircle2Icon, PlusIcon } from "lucide-react"
+import { CheckCircle2Icon } from "lucide-react"
 
 import { DEMO_NOTIFICATIONS_EVENT } from "@/app/demo/(ashy)/_components/demo-bell"
 import { demoApi } from "@/app/demo/_lib/api"
@@ -35,7 +35,6 @@ import {
   type DateRangeValue,
 } from "@/components/kit/date-range-field"
 import { FilterField } from "@/components/kit/filter-bar"
-import { LinkButton } from "@/components/kit/link-button"
 import { Meter, MeterStack } from "@/components/kit/meter"
 import { PageHeader, Section } from "@/components/kit/page-header"
 import { BigNumber } from "@/components/kit/stat"
@@ -162,15 +161,7 @@ export function OverviewScreen({ initial }: { initial: OverviewPayload }) {
 
   return (
     <>
-      <PageHeader
-        title="Overview"
-        actions={
-          <LinkButton href="/demo/items/new" variant="default">
-            <PlusIcon aria-hidden />
-            New item
-          </LinkButton>
-        }
-      />
+      <PageHeader title="Overview" />
 
       {error ? (
         <ErrorState

@@ -21,7 +21,7 @@ const BLANK_TREND = [0, 0]
 /** The overview's shape, in its own route group so it stands in for /demo only. */
 export default function DemoLoading() {
   return (
-    <PageSkeleton actions>
+    <PageSkeleton>
       <CardStack>
         <KpiCardGrid>
           <KpiCard

@@ -17,7 +17,7 @@ const SCREENS = [
     body: "KPI card grid with sparklines, operational KpiStrip, a 2:1 SplitRow of request throughput and category donut, then an attention CappedList.",
     sketch: [
       "▣ Demo │ Demo / Overview             ◐",
-      "Overview                   [+ New item]",
+      "Overview",
       "┌ Items ┐┌ Attn ┐┌ Req/m ┐┌ Err/m ┐",
       "│Rules│Alerts│Runtime│CPU│Mem│Queue│",
       "┌ Throughput (24h) ────┐┌ Category ┐",
