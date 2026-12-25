@@ -87,7 +87,7 @@
     "components/kit/retry-button.tsx": "d1b3904a12052f52c0fe8686af33b9cba86419b6d9d81f8a8b1fb62d32810e6e",
     "components/kit/row-link.tsx": "a6845e7d8ae4a3682bf5476a727f0eb43bb322013784f5854dad002a6f7e4ade",
     "components/kit/row-menu.tsx": "57f1939c02fbc713f4a7f88bd3cd477b7e332f8b7eef5c2342bdeefb94e2e9bc",
-    "components/kit/row-select.tsx": "a41a0c92960578ff38dcc3f8ede21b6cbbf1b0cd389ad0be08d918f88cac89e8",
+    "components/kit/row-select.tsx": "d41e8844b31b0850e5ae516d6f67fd78c78982772a96262154fb02712fa5c8e0",
     "components/kit/search-input.tsx": "179fd44ed403ce5a96086f80be6e71305393b39de4abe2047dc3de7088ef98db",
     "components/kit/search-select.tsx": "73686141d0f344b4275e58d65417f51610cb751b9c6740bae3b0f1f1bf30cd03",
     "components/kit/secret-field.tsx": "49379cfabab1d696f40c551b3be1878c65bd755860fb798702ed83c122f51a15",

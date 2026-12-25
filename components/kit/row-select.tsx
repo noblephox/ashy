@@ -261,14 +261,23 @@ export class SelectGlide extends Component<{
         ],
       })
     }
-    this.moving = moves.map(({ el, frames }) =>
-      el.animate(frames, {
+    const moving = moves.map(({ el, frames }) => {
+      const animation = el.animate(frames, {
         duration: DURATION.fold,
         easing: EASE_DRAWER,
         // A leaving checkbox stays gone until it is unmounted.
         fill: !on && el.matches(BOXES) ? "forwards" : "none",
       })
-    )
+      animation.pause()
+      return animation
+    })
+    this.moving = moving
+    // Held at the start until this frame is painted: Firefox counts the time
+    // that takes as part of the way, and the rows would leap.
+    requestAnimationFrame(() => {
+      for (const animation of moving)
+        if (animation.playState === "paused") animation.play()
+    })
   }
 
   render() {
