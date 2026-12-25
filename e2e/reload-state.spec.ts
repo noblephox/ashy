@@ -5,6 +5,10 @@ import { expect, test, type Page } from "@playwright/test"
  * "Tables"): the search, the filters, the sort and the page live in the URL;
  * hidden columns, the page size and the sidebar live in cookies. Every list
  * screen is customised, reloaded, and compared.
+ *
+ * Which columns fit is settled with the first rows a table has. While one
+ * filters none comes or goes; a reload starts with the filtered rows, and
+ * where those are narrower one more column may fit. None may be lost.
  */
 const LISTS = [
   "/demo/items",
@@ -41,8 +45,15 @@ async function listState(page: Page) {
         .join(", "),
       page: text(document.querySelector("[data-pager-jump]")),
       pageSize: text(document.querySelector('[data-slot="page-size-select"]')),
-      columns: heads.map(text).join(", "),
-      firstRow: text(table.querySelector("tbody tr")).slice(0, 60),
+      columns: heads.map(text),
+      // By column; an age ("4m ago") may have changed.
+      firstRow: Object.fromEntries(
+        heads.flatMap((th) => {
+          const id = (th as HTMLElement).dataset.colId
+          const cell = table.querySelector(`tbody tr td[data-col-id="${id}"]`)
+          return cell && !cell.querySelector("time") ? [[id, text(cell)]] : []
+        })
+      ),
     }
   })
 }
@@ -55,6 +66,20 @@ for (const route of LISTS) {
     test.skip(isMobile, "desktop layout")
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(route, { waitUntil: "networkidle" })
+
+    // Hide a column.
+    await page.locator("thead th").first().click({ button: "right" })
+    const box = page
+      .locator(
+        '[data-columns-menu] [role="checkbox"][aria-checked="true"]:not([aria-disabled="true"]):not([data-disabled])'
+      )
+      .first()
+    const hidden = (await box.innerText()).trim()
+    await box.click()
+    await page.keyboard.press("Escape")
+    await page.waitForTimeout(400)
+    const start = await listState(page)
+    expect(start.columns).not.toContain(hidden)
 
     // Each step is taken where the screen has the control.
     const step = async (action: () => Promise<void>) => {
@@ -95,10 +120,15 @@ for (const route of LISTS) {
     })
     await page.waitForTimeout(400)
 
-    const before = await listState(page)
+    const { columns, ...before } = await listState(page)
+    expect(columns).toEqual(start.columns)
+    expect(Object.keys(before.firstRow).length).toBeGreaterThan(0)
     await page.reload({ waitUntil: "networkidle" })
     await page.waitForTimeout(400)
-    expect(await listState(page)).toEqual(before)
+    const { columns: after, ...kept } = await listState(page)
+    expect(kept).toMatchObject(before)
+    expect(after.filter((name) => columns.includes(name))).toEqual(columns)
+    expect(after).not.toContain(hidden)
   })
 }
 
