@@ -384,14 +384,17 @@ function InputEditor<Row>({
       <div
         className={
           range
-            ? "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 max-sm:grid-cols-1 pointer-coarse:grid-cols-1"
+            ? "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 max-sm:grid-cols-1 pointer-coarse:grid-cols-1"
             : "flex items-center gap-2"
         }
       >
         {input(0, range ? `${field.label} from` : field.label)}
         {range ? (
           <>
-            <span className="text-xs text-muted-foreground">to</span>
+            {/* On the boxes' line, also when one has a message under it. */}
+            <span className="text-xs leading-8 text-muted-foreground max-sm:leading-4 pointer-coarse:leading-4">
+              to
+            </span>
             {input(1, `${field.label} to`)}
           </>
         ) : null}

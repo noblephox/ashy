@@ -909,3 +909,29 @@ describe("DateField & DateTimeField", () => {
     }
   })
 })
+
+it.each([
+  ["DateField", <DateField key="1" aria-label="Due" value="2026-11-18" today="2026-11-18" />],
+  [
+    "DateTimeField",
+    <DateTimeField key="2" id="due" label="Due" value="2026-11-18T09:00" today="2026-11-18" onChange={() => {}} />,
+  ],
+  [
+    "DateRangeField",
+    <DateRangeField key="3" aria-label="Due" value={{ from: "2026-11-17", to: "2026-11-18" }} today="2026-11-18" />,
+  ],
+])("%s: presets, days, Apply in the order of Tab", async (_, field) => {
+  render(field)
+  fireEvent.click(screen.getByRole("button", { name: /^Due( day)?:/ }))
+  await waitFor(() =>
+    expect(document.activeElement).toHaveAttribute("data-day")
+  )
+  const stops = [
+    ...document.querySelectorAll<HTMLButtonElement>(
+      "[data-slot=unified-calendar] button:not(:disabled,[tabindex='-1'])"
+    ),
+  ]
+  const day = stops.indexOf(document.activeElement as HTMLButtonElement)
+  expect(stops[day + 1]).toHaveTextContent("Apply")
+  expect(stops[0].closest("[data-slot=calendar-presets]")).not.toBeNull()
+})

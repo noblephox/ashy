@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs"
 
-import { expect, test } from "@playwright/test"
+import { expect, type Locator, type Page, test } from "@playwright/test"
 
 test("number and date fields end where their form column ends", async ({
   page,
@@ -633,4 +633,77 @@ test("a refused number set right with + is saved at the first press", async ({
   await expect(asks).toHaveCount(0)
   await page.keyboard.press("Enter")
   await expect(asks).toBeVisible()
+})
+
+/** The label of the button, or the day, that has the focus. */
+const focused = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.activeElement as HTMLElement
+    return el.dataset.day ?? (el.getAttribute("aria-label") || el.innerText)
+  })
+
+test("in every date popup Tab goes from the picked day to Apply, and back", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "phone", "a keyboard")
+  const key = (name: string) => page.keyboard.press(name)
+  const popup = page.locator("[data-slot=unified-calendar]")
+  const pick = async (trigger: Locator, range = false) => {
+    await trigger.focus()
+    await key("Enter")
+    await expect.poll(() => focused(page)).toMatch(/^\d{4}-\d\d-\d\d$/)
+    const start = await focused(page)
+    if (range) await key("Enter")
+    await key(range ? "ArrowLeft" : "ArrowDown")
+    await expect.poll(() => focused(page)).not.toBe(start)
+    const day = await focused(page)
+    await key("Enter")
+    await key("Tab")
+    await expect.poll(() => focused(page)).toBe("Apply")
+    await key("Shift+Tab")
+    await expect.poll(() => focused(page)).toBe(day)
+    await key("Tab")
+    await key("Enter")
+    await expect(popup).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+    return String(Number(day.slice(8)))
+  }
+  await page.goto("/demo/items/new")
+  await page.waitForLoadState("networkidle")
+  for (const id of ["#item-maintenance", "#item-next-run"]) {
+    const trigger = page.locator(id)
+    const day = await pick(trigger)
+    await expect(trigger).toContainText(new RegExp(`\\b0?${day} [A-Z]`))
+  }
+  await page.goto("/components/selects")
+  await page.waitForLoadState("networkidle")
+  const trigger = page.getByRole("button", { name: "Window" })
+  const day = await pick(trigger, true)
+  await expect(trigger).toContainText(new RegExp(`\\b0?${day}\\b`))
+})
+
+test("the boxes of is between stay level with a message under either or both", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/demo/executions")
+  await page.waitForLoadState("networkidle")
+  if (testInfo.project.name === "phone") return test.skip()
+  await page.locator("[data-slot=filters-add]").click()
+  await page.getByRole("option", { name: "Records" }).click()
+  await page.getByRole("option", { name: "is between" }).click()
+  const editor = page.locator("[data-slot=filter-editor]")
+  const boxes = editor.locator("[data-slot=number-field-group]")
+  const tops = () =>
+    boxes.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))
+  await expect(boxes).toHaveCount(2)
+  for (const at of [0, 1]) {
+    await boxes.nth(at).locator("input").fill("1,2,3")
+    await page.keyboard.press("Tab")
+    await expect(editor.getByRole("alert")).toHaveCount(at + 1)
+    const [from, to] = await tops()
+    expect(to).toBe(from)
+    const word = (await editor.getByText("to", { exact: true }).boundingBox())!
+    expect(word.y).toBe(from)
+    expect(word.height).toBe(32)
+  }
 })
