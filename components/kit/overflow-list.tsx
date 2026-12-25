@@ -230,7 +230,9 @@ export function OverflowList({
           !measured
             ? { maxHeight: clip, overflow: "clip" }
             : lines === 1
-              ? { overflowX: "clip", overflowClipMargin: 3 }
+              ? // The clip stands 3px outside the chips, or it would cut their
+                // focus ring (a clip margin needs both axes clipped).
+                { overflowX: "clip", marginInline: -3, paddingInline: 3 }
               : undefined
         }
       >

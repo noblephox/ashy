@@ -152,8 +152,10 @@ describe("NumberField", () => {
       expect(screen.queryByRole("alert")).toBeNull()
       fireEvent.blur(field())
       expect(field().value).toBe(value)
-      if (said) expect(screen.getByRole("alert").textContent).toBe(said)
-      else expect(screen.queryByRole("alert")).toBeNull()
+      // The value is right: a quiet note, not an error.
+      expect(screen.queryByRole("alert")).toBeNull()
+      expect(document.querySelector("[data-slot=field-description]")?.textContent).toBe(said ?? undefined)
+      expect(document.querySelector("[aria-live=polite]")?.textContent).toBe(said ?? "")
       unmount()
     }
   })
@@ -171,11 +173,11 @@ describe("NumberField", () => {
     type(field(), "9")
     fireEvent.pointerDown(document.body)
     fireEvent.blur(field())
-    expect(screen.queryByRole("alert")).toBeNull()
+    expect(screen.queryAllByText("At most 5")).toHaveLength(0)
     fireEvent.click(document.body)
-    expect(screen.getByRole("alert")).toHaveTextContent("At most 5")
+    expect(screen.getAllByText("At most 5")).toHaveLength(2)
     rerender(<NumberField aria-label="Workers" defaultValue={3} max={5} invalid />)
-    expect(screen.queryByRole("alert")).toBeNull()
+    expect(screen.queryAllByText("At most 5")).toHaveLength(0)
   })
 
   it("steps from what was typed, and Enter sends no text that is not a number", () => {

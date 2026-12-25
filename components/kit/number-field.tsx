@@ -5,7 +5,7 @@ import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field
 import { MinusIcon, PlusIcon } from "lucide-react"
 
 import { useFormFieldCheck, useFormFieldReset } from "@/components/kit/form-state"
-import { FieldError } from "@/components/ui/field"
+import { FieldDescription, FieldError } from "@/components/ui/field"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { ashyMeta } from "@/lib/ashy-meta"
 import { afterPress } from "@/lib/press"
@@ -145,7 +145,9 @@ export function NumberField({
 
   const [draft, setDraft] = useState<Draft | null>(null)
   /** The line under the field: what became of the last text, until the next edit. */
-  const [note, setNote] = useState<string | null>(null)
+  const [note, setNote] = useState<{ text: string; refused: boolean } | null>(
+    null
+  )
   // A mistake found later, by the form or the server, is the newer word.
   const [seenInvalid, setSeenInvalid] = useState(invalid)
   if (seenInvalid !== invalid) {
@@ -205,13 +207,17 @@ export function NumberField({
       : null
   }
   /** Typing is done: what has to be said about it, if anything. */
-  const verdict = () =>
-    draft && (draft.problem ?? (draft.read.trim() ? limitOf(draft.read) : null))
+  const verdict = () => {
+    if (!draft) return null
+    if (draft.problem) return { text: draft.problem, refused: true }
+    const text = draft.read.trim() ? limitOf(draft.read) : null
+    return text ? { text, refused: false } : null
+  }
   useFormFieldCheck(() => {
     const problem = draft?.problem ?? refusedRef.current
     refusedRef.current = null
     if (!problem) return null
-    setNote(problem)
+    setNote({ text: problem, refused: true })
     settle()
     return problem
   })
@@ -278,7 +284,7 @@ export function NumberField({
             shown
           )
           if (problem) {
-            setNote(problem)
+            setNote({ text: problem, refused: true })
             return
           }
           caretRef.current = from + piece.length
@@ -373,7 +379,7 @@ export function NumberField({
         } as React.CSSProperties
       }
       className={cn(
-        "[--number-field-coarse:0px] sm:pointer-coarse:[--number-field-coarse:1.5rem] min-w-0",
+        "relative [--number-field-coarse:0px] sm:pointer-coarse:[--number-field-coarse:1.5rem] min-w-0",
         fullWidth
           ? "w-full max-w-none"
           : "w-(--number-field-w) max-w-[min(100%,var(--number-field-w))] max-sm:w-full max-sm:max-w-full",
@@ -436,9 +442,17 @@ export function NumberField({
       </NumberFieldPrimitive.Group>
       {note ? (
         <div data-slot="number-field-note" className="pt-1.5">
-          <FieldError>{note}</FieldError>
+          {note.refused ? (
+            <FieldError>{note.text}</FieldError>
+          ) : (
+            <FieldDescription>{note.text}</FieldDescription>
+          )}
         </div>
       ) : null}
+      {/* Always there: a polite region is read only when its text changes. */}
+      <span aria-live="polite" className="sr-only">
+        {note && !note.refused ? note.text : null}
+      </span>
     </NumberFieldPrimitive.Root>
   )
 }

@@ -192,7 +192,7 @@ describe("r2 M1 & P6-4 table mode-switch guards", () => {
     const css = readFileSync(resolve(process.cwd(), "app/kit.css"), "utf8")
     const baseEnd = css.indexOf("@utility cell-line")
     const chipRule =
-      '[data-slot="table-cell"]\n  > [data-cell-wrap="truncate"]:has(> [data-slot="entity-chip"])'
+      '[data-slot="table-cell"]\n  > [data-cell-wrap="truncate"]:has(\n    > :is([data-slot="entity-chip"], [data-slot="overflow-wrap"])\n  )'
     const chipAt = css.indexOf(chipRule)
     expect(chipAt).toBeGreaterThan(baseEnd)
     expect(css).toMatch(/^\[data-cell-wrap\]\[data-select-clamp="1"\] \{/m)

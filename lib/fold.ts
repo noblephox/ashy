@@ -106,7 +106,9 @@ function foldBeforePaint(measure: typeof measureFold) {
         list.classList.remove("flex-wrap")
         list.classList.add("flex-nowrap")
         list.style.overflowX = "clip"
-        list.style.setProperty("overflow-clip-margin", "3px")
+        // Room for the focus ring, as the component gives it.
+        list.style.marginInline = "-3px"
+        list.style.paddingInline = "3px"
       }
       const rest = n - fold.fit
       if (rest > 0) {

@@ -120,7 +120,8 @@ export type OptionListState = ReturnType<typeof useOptionList>
 const TRIGGER =
   "touch-hit relative flex w-fit cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-control bg-clip-padding py-0 pr-2 pl-2.5 text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-out outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) aria-expanded:text-foreground aria-invalid:border-danger-line not-disabled:not-data-disabled:not-aria-disabled:hover:bg-control-hover not-disabled:not-data-disabled:not-aria-disabled:aria-expanded:bg-control-hover data-[size=sm]:[&_svg:not([class*='size-'])]:size-3.5"
 
-const RULE = <li role="separator" className="-mx-1 my-1 h-px bg-border" />
+// 4px to the rows, as in menus: 2 of its own and the list's gap.
+const RULE = <li role="separator" className="-mx-1 my-0.5 h-px bg-border" />
 
 const ReserveTickContext = createContext<boolean>(true)
 

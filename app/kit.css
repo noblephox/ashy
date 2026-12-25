@@ -2107,9 +2107,12 @@ body[data-has-form-bar]
 /* Chips handle their own internal horizontal truncation (max-w-full + inner
    truncate); keeping overflow:visible prevents slicing their rounded border
    and focus ring vertically or horizontally. Unlayered so it overrides
-   Tailwind's `.block` and `.truncate` utilities on the cell wrapper. */
+   Tailwind's `.block` and `.truncate` utilities on the cell wrapper. A list of
+   chips folds what does not fit and cuts itself, with room for the ring. */
 [data-slot="table-cell"]
-  > [data-cell-wrap="truncate"]:has(> [data-slot="entity-chip"]) {
+  > [data-cell-wrap="truncate"]:has(
+    > :is([data-slot="entity-chip"], [data-slot="overflow-wrap"])
+  ) {
   display: flex;
   align-items: center;
   min-width: 0;
