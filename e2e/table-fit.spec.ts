@@ -247,18 +247,30 @@ for (const [route, columns] of [
         await page.waitForTimeout(120)
         const n = await page
           .locator(columns.map((id) => `td[data-col-id="${id}"]`).join())
-          .evaluateAll(
-            (cells) =>
-              cells.filter((cell) =>
-                [cell, ...cell.querySelectorAll("*")].some(
-                  (el) =>
-                    !el.closest("[data-fold-probe]") &&
-                    el.clientWidth > 0 &&
-                    getComputedStyle(el).textOverflow !== "clip" &&
-                    el.scrollWidth > el.clientWidth + 1
+          .evaluateAll((cells) => {
+            const list = '[data-slot="overflow-list"]'
+            /** What a folded list keeps beside its chips for the focus ring. */
+            const room = (el: Element | null) =>
+              el ? parseFloat(getComputedStyle(el).paddingRight) : 0
+            const isCut = (el: Element) => {
+              if (el.closest("[data-fold-probe]") || el.clientWidth <= 0)
+                return false
+              if (el.matches(list)) {
+                const end = el.getBoundingClientRect().right - room(el)
+                return [...el.children].some(
+                  (chip) => chip.getBoundingClientRect().right > end + 1
                 )
-              ).length
-          )
+              }
+              return (
+                getComputedStyle(el).textOverflow !== "clip" &&
+                el.scrollWidth - room(el.querySelector(list)) >
+                  el.clientWidth + 1
+              )
+            }
+            return cells.filter((cell) =>
+              [cell, ...cell.querySelectorAll("*")].some(isCut)
+            ).length
+          })
         if (n) cut.push(`${mode} ${width}: ${n}`)
       }
       return cut

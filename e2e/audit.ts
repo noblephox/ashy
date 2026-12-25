@@ -51,6 +51,8 @@ export async function waitForHydration(target: Locator) {
  * 3. No overlap: in-flow siblings inside a cell never paint over each other.
  *
  * Returns one line per violation (empty when the page holds).
+ * A folded list keeps 3px at its sides for the focus ring and paints nothing
+ * there: it is measured by its content, and its chips have to stay inside that.
  * Stretched row targets (absolute/fixed), `aria-hidden` measuring copies and
  * anything inside `[data-audit-skip]` are not content and are ignored.
  */
@@ -83,16 +85,24 @@ export async function auditCells(page: Page): Promise<string[]> {
       return true
     }
 
+    /** The box of `el`, without the room a folded list keeps for the ring. */
+    const boxOf = (el: Element) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect()
+      if (el.getAttribute("data-slot") !== "overflow-list")
+        return { left, right, top, bottom }
+      const style = getComputedStyle(el)
+      return {
+        left: left + parseFloat(style.paddingLeft),
+        right: right - parseFloat(style.paddingRight),
+        top,
+        bottom,
+      }
+    }
+
     /** The part of `el` that is actually painted: clipped by every clipping ancestor up to the cell. */
     const painted = (el: Element, cell: Element): Box | null => {
-      const r = el.getBoundingClientRect()
-      if (r.width <= 0 || r.height <= 0) return null
-      const box: Box = {
-        left: r.left,
-        right: r.right,
-        top: r.top,
-        bottom: r.bottom,
-      }
+      const box: Box = boxOf(el)
+      if (box.right <= box.left || box.bottom <= box.top) return null
       for (let node = el.parentElement; node; node = node.parentElement) {
         if (getComputedStyle(node).overflowX !== "visible") {
           const clip = node.getBoundingClientRect()
@@ -135,10 +145,12 @@ export async function auditCells(page: Page): Promise<string[]> {
           for (const el of elements) {
             const parent = el.parentElement
             if (!parent || parent === cell) continue
-            if (getComputedStyle(parent).overflowX !== "visible") continue
+            const folds = parent.getAttribute("data-slot") === "overflow-list"
+            if (!folds && getComputedStyle(parent).overflowX !== "visible")
+              continue
             const box = painted(el, cell)
-            const outer = parent.getBoundingClientRect()
-            if (!box || outer.width <= 0) continue
+            const outer = boxOf(parent)
+            if (!box || outer.right <= outer.left) continue
             const past = Math.max(
               box.right - outer.right,
               outer.left - box.left

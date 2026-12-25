@@ -229,19 +229,26 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
     await page.goto(`${baseURL}/foundations/layout`, {
       waitUntil: "networkidle",
     })
-    const overflows = await page.locator("#spacing ul li").evaluateAll((rows) =>
-      rows.map((li) => {
-        const desc = li.children[2] as HTMLElement
+    // On a phone each tier is a row with its description under it.
+    const list = page.getByRole("list", { name: "Spacing tiers" })
+    await expect(list.locator("p").first()).toBeVisible()
+    const overflows = await list.locator("p").evaluateAll((descriptions) =>
+      descriptions.map((desc) => {
+        const text = document.createRange()
+        text.selectNodeContents(desc)
+        const row = desc.closest("li")!.getBoundingClientRect()
         return {
           text: desc.textContent?.trim(),
-          scrollWidth: desc.scrollWidth,
-          clientWidth: desc.clientWidth,
+          past: Math.max(
+            desc.scrollWidth - desc.clientWidth,
+            text.getBoundingClientRect().right - row.right
+          ),
         }
       })
     )
-    for (const row of overflows) {
-      expect(row.scrollWidth, row.text).toBeLessThanOrEqual(row.clientWidth)
-    }
+    expect(overflows).toHaveLength(4)
+    for (const row of overflows)
+      expect(row.past, row.text).toBeLessThanOrEqual(0)
     await ctx.close()
   })
 

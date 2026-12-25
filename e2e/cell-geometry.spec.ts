@@ -75,3 +75,28 @@ for (const route of ALL_ROUTES) {
     ).toEqual([])
   })
 }
+
+test("the audit sees a chip 3px wider than its folded list, not the list's room for the ring", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/executions", { waitUntil: "networkidle" })
+  await settle(page)
+  expect(await auditCells(page)).toEqual([])
+  const wide = page
+    .locator('td[data-col-id="groupNames"] [data-slot="overflow-list"] > li')
+    .first()
+  await wide.evaluate((item) => {
+    const list = item.parentElement!
+    for (const other of [...list.children].slice(1)) other.remove()
+    const { paddingLeft, paddingRight } = getComputedStyle(list)
+    const room = parseFloat(paddingLeft) + parseFloat(paddingRight)
+    Object.assign((item as HTMLElement).style, {
+      width: `${list.clientWidth - room + 3}px`,
+      maxWidth: "none",
+    })
+  })
+  expect((await auditCells(page)).join()).toContain(
+    "paints 3.0px past its parent ul[overflow-list]"
+  )
+})
