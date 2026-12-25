@@ -415,6 +415,10 @@ for (const way of ["palette", "chip"] as const)
           .first()
           .click()
       await page.waitForURL(/inspect=/)
+      // The palette is a dialog, too, and on a slow machine still closing.
+      await expect(
+        page.getByRole("dialog", { name: "Command palette" })
+      ).toHaveCount(0)
       await expect(dialog).toBeVisible()
       await expect
         .poll(() => dialog.evaluate((el) => el.matches(":focus-within")))
