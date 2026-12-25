@@ -1,3 +1,4 @@
+import type { Edits } from "@/components/kit/form-state"
 import { query, request, segment } from "@/lib/api"
 import type {
   DemoNotification,
@@ -51,7 +52,7 @@ export const demoApi = {
       body: JSON.stringify(payload),
     }),
 
-  updateItem: (id: string, payload: Partial<WorkspaceItem>) =>
+  updateItem: (id: string, payload: Edits<WorkspaceItem>) =>
     request<WorkspaceItem>(`/items/${segment(id)}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
@@ -98,7 +99,7 @@ export const demoApi = {
       body: JSON.stringify(payload),
     }),
 
-  updateRule: (id: string, payload: Partial<RoutingRule>) =>
+  updateRule: (id: string, payload: Edits<RoutingRule>) =>
     request<RoutingRule>(`/rules/${segment(id)}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
@@ -143,7 +144,7 @@ export const demoApi = {
   settings: (signal?: AbortSignal) =>
     request<DemoSettings>("/settings", { signal }),
 
-  updateSettings: (payload: Partial<DemoSettings>) =>
+  updateSettings: (payload: Edits<DemoSettings>) =>
     request<DemoSettings>("/settings", {
       method: "PATCH",
       body: JSON.stringify(payload),

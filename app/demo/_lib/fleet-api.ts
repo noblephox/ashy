@@ -1,3 +1,4 @@
+import type { Edits } from "@/components/kit/form-state"
 import { request, type Fetcher } from "@/lib/api"
 import type {
   AlertGroup,
@@ -9,6 +10,7 @@ import type {
   FleetPolicy,
   FleetSchedule,
   LiveTelemetryRow,
+  PolicyRuleEntry,
   ReportGroupSummary,
   ReportStream,
   ScheduleHeatmapCell,
@@ -69,7 +71,7 @@ export function createFleetApi(fetcher: Fetcher) {
         body: JSON.stringify(body),
       }),
 
-    updateGroup: (id: string, body: Record<string, unknown>) =>
+    updateGroup: (id: string, body: Edits<AlertGroup>) =>
       fetcher<AlertGroup>(`/fleet/groups/${encodeURIComponent(id)}`, {
         method: "PATCH",
         body: JSON.stringify(body),
@@ -94,7 +96,7 @@ export function createFleetApi(fetcher: Fetcher) {
     updatePolicyEntry: (
       policyId: string,
       checkSlug: string,
-      body: Record<string, unknown>
+      body: Edits<PolicyRuleEntry>
     ) =>
       fetcher<FleetPolicy>(
         `/fleet/policies/${encodeURIComponent(policyId)}/entries/${encodeURIComponent(checkSlug)}`,

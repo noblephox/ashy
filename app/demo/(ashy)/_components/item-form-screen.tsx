@@ -176,13 +176,14 @@ export function ItemFormScreen({ initial }: { initial?: WorkspaceItem }) {
     const startedAt = performance.now()
     setSaving(true)
     try {
-      const { concurrency, timeoutMs, webhookSecret, ...rest } = form.draft
+      // An untouched field is undefined here, so it is not sent.
+      const { edits } = form
       const payload = {
-        ...rest,
-        concurrency: concurrency!,
-        timeoutMs: timeoutMs!,
+        ...edits,
+        concurrency: edits.concurrency ?? undefined,
+        timeoutMs: edits.timeoutMs ?? undefined,
         // A new item has none yet: the backend makes it.
-        ...(webhookSecret ? { webhookSecret } : {}),
+        webhookSecret: edits.webhookSecret || undefined,
       }
       const saved = initial
         ? await demoApi.updateItem(initial.id, payload)

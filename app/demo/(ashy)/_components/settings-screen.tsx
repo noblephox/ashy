@@ -120,7 +120,7 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
   const [saving, setSaving] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const guard = useLeaveGuard(form.dirty)
-  const { draft, changes } = form
+  const { edits, changes } = form
 
   /** Checked before asking to save: never two clicks to learn of one mistake. */
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -133,10 +133,11 @@ export function SettingsScreen({ initial }: { initial: DemoSettings }) {
     setSaving(true)
     try {
       const next = await demoApi.updateSettings({
-        ...draft,
-        refreshIntervalSec: draft.refreshIntervalSec!,
-        retentionDays: draft.retentionDays!,
-        exportBatchLimit: draft.exportBatchLimit!,
+        // An untouched field is undefined here, so it is not sent.
+        ...edits,
+        refreshIntervalSec: edits.refreshIntervalSec ?? undefined,
+        retentionDays: edits.retentionDays ?? undefined,
+        exportBatchLimit: edits.exportBatchLimit ?? undefined,
       })
       form.saveAs(next)
       setConfirmOpen(false)

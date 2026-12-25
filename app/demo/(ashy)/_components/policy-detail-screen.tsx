@@ -23,6 +23,7 @@ import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
 import { Facts } from "@/components/kit/facts"
 import { DialogError, useFormErrors } from "@/components/kit/form-errors"
+import { editsOf } from "@/components/kit/form-state"
 import { FieldRow } from "@/components/kit/form-layout"
 import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { NameLine } from "@/components/kit/name-line"
@@ -193,18 +194,11 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
       await bulk.run(
         mode,
         async () => {
-          const entries = policy.entries.filter((entry) =>
-            slugs.includes(entry.checkSlug)
-          )
-          const bySlug = new Map(entries.map((e) => [e.checkSlug, e]))
-          const { done, refused, reason } = await bulkEach(
-            [...bySlug.keys()],
-            (slug) =>
-              fleetApi.updatePolicyEntry(policy.id, slug, {
-                mode,
-                warnThreshold: bySlug.get(slug)?.warnThreshold,
-                criticalThreshold: bySlug.get(slug)?.criticalThreshold,
-              })
+          const picked = policy.entries
+            .map((entry) => entry.checkSlug)
+            .filter((slug) => slugs.includes(slug))
+          const { done, refused, reason } = await bulkEach(picked, (slug) =>
+            fleetApi.updatePolicyEntry(policy.id, slug, { mode })
           )
           const updated = [...done.values()].at(-1)
           if (!updated) throw refused
@@ -213,7 +207,7 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
           toast.add(
             bulkResult(verb, "check", {
               done: done.size,
-              total: bySlug.size,
+              total: picked.length,
               reason,
             })
           )
@@ -338,19 +332,30 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
     reset()
     try {
       const updated = await saveAction.run("entry", () =>
-        fleetApi.updatePolicyEntry(policy.id, lastEntry.checkSlug, {
-          mode: draftMode,
-          warnThreshold: draftWarn,
-          criticalThreshold: draftCritical,
-        })
+        fleetApi.updatePolicyEntry(
+          policy.id,
+          lastEntry.checkSlug,
+          editsOf(
+            {
+              mode: draftMode,
+              warnThreshold: draftWarn,
+              criticalThreshold: draftCritical,
+            },
+            lastEntry
+          )
+        )
       )
       if (!updated) return
+      // As it is now: someone else may have changed the rest of it.
+      const now =
+        updated.entries.find((e) => e.checkSlug === lastEntry.checkSlug) ??
+        lastEntry
       setPolicy(updated)
       setEntryOpen(false)
       router.refresh()
       toast.add({
         title: `Overrode ${lastEntry.checkLabel}`,
-        description: `${CHECK_MODE_MAP[draftMode].label} · Warning ${formatThreshold(draftWarn, lastEntry.unit)}, critical ${formatThreshold(draftCritical, lastEntry.unit)}`,
+        description: `${CHECK_MODE_MAP[now.mode].label} · Warning ${formatThreshold(now.warnThreshold, now.unit)}, critical ${formatThreshold(now.criticalThreshold, now.unit)}`,
         type: "success",
       })
     } catch (err) {

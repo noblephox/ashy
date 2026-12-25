@@ -215,13 +215,17 @@ export function GroupFormScreen({
     const startedAt = performance.now()
     setSaving(true)
     try {
-      const { draft } = form
+      // An untouched field is undefined here, so it is not sent.
+      const { edits } = form
       const payload = {
-        ...draft,
-        name: draft.name.trim(),
-        description: draft.description.trim(),
-        serviceKinds: draft.serviceKinds as ServiceKind[],
-        expiresAt: toIsoTimestamp(draft.expiresAt),
+        ...edits,
+        name: edits.name?.trim(),
+        description: edits.description?.trim(),
+        serviceKinds: edits.serviceKinds as ServiceKind[] | undefined,
+        expiresAt:
+          edits.expiresAt === undefined
+            ? undefined
+            : toIsoTimestamp(edits.expiresAt),
       }
       const saved = initial
         ? await fleetApi.updateGroup(initial.id, payload)

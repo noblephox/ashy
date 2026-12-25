@@ -36,6 +36,7 @@ import { DataTable, type Columns } from "@/components/kit/data-table"
 import { Definition, DefinitionList } from "@/components/kit/definition"
 import { FilterBar, FilterField } from "@/components/kit/filter-bar"
 import { DialogError, useFormErrors } from "@/components/kit/form-errors"
+import { editsOf } from "@/components/kit/form-state"
 import { FieldRow } from "@/components/kit/form-layout"
 import { LeaveGuardDialog, useCloseGuard } from "@/components/kit/leave-guard"
 import { MultiSelect } from "@/components/kit/multi-select"
@@ -605,7 +606,7 @@ export function RulesScreen({
       }
       if (editingRule) {
         const updated = await saveAction.run("save", () =>
-          demoApi.updateRule(editingRule.id, payload)
+          demoApi.updateRule(editingRule.id, editsOf(payload, saved))
         )
         if (!updated) return
         setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))

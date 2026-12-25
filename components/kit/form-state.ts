@@ -124,6 +124,34 @@ function same(a: unknown, b: unknown): boolean {
     : Object.is(a, b)
 }
 
+declare const WHOLE: unique symbol
+
+/** A form's whole draft: a `T`, except where only `Edits<T>` will do. */
+export type Draft<T> = T & { readonly [WHOLE]?: true }
+
+/**
+ * Some of a record's fields: what a save of an existing one sends. Give your
+ * update call this type (`update(id, edits: Edits<Item>)`) and handing it
+ * `form.draft` no longer compiles.
+ */
+export type Edits<T> = Partial<T> & { readonly [WHOLE]?: never }
+
+/**
+ * The fields of a draft that differ from what is saved. `form.edits` is this;
+ * on its own it is for a dialog that keeps its draft itself.
+ */
+export function editsOf<T extends object>(
+  draft: T,
+  saved: { [K in keyof T]: unknown }
+): Edits<T> {
+  const names = Object.keys(draft) as (keyof T)[]
+  return Object.fromEntries(
+    names
+      .filter((name) => !same(draft[name], saved[name]))
+      .map((name) => [name, draft[name]])
+  ) as Edits<T>
+}
+
 function say(value: unknown): string {
   if (typeof value === "boolean") return value ? "on" : "off"
   if (typeof value === "number") return num(value)
@@ -185,12 +213,15 @@ function typedFields(form: HTMLFormElement, early: EarlyAreas) {
  *   <form ref={formRef} method="dialog" noValidate onSubmit={(e) => {
  *     e.preventDefault()
  *     if (!form.check()) return       // marks EVERY wrong field, in one go
- *     try { await save(form.draft) } catch (error) { form.fail(error) }
+ *     try { await save(form.edits) } catch (error) { form.fail(error) }
  *   }}>
  *     <FormGrid left={...} right={...} />
  *     <FormBar form={form}>...</FormBar>
  *
  * - `isNew`: a New page. Nothing is saved yet, so no field says "Was".
+ * - `edits`: what a save sends, the changed fields by name; on a New page all
+ *   of them. The whole `draft` would also put back what someone else changed
+ *   since the form was opened.
  * - `changes`: `{ label, from, to }` for each edited value; their labels go
  *   to `LeaveGuardDialog`, the list itself to a confirm.
  * - `check()`: runs every field's check; `fail(error)`: a refused save (a
@@ -314,8 +345,9 @@ export function useFormState<T extends object>(
   const form = {
     fields,
     isNew,
-    draft,
+    draft: draft as Draft<T>,
     saved,
+    edits: isNew ? (draft as Edits<T>) : editsOf(draft, saved),
     resetSeq,
     errors,
     otherErrors,

@@ -62,6 +62,40 @@ export default function CreateEditPattern() {
       </DocSection>
 
       <DocSection
+        id="save"
+        title="What a save sends"
+        description={
+          <>
+            <code>form.edits</code> holds the changed fields by name, the ones
+            the bar counts. Send those, never the whole{" "}
+            <code>form.draft</code>: it would also put back what someone else
+            changed since the form was opened. Your backend keeps every field
+            it was not sent (<code>PATCH</code>) and answers with the record as
+            it is now. When two people change the same field, the later save
+            wins; if that must not happen, send the version the form opened
+            with and answer 409 when it is an old one:{" "}
+            <code>form.fail</code> shows the answer’s <code>detail</code> in the
+            bar and keeps the draft.
+          </>
+        }
+      >
+        <Code
+          code={`// Typed as Edits<Item>, form.draft does not compile here.
+updateItem: (id: string, edits: Edits<Item>) =>
+  request<Item>(\`/items/\${segment(id)}\`, {
+    method: "PATCH",
+    body: JSON.stringify(edits),
+  }),
+
+await api.updateItem(item.id, form.edits)
+await api.createItem(form.draft)     // a new record: every field
+
+// A dialog that keeps its own draft
+await api.updateRule(rule.id, editsOf(draft, saved))`}
+        />
+      </DocSection>
+
+      <DocSection
         id="errors"
         title="Field errors from the server"
         description={
