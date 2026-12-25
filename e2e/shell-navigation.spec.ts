@@ -241,8 +241,24 @@ test("two visits to one list keep two places", async ({ page, isMobile }) => {
   await openRow(page)
   await fromMenu(page, "/demo/items")
   await page.waitForURL("**/demo/items")
+  // On a busy machine Playwright scrolls a row before it clicks it: the place is
+  // where the list stood when it was pressed.
+  await page.evaluate(() =>
+    addEventListener(
+      "pointerdown",
+      () => {
+        const main = document.getElementById("main")!
+        Object.assign(window, { leftAt: Math.round(main.scrollTop) })
+      },
+      { capture: true, once: true }
+    )
+  )
   await openRow(page)
-  expect(await paintedOnReturn(page, () => page.goBack())).toEqual([0])
+  const leftAt = await page.evaluate(
+    () => (window as unknown as { leftAt: number }).leftAt
+  )
+  expect(leftAt).not.toBe(place)
+  expect(await paintedOnReturn(page, () => page.goBack())).toEqual([leftAt])
   await page.goBack()
   await page.waitForURL("**/demo/items/*")
   expect(await paintedOnReturn(page, () => page.goBack())).toEqual([place])
