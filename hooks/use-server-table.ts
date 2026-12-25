@@ -21,6 +21,8 @@ export type ServerTablePage = {
 
 type Loaded<T> = {
   data: T
+  /** The request for exactly this page; stays when `reload` made it old. */
+  from: string
   /** The requests this data answers; none once `reload` made it old. */
   keys: readonly string[]
   /** From an earlier visit: right to show, and asked for again without a sign. */
@@ -39,11 +41,8 @@ function loadedAs<T extends ServerTablePage>(
   pageSize: number
 ): Loaded<T> {
   const { page } = clampServerPage(data.total, data.page, data.pageSize)
-  return {
-    data,
-    keys:
-      page === data.page ? [asked, requestKey(key, page, pageSize)] : [asked],
-  }
+  const from = requestKey(key, page, pageSize)
+  return { data, from, keys: page === data.page ? [asked, from] : [asked] }
 }
 
 /**
@@ -93,6 +92,9 @@ function remember(name: string, data: ServerTablePage) {
  *   nothing is asked again.
  * - `error` stays until the next good answer, so the strip over the rows does
  *   not blink between two filters that both fail.
+ * - Every press counts: Next, Previous and the jump go on from the page asked
+ *   for, while the range names the rows on screen. After a failure a step
+ *   towards the page that failed asks for it again.
  * - A page past the end turns into the last one, in the URL as well.
  * - Coming back to a list that was turned, sorted or filtered shows its last
  *   answer at once and asks again quietly; only another answer changes the rows.
@@ -147,7 +149,7 @@ export function useServerTable<T extends ServerTablePage>({
     const data = answers.get(`${table}|${asked}`) as T | undefined
     return data
       ? { ...loadedAs(data, asked, key, pageSize), remembered: true }
-      : { data: initial, keys: [initialKey] }
+      : { data: initial, from: initialKey, keys: [initialKey] }
   })
   // `asked`: the request that failed; none while the next one runs.
   const [failure, setFailure] = useState<{
@@ -223,6 +225,19 @@ export function useServerTable<T extends ServerTablePage>({
     if (outOfRange) turnPage.current(paging.page)
   }, [outOfRange, paging.page])
 
+  // The arrows count from the page asked for, not from the one on screen.
+  const target = clampServerPage(data.total, askedPage, pageSize)
+  const failed = failure?.asked === asked
+  const sameList = loaded.from === requestKey(key, paging.page, pageSize)
+  /** The page asked for failed and lies this way, still unseen. */
+  const unseen = (step: 1 | -1) =>
+    failed && (sameList ? (target.page - paging.page) * step > 0 : step === 1)
+  const turn = (step: 1 | -1) => {
+    if (unseen(step)) void reload()
+    else
+      onPageChange(Math.min(target.totalPages, Math.max(1, target.page + step)))
+  }
+
   return {
     data,
     /** Why the newest request failed, as a sentence; null once one lands. */
@@ -234,16 +249,23 @@ export function useServerTable<T extends ServerTablePage>({
     pageSize,
     /** For `<PageSizeSelect>`. */
     rowsPerPage: { value: pageSize, onChange: handlePageSizeChange },
-    /** For `<Pager>`; `count` is the rows on this page. */
+    /** For `<Pager>`; `count` is the rows on this page. `offset` is of the rows
+     *  on screen, `page` and the arrows are of the page asked for. */
     pager: {
-      ...paging,
+      ...target,
+      offset: paging.offset,
+      hasPrev: target.hasPrev || unseen(-1),
+      hasNext: target.hasNext || unseen(1),
       total: data.total,
       pageSize: data.pageSize,
       steady: true,
       loading,
-      onPrev: () => onPageChange(Math.max(1, paging.page - 1)),
-      onNext: () => onPageChange(Math.min(paging.totalPages, paging.page + 1)),
-      onPageChange,
+      onPrev: () => turn(-1),
+      onNext: () => turn(1),
+      onPageChange: (to: number) => {
+        if (failed && to === target.page) void reload()
+        else onPageChange(to)
+      },
     },
   }
 }

@@ -105,7 +105,7 @@ Cell geometry & cursor rules: `docs/DESIGN_GUIDELINES.md` §6.
   - **Opening order:** `defaultSort` on `ListTable` (the `sort` of your `useSearchState` defaults), `initialSorting` on `DataTable`. Nothing shows it as set; clearing another sort goes back to it.
   - **Names:** `NameLine` `secondary` takes short IDs/slugs, never long URLs or paths. Avoid 2-line stacking on desktop when room exists.
   - **Phone:** without `mobileRow` a table builds its rows from its columns. Where they need other facts, `mobileRow` returns a `<PhoneRow>` (`name`, `badge`, `facts`, `end`, and `menu={<RowMenu />}` on tables with one), never a fragment or a grid of your own. Keep `facts` (here and in `EntityRow`) to 2–3 concise items.
-- **Stationary `Pager`:** Never call `afterPageChange`. Pass loaded `data.page`/`data.page_size` (not optimistic URL state) to `ListTable` `pager`.
+- **Stationary `Pager`:** Never call `afterPageChange`. Spread `table.pager` of `useServerTable`: its range names the loaded rows, its arrows go on from the page asked for.
 - **One row-action pattern (`tests/screen-rules.test.ts` kept in every downstream app; `tests/row-actions-rule.test.ts` for demo detail parity):**
   - **Detail-page entities:** `rowHref` (no `RowMenu`); add `selection` + `bulkActions` iff the detail page has action buttons.
   - **Small rows with actions:** `onRowOpen` opens the row's editor; with more to do than that, also a `RowMenu` (never of one entry; put it in a column with `meta: { cellKind: "menu", priority: 1, hideable: false }`) + `rowEvents={rowMenuOpeners(...)}` + `selection` + `bulkActions`.

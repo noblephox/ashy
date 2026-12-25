@@ -156,6 +156,9 @@ function capturePagerAnchor(
  * - When `onPageChange` (plus `page` & `totalPages`, or derivable from `total`
  * and `pageSize`) is passed, the range is a button that opens a compact
  * "Go to page" popover so operators can jump directly to any page.
+ * - Every press counts while an answer is awaited: `page`, `hasPrev` and
+ *   `hasNext` are of the page asked for, `offset` and `count` of the rows on
+ *   screen. Only the repeats of a held key wait for the answer (`loading`).
  * - The arrows use `aria-disabled` at the ends (never `disabled`) so keyboard
  * focus never drops to `<body>` when reaching the first or last page.
  */
@@ -189,7 +192,7 @@ export function Pager({
   hasNext: boolean
   onPrev: () => void
   onNext: () => void
-  /** 1-based current page (enables jump-to-page popover when paired with `onPageChange`). */
+  /** 1-based page asked for (enables jump-to-page popover when paired with `onPageChange`). */
   page?: number
   /** Rows per page (used to derive `totalPages` / `page` when omitted). */
   pageSize?: number
@@ -203,7 +206,7 @@ export function Pager({
   summary?: React.ReactNode
   /** Keep the range and the (disabled) arrows on one page too. */
   steady?: boolean
-  /** True while the table's next page is still loading (defers footer scroll compensation). */
+  /** True while the table's next page is still loading (defers footer scroll compensation, and holds back a held key). */
   loading?: boolean
   /** @deprecated The pager has one style. */
   compact?: boolean
@@ -223,9 +226,9 @@ export function Pager({
   })
   const navRef = useRef<HTMLElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const navStateRef = useRef({ hasPrev, hasNext, onPrev, onNext })
+  const navStateRef = useRef({ hasPrev, hasNext, onPrev, onNext, loading })
   useEffect(() => {
-    navStateRef.current = { hasPrev, hasNext, onPrev, onNext }
+    navStateRef.current = { hasPrev, hasNext, onPrev, onNext, loading }
   })
 
   useEffect(() => {
@@ -305,6 +308,11 @@ export function Pager({
       }
 
       const state = navStateRef.current
+      // A held key must not race through the pages.
+      if (event.repeat && state.loading) {
+        event.preventDefault()
+        return
+      }
       if (event.key === "ArrowLeft" && state.hasPrev) {
         event.preventDefault()
         capturePagerAnchor(nav, { skipAtTop: true })
@@ -516,6 +524,11 @@ export function Pager({
 
   const resolvedTotalPages = knownTotalPages ?? 1
   const resolvedPage = knownPage ?? 1
+  // Behind `page` while the page asked for is on its way.
+  const shownPage =
+    safePageSize !== undefined
+      ? Math.floor(offset / safePageSize) + 1
+      : resolvedPage
 
   const canJump = Boolean(
     onPageChange &&
@@ -565,7 +578,7 @@ export function Pager({
     if (!Number.isFinite(parsed)) return
     const clamped = Math.min(resolvedTotalPages, Math.max(1, parsed))
     setJumpOpen(false)
-    if (clamped !== resolvedPage) {
+    if (clamped !== resolvedPage || clamped !== shownPage) {
       capturePagerAnchor(navRef.current)
       onPageChange(clamped)
     }
@@ -577,6 +590,11 @@ export function Pager({
       aria-label={label}
       data-pager="bottom"
       data-slot="pager"
+      onKeyDown={(event) => {
+        // Enter held on an arrow presses it again and again.
+        if (event.key === "Enter" && event.repeat && loading)
+          event.preventDefault()
+      }}
       className={cn(
         "inline-flex h-8 shrink-0 items-center gap-1 text-sm text-muted-foreground pointer-coarse:h-10",
         className
@@ -618,7 +636,7 @@ export function Pager({
               <button
                 type="button"
                 data-pager-jump=""
-                aria-label={`${range}, page ${num(resolvedPage)} of ${num(resolvedTotalPages)}. Jump to page`}
+                aria-label={`${range}, page ${num(shownPage)} of ${num(resolvedTotalPages)}. Jump to page`}
                 className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg px-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums transition-[color,background-color,box-shadow] duration-150 outline-none hover:bg-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-halo aria-expanded:bg-hover aria-expanded:text-foreground @max-[420px]/foot:px-1.5 pointer-coarse:h-10"
               />
             }

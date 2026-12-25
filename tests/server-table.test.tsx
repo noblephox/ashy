@@ -196,6 +196,52 @@ describe("useServerTable", () => {
     expect(calls[1].page).toBe(3)
   })
 
+  it("every press counts from the page asked for, and the range stays with the rows", async () => {
+    const { calls, go, onPageChange, result } = setup()
+    const pager = () => result.current.pager
+    pager().onNext()
+    expect(onPageChange).toHaveBeenLastCalledWith(2)
+    go("", "2")
+    pager().onNext()
+    expect(onPageChange).toHaveBeenLastCalledWith(3)
+    go("", "3")
+    expect(pager()).toMatchObject({ page: 3, offset: 0, hasNext: false })
+    pager().onPrev()
+    expect(onPageChange).toHaveBeenLastCalledWith(2)
+    await calls.at(-1)!.answer(["third"], { page: 3 })
+    expect(pager()).toMatchObject({ page: 3, offset: 40, hasNext: false })
+    go("sorted", "1")
+    pager().onNext()
+    expect(onPageChange).toHaveBeenLastCalledWith(2)
+    expect(pager()).toMatchObject({ offset: 40, hasPrev: false })
+  })
+
+  it("after a failure Next and the jump ask for the failed page again, Previous goes back", async () => {
+    const { calls, go, onPageChange, result } = setup()
+    go("", "3")
+    await calls[0].fail()
+    expect(result.current.pager.hasNext).toBe(true)
+    act(() => result.current.pager.onNext())
+    expect(calls[1].page).toBe(3)
+    await calls[1].fail()
+    act(() => result.current.pager.onPageChange(3))
+    expect(calls).toHaveLength(3)
+    await calls[2].fail()
+    expect(onPageChange).not.toHaveBeenCalled()
+    act(() => result.current.pager.onPrev())
+    expect(onPageChange).toHaveBeenLastCalledWith(2)
+  })
+
+  it("after a filter that failed Next asks for its first page, not its second", async () => {
+    const { calls, go, onPageChange, result } = setup()
+    go("a")
+    await calls[0].fail()
+    expect(result.current.pager.hasPrev).toBe(false)
+    act(() => result.current.pager.onNext())
+    expect(calls[1]).toMatchObject({ key: "a", page: 1 })
+    expect(onPageChange).not.toHaveBeenCalled()
+  })
+
   it("rows from before a write are never taken for current", async () => {
     const { calls, go, rows, result } = setup()
     act(() => void result.current.reload())

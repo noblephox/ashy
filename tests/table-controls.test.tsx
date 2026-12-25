@@ -251,6 +251,32 @@ describe("Pager", () => {
     expect(onPrev).toHaveBeenCalledTimes(1)
   })
 
+  it("a held arrow key waits for the answer, a new press does not", () => {
+    const onNext = vi.fn()
+    const pager = (loading: boolean) => (
+      <Pager
+        total={100}
+        offset={0}
+        count={10}
+        page={2}
+        pageSize={10}
+        hasPrev
+        hasNext
+        loading={loading}
+        onPrev={vi.fn()}
+        onNext={onNext}
+      />
+    )
+    const { rerender } = render(pager(true))
+    fireEvent.keyDown(window, { key: "ArrowRight", repeat: true })
+    expect(onNext).not.toHaveBeenCalled()
+    fireEvent.keyDown(window, { key: "ArrowRight" })
+    expect(onNext).toHaveBeenCalledTimes(1)
+    rerender(pager(false))
+    fireEvent.keyDown(window, { key: "ArrowRight", repeat: true })
+    expect(onNext).toHaveBeenCalledTimes(2)
+  })
+
   it("keeps aria-live='polite' outside the jump button as a sibling sr-only span inside nav", () => {
     const { container } = render(
       <Pager
@@ -458,7 +484,9 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
       '[data-slot="table-strip"]'
     )!
     const surface = container.querySelector<HTMLElement>(".surface")!
-    const foot = container.querySelector<HTMLElement>('[data-slot="table-foot"]')!
+    const foot = container.querySelector<HTMLElement>(
+      '[data-slot="table-foot"]'
+    )!
     expect(surface).not.toContainElement(strip)
     expect(surface).not.toContainElement(foot)
 
@@ -476,7 +504,9 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
 
     // Right-clicking the table header opens the columns-only context menu.
     expect(
-      document.querySelector('[data-slot="dropdown-menu-content"][data-columns-menu]')
+      document.querySelector(
+        '[data-slot="dropdown-menu-content"][data-columns-menu]'
+      )
     ).toBeNull()
     const thead = surface.querySelector("thead")!
     fireEvent.contextMenu(thead, { clientX: 120, clientY: 120 })
@@ -512,7 +542,9 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     const strip = container.querySelector<HTMLElement>(
       '[data-slot="table-strip"]'
     )!
-    const foot = container.querySelector<HTMLElement>('[data-slot="table-foot"]')!
+    const foot = container.querySelector<HTMLElement>(
+      '[data-slot="table-foot"]'
+    )!
     expect(document.querySelector('[data-slot="bulk-bar"]')).toBeNull()
 
     fireEvent.contextMenu(container.querySelector("tbody tr")!)
@@ -572,7 +604,9 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     }
 
     const { container } = render(<MultiColTable />)
-    const foot = container.querySelector<HTMLElement>('[data-slot="table-foot"]')!
+    const foot = container.querySelector<HTMLElement>(
+      '[data-slot="table-foot"]'
+    )!
     const colsBtn = foot.querySelector<HTMLButtonElement>(
       '[data-slot="table-foot-columns"]'
     )!
@@ -625,7 +659,9 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     fireEvent.keyDown(menu, { key: "Escape" })
     await waitFor(() =>
       expect(
-        document.querySelector('[data-slot="dropdown-menu-content"][data-columns-menu]')
+        document.querySelector(
+          '[data-slot="dropdown-menu-content"][data-columns-menu]'
+        )
       ).toBeNull()
     )
     await waitFor(() => expect(document.activeElement).toBe(colsBtn))
@@ -644,12 +680,16 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     colsBtn.focus()
     fireEvent.keyDown(thead, { key: "F10", shiftKey: true })
     expect(
-      document.querySelector('[data-slot="dropdown-menu-content"][data-columns-menu]')
+      document.querySelector(
+        '[data-slot="dropdown-menu-content"][data-columns-menu]'
+      )
     ).not.toBeNull()
     fireEvent.pointerDown(document.body)
     await waitFor(() =>
       expect(
-        document.querySelector('[data-slot="dropdown-menu-content"][data-columns-menu]')
+        document.querySelector(
+          '[data-slot="dropdown-menu-content"][data-columns-menu]'
+        )
       ).toBeNull()
     )
     await waitFor(() => expect(document.activeElement).toBe(colsBtn))
@@ -690,9 +730,7 @@ describe("ListTable layout, right-click menus and bottom pager", () => {
     expect(screen.queryByRole("checkbox", { name: "Select alpha" })).toBeNull()
 
     // Once in Select Mode (e.g. via footer Select trigger), right-click toggles selection instead.
-    fireEvent.click(
-      container.querySelector('[data-slot="table-foot-select"]')!
-    )
+    fireEvent.click(container.querySelector('[data-slot="table-foot-select"]')!)
     fireEvent.contextMenu(firstRow)
     expect(onRowMenu).toHaveBeenCalledTimes(1)
     expect(
@@ -788,12 +826,18 @@ describe("FilterBar pills", () => {
 
     // Opens the dropdown with left checkboxes and no Select all / Clear footer.
     fireEvent.click(document.getElementById("state")!)
-    const menu = document.querySelector<HTMLElement>('[data-slot="select-content"]')!
+    const menu = document.querySelector<HTMLElement>(
+      '[data-slot="select-content"]'
+    )!
     // Two options, no search: the list fits them, floored at the pill.
     expect(menu).toHaveClass("w-max", "min-w-(--anchor-width)")
-    expect(menu.querySelectorAll('[data-slot="option-checkbox"]')).toHaveLength(2)
+    expect(menu.querySelectorAll('[data-slot="option-checkbox"]')).toHaveLength(
+      2
+    )
     expect(
-      menu.querySelectorAll('[data-slot="option-checkbox"][data-checked="true"]')
+      menu.querySelectorAll(
+        '[data-slot="option-checkbox"][data-checked="true"]'
+      )
     ).toHaveLength(2)
     expect(screen.queryByRole("button", { name: "Select all" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Clear state" })).toBeNull()
