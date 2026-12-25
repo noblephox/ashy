@@ -44,7 +44,7 @@ import {
   parseFilterRules,
   type FilterFieldSchema,
 } from "@/lib/filter-engine"
-import { num, withUnit } from "@/lib/format"
+import { num, plural, withUnit } from "@/lib/format"
 import {
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
@@ -1408,7 +1408,7 @@ export function bulkMarkExecutions(
 ): { updated: number } {
   const store = getStore()
   const keySet = new Set(keys)
-  let updated = 0
+  const changed: FleetExecution[] = []
   for (const ex of store.executions) {
     if (!keySet.has(ex.key)) continue
     if (action === "ack") {
@@ -1418,8 +1418,9 @@ export function bulkMarkExecutions(
       ex.source = "replay"
       ex.firedAt = demoNow()
     }
-    updated++
+    changed.push(ex)
   }
+  const updated = changed.length
   if (updated > 0) {
     store.auditLogs.unshift({
       id: `aud-${++store.auditSeq}`,
@@ -1427,8 +1428,8 @@ export function bulkMarkExecutions(
       actor,
       action: "update",
       resourceType: "execution",
-      resourceId: keys[0] ?? "batch",
-      summary: `${action === "ack" ? "Acknowledged" : "Queued replay for"} ${updated} executions`,
+      resourceId: changed[0].key,
+      summary: `${action === "ack" ? "Acknowledged" : "Queued replay for"} ${updated === 1 ? `execution ${changed[0].key}` : plural(updated, "execution")}`,
     })
   }
   return { updated }
@@ -1640,7 +1641,7 @@ export function triggerGroupReEval(
     severity: "ok",
     region: group.region === "ALL" ? "US-EAST" : group.region,
     target: group.name,
-    detail: `Re-evaluated ${group.matchedStreams} streams under ${group.policyName}`,
+    detail: `Re-evaluated ${plural(group.matchedStreams, "stream")} under ${group.policyName}`,
     durationMs: 312,
   })
   store.auditLogs.unshift({
@@ -1662,13 +1663,14 @@ export function bulkGroupStatus(
 ): { updated: number } {
   const store = getStore()
   const set = new Set(ids)
-  let updated = 0
+  const changed: AlertGroup[] = []
   for (const g of store.groups) {
     if (!set.has(g.id) || g.status === "expired") continue
     g.status = action
     g.updatedAt = demoNow()
-    updated++
+    changed.push(g)
   }
+  const updated = changed.length
   if (updated > 0) {
     store.auditLogs.unshift({
       id: `aud-${++store.auditSeq}`,
@@ -1676,8 +1678,8 @@ export function bulkGroupStatus(
       actor,
       action: action === "paused" ? "pause" : "resume",
       resourceType: "group",
-      resourceId: ids[0] ?? "batch",
-      summary: `${action === "paused" ? "Paused" : "Resumed"} ${updated} alert groups`,
+      resourceId: changed[0].id,
+      summary: `${action === "paused" ? "Paused" : "Resumed"} ${updated === 1 ? `alert group ${changed[0].name}` : plural(updated, "alert group")}`,
     })
   }
   return { updated }

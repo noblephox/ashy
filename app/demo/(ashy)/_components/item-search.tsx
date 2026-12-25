@@ -115,7 +115,7 @@ export function ItemSearch() {
           id: group.id,
           label: group.name,
           secondary: group.id,
-          detail: `${GROUP_STATUS_MAP[group.status].label} · ${group.region} · ${group.policyName}`,
+          detail: `${GROUP_STATUS_MAP[group.status].label} · ${group.region === "ALL" ? "All regions" : group.region} · ${group.policyName}`,
           href: `/demo/groups/${group.id}`,
         }))
     },

@@ -33,7 +33,7 @@ export default function DemoReportGroupLoading() {
             {
               label: "Group health",
               value: <LoadingText>89.1%</LoadingText>,
-              hint: blank("30-day average"),
+              hint: blank("Average of its streams"),
             },
           ]}
         />

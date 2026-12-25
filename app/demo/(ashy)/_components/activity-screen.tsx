@@ -66,7 +66,7 @@ const ACTIVITY_URL_DEFAULTS = {
 }
 
 const SCOPE_OPTIONS: { value: "errors" | "changes"; label: string }[] = [
-  { value: "errors", label: "Errors" },
+  { value: "errors", label: "Needs attention" },
   { value: "changes", label: "Changes" },
 ]
 

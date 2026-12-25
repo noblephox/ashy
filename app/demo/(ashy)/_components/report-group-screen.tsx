@@ -393,7 +393,7 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
               label: "Group health",
               value: `${decimal(group.healthPct, 1)}%`,
               tone: healthTone(group.healthPct),
-              hint: "30-day average",
+              hint: "Average of its streams",
             },
           ]}
         />

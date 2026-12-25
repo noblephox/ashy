@@ -371,7 +371,8 @@ export function ItemDetailScreen({
                   <Time iso={item.maintenanceDate} />
                 </Definition>
                 <Definition label="Next run (UTC)">
-                  <Time iso={item.nextRunAt} />
+                  {/* A paused item keeps the date for Resume, but will not run. */}
+                  <Time iso={item.status === "paused" ? "" : item.nextRunAt} />
                 </Definition>
               </DefinitionList>
             </CardContent>

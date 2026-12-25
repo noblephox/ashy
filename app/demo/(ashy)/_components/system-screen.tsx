@@ -98,7 +98,7 @@ const EVENT_KIND_LABELS: Record<EngineEventRow["kind"], string> = {
   policy_sync: "Policy sync",
   baseline_reset: "Baseline reset",
   job_finish: "Job finish",
-  alert_sent: "Alert sent",
+  alert_sent: "Notification",
 }
 
 const AUDIT_ACTION_LABELS: Record<AuditLogRow["action"], string> = {
