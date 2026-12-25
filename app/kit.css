@@ -837,27 +837,41 @@ textarea:-webkit-autofill:focus {
    The control must be positioned (Button is `relative`). Neighbours keep
    8px apart (or 40px pitch) so two hit areas never overlap; guarded by
    e2e/touch-targets.spec.ts. */
-/* A filled button's edge: 1.5px of the fill, a 1.5px gap that shows whatever the
+/* A filled button's edge: 1px of the fill, a 1.5px gap that shows whatever the
    button stands on, then the fill. The element is `relative` with a clear border
    (`border-(length:--fill-edge)`) and its fill clipped to the padding box, so the
    fill's corners run along the ring's; the ring is drawn on the border box and
-   takes its corners. A screen of whole pixels gets 1px and 1px: it would draw
-   1.5 as 1 beside a gap of 2. */
+   takes its corners. A screen of whole pixels gets a gap of 1px. */
 @utility fill-ring {
-  --fill-line: 1.5px;
-  --fill-edge: 3px;
+  --fill-edge: 2.5px;
+  --fill-color: var(--primary);
   @media (max-resolution: 1.49dppx) {
-    --fill-line: 1px;
     --fill-edge: 2px;
   }
   &::before {
     content: "";
     position: absolute;
     inset: calc(var(--fill-edge) * -1);
-    border: var(--fill-line) solid var(--primary);
+    border: 1px solid var(--fill-color);
     border-radius: inherit;
     pointer-events: none;
     transition: border-color var(--transition-duration-150) var(--ease-out);
+  }
+  /* A 1px line on a curve is spread over half-lit pixels and looks thinner than
+     its straight parts. This second ring lies on the first, but its corners are
+     rounder, so it only adds there. (By touch `::after` is the hit area, on
+     screens too fine to need it.) */
+  @media not (pointer: coarse) {
+    &:not(:disabled, [aria-disabled="true"])::after {
+      content: "";
+      position: absolute;
+      inset: calc(1px - var(--fill-edge));
+      border-radius: inherit;
+      box-shadow: 0 0 0 1px var(--fill-color);
+      opacity: 0.55;
+      pointer-events: none;
+      transition: box-shadow var(--transition-duration-150) var(--ease-out);
+    }
   }
 }
 

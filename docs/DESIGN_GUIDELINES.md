@@ -188,7 +188,7 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 ### Button Variants & Sizes (`components/ui/button.tsx`)
 | Variant | Usage |
 |---|---|
-| `default` | Single primary action per view or dialog (`fill-ring bg-primary text-primary-foreground`: `1.5px` of the fill, a see-through `1.5px`, then the fill; `1px` each on a screen of whole pixels, so it does not look fat beside an outlined button) |
+| `default` | Single primary action per view or dialog (`fill-ring bg-primary text-primary-foreground`: `1px` of the fill, a see-through `1.5px`, then the fill; `1px` each on a screen of whole pixels, so it does not look fat beside an outlined button) |
 | `outline` | Secondary actions, Cancel/Discard, table toolbars, icon-button row triggers |
 | `set` | Active/latched outlined control pill (`border-control-set-line bg-control-set`, e.g. active filter pills) |
 | `secondary` | Lower-emphasis positive actions (a selected toggle is a `Toggle`, not a secondary button) |
