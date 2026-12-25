@@ -48,7 +48,7 @@ import {
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useRowsPerPage } from "@/hooks/use-page-size-pref"
 import { useSearchState } from "@/hooks/use-search-state"
-import { num } from "@/lib/format"
+import { nounFor, num } from "@/lib/format"
 
 export { hiddenByWidth } from "@/components/kit/table-core"
 
@@ -570,15 +570,13 @@ function DataTableView<TData extends RowData>({
     [filteredRows]
   )
   const totalPages = Math.max(1, Math.ceil(total / safePageSize))
-  const totalOne = props.selectionNoun?.one ?? "item"
-  const totalOther = props.selectionNoun?.other ?? "items"
   const resolvedSummary =
     summary !== undefined ? (
       summary
     ) : showTotal && total > 0 ? (
       <>
         <span className="font-medium text-foreground">{num(total)}</span>{" "}
-        {total === 1 ? totalOne : totalOther}
+        {nounFor(total, props.selectionNoun ?? "item")}
       </>
     ) : null
 

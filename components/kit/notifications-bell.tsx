@@ -38,7 +38,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
-import { ago, fullStamp, num } from "@/lib/format"
+import { ago, fullStamp, inSentence, num } from "@/lib/format"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { safeHref } from "@/lib/safe-href"
 import { dismissShellOverlays } from "@/lib/shortcuts"
@@ -347,7 +347,7 @@ export function NotificationsBell({
         {/* Bounded, focusable, named. */}
         <FadeScroll
           contain
-          label={`Latest ${label.toLowerCase()}`}
+          label={`Latest ${inSentence(label)}`}
           className={cn(
             "max-h-[min(26rem,60dvh)] min-w-0 rounded-none",
             sorted === null && !failed && "min-h-48"
@@ -363,7 +363,7 @@ export function NotificationsBell({
                 className="grid gap-2 p-3"
                 role="status"
                 aria-busy="true"
-                aria-label={`Loading ${label.toLowerCase()}...`}
+                aria-label={`Loading ${inSentence(label)}...`}
               >
                 {Array.from({ length: 3 }, (_, i) => (
                   <Skeleton key={i} className="h-14 w-full" />

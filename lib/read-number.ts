@@ -12,7 +12,15 @@
 const SPACES = /[\s\p{Zs}]+/gu
 const MARKS = /\p{Cf}/gu
 
-type Signs = { decimal: string; group: string; sizes: string; affixes: string[] }
+type Signs = {
+  decimal: string
+  group: string
+  sizes: string
+  affixes: string[]
+}
+
+const tidy = (text: string) =>
+  text.replace(MARKS, "").replace(SPACES, " ").trim()
 
 function signsOf(locale: string, format?: Intl.NumberFormatOptions): Signs {
   const plain = new Intl.NumberFormat(locale).formatToParts(1234567890.5)
@@ -27,8 +35,27 @@ function signsOf(locale: string, format?: Intl.NumberFormatOptions): Signs {
     affixes: new Intl.NumberFormat(locale, format)
       .formatToParts(1)
       .filter((p) => ["currency", "percentSign", "unit"].includes(p.type))
-      .map((p) => p.value),
+      // `percent` (lib/format.ts) writes "%" in every locale.
+      .flatMap((p) => (p.type === "percentSign" ? [p.value, "%"] : [p.value]))
+      .map(tidy),
   }
+}
+
+/** The text with 0 to 9 for the locale's own digits (fa, ar, bn, mr, my...). */
+export function plainDigits(text: string, locale: string): string {
+  if (!/[^\P{Nd}0-9]/u.test(text)) return text
+  const own = [
+    ...new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210),
+  ].reverse()
+  return (
+    text
+      .replace(/\p{Nd}/gu, (digit) => {
+        const value = own.indexOf(digit)
+        return value < 0 ? digit : String(value)
+      })
+      // Arabic, Persian and fullwidth ones are read in any locale.
+      .replace(/[٠-٩۰-۹０-９]/g, (digit) => String(digit.charCodeAt(0) % 16))
+  )
 }
 
 /** What the locale prints between groups of digits. */
@@ -71,16 +98,18 @@ export function readNumber(
   }
 ): string | null {
   const signs = signsOf(locale, format)
-  let rest = text.replace(MARKS, "").replace(SPACES, " ").trim()
+  // The Arabic signs are read as the plain ones they stand for.
+  const point = signs.decimal === "٫" ? "." : signs.decimal
+  const comma = signs.group === "٬" ? "," : signs.group
+  let rest = tidy(text)
   rest = bare(rest, [unit ?? "", ...signs.affixes])
   const sign = /^[-−－‒–—﹣+＋﹢]/u.exec(rest)?.[0]
   if (sign) rest = bare(rest.slice(1).trim(), signs.affixes)
-  rest = rest
-    .replace(/[٠-٩۰-۹０-９]/g, (digit) => String(digit.charCodeAt(0) % 16))
-    .replace(/[．٫]/g, signs.decimal)
-    .replace(/[，٬]/g, signs.group || ",")
+  rest = plainDigits(rest, locale)
+    .replace(/[．٫]/g, point)
+    .replace(/[，٬]/g, comma || ",")
     .replace(/’/g, "'")
-  const group = signs.group.replace(/[\s\p{Zs}]/u, " ").replace("’", "'")
+  const group = comma.replace(/[\s\p{Zs}]/u, " ").replace("’", "'")
   if (ownGroups && group) rest = rest.split(group).join("")
   // Still being typed, or the end of a sentence: "1," and "2500."
   rest = rest.replace(/(\d)[.,]$/, "$1")

@@ -82,7 +82,7 @@ import { useKept } from "@/hooks/use-kept"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useTableColumnBudget } from "@/hooks/use-table-column-budget"
 import type { RowSelection } from "@/hooks/use-row-selection"
-import { num } from "@/lib/format"
+import { num, type Noun } from "@/lib/format"
 import { isListWide, subscribeListTurn } from "@/lib/list-turn"
 import { withMinDuration } from "@/lib/min-duration"
 import { safeHref } from "@/lib/safe-href"
@@ -180,8 +180,9 @@ export type TableProps<T> = {
   ) => React.ReactNode
   /** A bulk action is running (`useBulkRunner().busy`): the bar is busy. */
   bulkBusy?: boolean
-  /** "3 items selected". */
-  selectionNoun?: { one: string; other: string }
+  /** "3 items selected": "item", or `{ one: "policy", other: "policies" }`
+   *  where an s does not make the plural. `bulkResult` takes the same. */
+  selectionNoun?: Noun
   /** The row checkbox's name ("Select invoice 2041"); default "Select "
    *  and the text of the row's name column (`rowName`), else "Select row". */
   selectLabel?: (row: T) => string

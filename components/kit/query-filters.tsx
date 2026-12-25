@@ -58,7 +58,7 @@ import {
   type FilterOption,
   type FilterRule,
 } from "@/lib/filter-engine"
-import { num } from "@/lib/format"
+import { inSentence, num } from "@/lib/format"
 import { afterPress, pressTarget } from "@/lib/press"
 import { cn } from "@/lib/utils"
 
@@ -191,8 +191,8 @@ function OptionsEditor<Row>({
                 onHoldWidth?.()
                 setQuery(e.target.value)
               }}
-              placeholder={`Search ${field.label.toLowerCase()}...`}
-              aria-label={`Search ${field.label}`}
+              placeholder={`Search ${inSentence(field.label)}...`}
+              aria-label={`Search ${inSentence(field.label)}`}
               aria-controls={listId}
               className={cn(
                 "h-8 pl-8 text-sm text-ellipsis shadow-none max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden",
@@ -347,7 +347,7 @@ function InputEditor<Row>({
         onChange={(e) =>
           setDraft((d) => d.map((x, i) => (i === at ? e.target.value : x)))
         }
-        placeholder={field.placeholder ?? `Enter ${field.label.toLowerCase()}...`}
+        placeholder={field.placeholder ?? `Enter ${inSentence(field.label)}...`}
         aria-label={label}
         translate={field.mono ? "no" : undefined}
         className={cn(

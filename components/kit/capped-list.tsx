@@ -7,7 +7,7 @@ import { ChevronDownIcon } from "lucide-react"
 import { LinkButton } from "@/components/kit/link-button"
 import { Button } from "@/components/ui/button"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
-import { num } from "@/lib/format"
+import { listNoun, num, type NounForms } from "@/lib/format"
 import { DURATION, EASE_OUT } from "@/lib/motion"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
@@ -65,7 +65,8 @@ export function ShowAllButton({
   className,
 }: {
   capped: Pick<Capped, "folds" | "expanded" | "total" | "toggle" | "hold">
-  noun: string
+  /** Plural ("fires"), or both forms, as `selectionNoun` takes them. */
+  noun: string | NounForms
   /** The id of the list it expands. */
   controls?: string
   /** Optional override for the collapsed button label. */
@@ -139,7 +140,7 @@ export function ShowAllButton({
       />
       {capped.expanded
         ? "Show fewer"
-        : (expandLabel ?? `Show all ${num(capped.total)} ${noun}`)}
+        : (expandLabel ?? `Show all ${num(capped.total)} ${listNoun(noun, capped.total)}`)}
     </Button>
   )
 }
@@ -188,7 +189,8 @@ export function CappedList<T>({
   moreLabel?: string
   /** Shown when `items` is empty (returns `null` when omitted). */
   empty?: React.ReactNode
-  noun: string
+  /** Plural ("fires"), or both forms, as `selectionNoun` takes them. */
+  noun: string | NounForms
   getKey: (item: T, index: number) => React.Key
   renderItem: (item: T, index: number) => React.ReactNode
   id?: string
@@ -285,7 +287,7 @@ export function CappedList<T>({
           variant="outline"
           className="w-fit"
         >
-          {moreLabel ?? `View all ${num(resolvedTotal)} ${noun}`}
+          {moreLabel ?? `View all ${num(resolvedTotal)} ${listNoun(noun, resolvedTotal)}`}
         </LinkButton>
       ) : !linkMode && (capped.folds || showCeilingNote) ? (
         <div className="flex flex-wrap items-center gap-3">
@@ -295,13 +297,14 @@ export function CappedList<T>({
             controls={listId}
             expandLabel={
               ceilingHit
-                ? `Show ${num(expandableItems.length)} of ${num(resolvedTotal)} ${noun}`
+                ? `Show ${num(expandableItems.length)} of ${num(resolvedTotal)} ${listNoun(noun, resolvedTotal)}`
                 : undefined
             }
           />
           {showCeilingNote ? (
             <p className="text-xs text-muted-foreground tabular-nums">
-              Showing {num(shown.length)} of {num(resolvedTotal)} {noun}
+              Showing {num(shown.length)} of {num(resolvedTotal)}{" "}
+              {listNoun(noun, resolvedTotal)}
             </p>
           ) : null}
         </div>

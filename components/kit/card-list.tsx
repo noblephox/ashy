@@ -19,7 +19,7 @@ import { useRowsPerPage } from "@/hooks/use-page-size-pref"
 import { useKept } from "@/hooks/use-kept"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 import { useSearchState } from "@/hooks/use-search-state"
-import { num } from "@/lib/format"
+import { nounFor, num, type Noun } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /** Whole rows of cards in two, three and four columns. */
@@ -65,8 +65,9 @@ export type CardListProps<T> = {
   pageSizeKey?: string
   /** Sort and page in the URL, as on `DataTable`. A string is a key prefix. */
   urlState?: boolean | string
-  /** The count when everything fits on one page: "8 groups". */
-  noun?: { one: string; other: string }
+  /** The count when everything fits on one page, "8 groups": "group", or
+   *  `{ one: "policy", other: "policies" }`. */
+  noun?: Noun
   cols?: React.ComponentProps<typeof CardGrid>["cols"]
   min?: React.ComponentProps<typeof CardGrid>["min"]
   className?: string
@@ -143,7 +144,7 @@ function CardListView<T>({
   pageSize = CARD_PAGE_SIZES[0],
   pageSizeOptions = CARD_PAGE_SIZES,
   pageSizeKey,
-  noun = { one: "item", other: "items" },
+  noun = "item",
   cols,
   min,
   className,
@@ -296,7 +297,7 @@ function CardListView<T>({
                 <span className="font-medium text-foreground">
                   {num(total)}
                 </span>{" "}
-                {total === 1 ? noun.one : noun.other}
+                {nounFor(total, noun)}
               </>
             )
           }

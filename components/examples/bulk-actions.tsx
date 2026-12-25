@@ -11,7 +11,7 @@ import { NoMatches } from "@/components/kit/states"
 import { StatusBadge, defineStatuses } from "@/components/kit/status-badge"
 import { toastUndo } from "@/components/kit/undo-toast"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { num } from "@/lib/format"
+import { num, plural } from "@/lib/format"
 import { confirmNames, namesSummary } from "@/lib/selection"
 
 type WorkspaceItem = {
@@ -82,7 +82,7 @@ export function BulkActionsExample() {
     const target = new Set(ids)
     setItems((list) => list.map((item) => (target.has(item.id) ? { ...item, status: "paused" } : item)))
     toastUndo({
-      title: `Paused ${ids.length} ${ids.length === 1 ? NOUN.one : NOUN.other}`,
+      title: `Paused ${plural(ids.length, NOUN)}`,
       description: namesSummary(ids),
       type: "success",
       onUndo: () => setItems(previous),
@@ -94,7 +94,7 @@ export function BulkActionsExample() {
     const target = new Set(ids)
     setItems((list) => list.filter((item) => !target.has(item.id)))
     toastUndo({
-      title: `Deleted ${ids.length} ${ids.length === 1 ? NOUN.one : NOUN.other}`,
+      title: `Deleted ${plural(ids.length, NOUN)}`,
       description: namesSummary(ids),
       onUndo: () => setItems(previous),
     })

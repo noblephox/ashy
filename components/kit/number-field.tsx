@@ -189,6 +189,8 @@ export function NumberField({
       unit,
       ownGroups,
     })
+  /** What the field printed, as Base UI reads it: it knows few locales' digits. */
+  const plain = (printed: string) => readText(printed, true) ?? printed
   /** What is wrong with a text, given what was read from it. */
   const problemOf = (text: string, read: string | null, kept: string) => {
     const still = kept ? `; ${kept} is still set` : ""
@@ -266,10 +268,10 @@ export function NumberField({
       ownGroupsRef.current =
         ownGroups ||
         (figure !== null &&
-          /\d$/.test(text) &&
+          /\p{Nd}$/u.test(text) &&
           figure === readText(text, true))
       // Until it can be read, the value is the one before the edit.
-      const read = problem || figure === null ? start : figure
+      const read = problem || figure === null ? plain(start) : figure
       setNote(null)
       refusedRef.current = null
       setDraft({ text, read, problem })
@@ -335,7 +337,9 @@ export function NumberField({
             } else if (said && heldRef.current !== null) {
               // What is sent is what the box shows.
               settle()
-              const text = print(heldRef.current)
+              const limited = print(heldRef.current)
+              const text = plain(limited)
+              setDraft({ text: limited, read: text, problem: null })
               props.onChange?.({
                 nativeEvent: new Event("input"),
                 currentTarget: { value: text },

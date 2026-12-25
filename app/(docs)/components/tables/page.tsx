@@ -286,7 +286,8 @@ export default function TablesPage() {
             stay visible. Delete confirms with the first ten names and how many
             more, and ends with an Undo toast that brings back exactly those
             rows. <code>bulkResult</code> words every other toast, also when
-            only some went through. Actions are <code>BulkButton</code>s; when the bar goes away, focus moves to the
+            only some went through, with the table&apos;s{" "}
+            <code>selectionNoun</code>. Actions are <code>BulkButton</code>s; when the bar goes away, focus moves to the
             table.
           </>
         }

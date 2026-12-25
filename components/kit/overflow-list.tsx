@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/popover"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { measureFold } from "@/lib/fold"
-import { num } from "@/lib/format"
+import { listNoun, num, type NounForms } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /** Gap between items (`gap-1`), in px (the fold maths is in lib/fold.ts). */
@@ -93,8 +93,10 @@ export function OverflowList({
   children: React.ReactNode
   /** Each item's text, in order, for the popover search. */
   texts?: readonly string[]
-  /** Plural noun for the button's name and the popover title ("tags"). */
-  noun?: string
+  /** For the button's name and the popover title: plural ("tags"), or both
+   *  forms (`{ one: "policy", other: "policies" }`), so that one alone that
+   *  has no room reads "1 policy". */
+  noun?: string | NounForms
   /** Lines before folding (1 in table cells, 2 elsewhere). */
   lines?: number
   /** A hard cap on visible items as well (never folds just one: with max+1 all show). */
@@ -180,7 +182,7 @@ export function OverflowList({
       data-fold-lines={lines}
       data-fold-cap={cap}
       data-fold-n={n}
-      data-fold-noun={noun}
+      data-fold-noun={listNoun(noun, n)}
       data-folded={measured ? "" : undefined}
       suppressHydrationWarning
       className={cn("relative w-full min-w-0", className)}
@@ -215,7 +217,7 @@ export function OverflowList({
       <ul
         data-slot="overflow-list"
         data-lines={lines}
-        aria-label={ariaLabel ?? noun}
+        aria-label={ariaLabel ?? listNoun(noun)}
         // The first-paint script folds this list before React is here.
         suppressHydrationWarning
         // One line (a table cell) never wraps once measured: if the cell
@@ -362,7 +364,7 @@ function AllPopover({
   size: "xs" | "sm"
   items: React.ReactNode[]
   texts?: readonly string[]
-  noun: string
+  noun: string | NounForms
   rest: number
   /** No item fits beside the button: it reads "50 tags" instead of "+50 more". */
   summary?: boolean
@@ -380,6 +382,7 @@ function AllPopover({
   const hasSearchText =
     Boolean(texts) ||
     Boolean(searchTexts?.some((text) => text.trim().length > 0))
+  const counted = `${num(items.length)} ${listNoun(noun, items.length)}`
   const searchable = items.length > searchAt && hasSearchText
   const q = deferredQuery.trim().toLowerCase()
   const shown = useMemo(() => {
@@ -418,11 +421,11 @@ function AllPopover({
             size={size}
             aria-label={
               summary
-                ? `Show all ${num(items.length)} ${noun}`
-                : `Show all ${num(items.length)} ${noun} (${num(rest)} more)`
+                ? `Show all ${counted}`
+                : `Show all ${counted} (${num(rest)} more)`
             }
           >
-            {summary ? `${num(items.length)} ${noun}` : undefined}
+            {summary ? counted : undefined}
           </MoreControl>
         }
       />
@@ -444,7 +447,7 @@ function AllPopover({
             id={`${id}-title`}
             className="text-xs leading-4 text-muted-foreground tabular-nums"
           >
-            All {num(items.length)} {noun}
+            All {counted}
           </p>
           {searchable ? (
             <div className="relative">
@@ -457,8 +460,8 @@ function AllPopover({
                 type="text"
                 autoComplete="off"
                 spellCheck={false}
-                aria-label={`Search ${noun}`}
-                placeholder={`Search ${noun}...`}
+                aria-label={`Search ${listNoun(noun)}`}
+                placeholder={`Search ${listNoun(noun)}...`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className={cn(
@@ -492,7 +495,7 @@ function AllPopover({
             "-mx-2 -mt-1.5 max-h-73 rounded-none px-2 pt-1.5",
             truncated ? "-mb-1.5 pb-1.5" : "-mb-2 pb-2"
           )}
-          label={`All ${noun}`}
+          label={`All ${listNoun(noun)}`}
         >
           {visible.length ? (
             // One item per row: long names read in full width,
@@ -512,7 +515,7 @@ function AllPopover({
             </ul>
           ) : (
             <p className="px-3 py-5 text-center text-sm leading-5 text-muted-foreground">
-              No {noun} match
+              No {listNoun(noun)} match
             </p>
           )}
         </FadeScroll>
@@ -522,7 +525,7 @@ function AllPopover({
             className="-mx-2 border-t border-border px-2 pt-1.5 text-xs text-muted-foreground tabular-nums"
           >
             Showing first {num(MAX_POPOVER_ITEMS)} of {num(shown.length)}{" "}
-            {searchable ? "matching — refine search to narrow" : noun}
+            {searchable ? "matching — refine search to narrow" : listNoun(noun)}
           </p>
         ) : null}
       </PopoverContent>

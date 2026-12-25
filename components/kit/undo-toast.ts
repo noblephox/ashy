@@ -9,7 +9,7 @@ import { withMinDuration } from "@/lib/min-duration"
  * "Deleted 2 of 3 items": it brings back two, not "2 of 3".
  */
 const TAKEN_AWAY =
-  /^(?:deleted|removed|archived|revoked)\s+(?![\d,]+ of )(.+)$/i
+  /^(?:deleted|removed|archived|revoked)\s+(?!\p{Nd}[\p{Nd}\p{P}\p{Zs}]* of )(.+)$/iu
 
 /**
  * A toast with an Undo button (§5 Menus, §6.5: "An Undo toast appears after

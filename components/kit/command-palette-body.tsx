@@ -42,7 +42,7 @@ import {
   type PaletteSearch,
   type PaletteSearchItem,
 } from "@/lib/commands"
-import { plural } from "@/lib/format"
+import { inSentence, plural } from "@/lib/format"
 import { safeHref } from "@/lib/safe-href"
 import { MODES } from "@/lib/themes"
 import { cn } from "@/lib/utils"
@@ -549,7 +549,7 @@ export default function CommandPaletteBody({
             >
               <SearchIcon aria-hidden />
               <span className="min-w-0 truncate">
-                Search {source.name.toLowerCase()} for “{text}”
+                Search {inSentence(source.name)} for “{text}”
               </span>
               <SearchState status={status} empty={!items.length} />
             </CommandItem>

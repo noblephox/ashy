@@ -102,7 +102,7 @@ export default function CopyPage() {
             },
             {
               rule: "“3 items selected”, “48 items”",
-              why: "Real counts with plural(): never “3 item(s)” and never a bare number without its noun.",
+              why: "Real counts with plural(): never “3 item(s)” and never a bare number without its noun. Where an s is not enough, give both forms: { one: \"policy\", other: \"policies\" }.",
             },
             {
               rule: "Nouns the panel defines keep their capital",

@@ -19,6 +19,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Skeleton } from "@/components/ui/skeleton"
+import { inSentence } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /*
@@ -360,7 +361,7 @@ export function FieldNote({
   const line =
     typeof was === "string"
       ? said
-        ? `${said}; ${was.charAt(0).toLowerCase()}${was.slice(1)}`
+        ? `${said}; ${inSentence(was)}`
         : was
       : undefined
   if (was)

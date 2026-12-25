@@ -25,7 +25,7 @@ import { toast } from "@/components/ui/toast"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMinimumBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
-import { num } from "@/lib/format"
+import { nounFor, num, plural, type Noun } from "@/lib/format"
 import { MIN_ACTION_MS, withMinDuration } from "@/lib/min-duration"
 import { afterMotion, DURATION } from "@/lib/motion"
 import { offPageCount } from "@/lib/selection"
@@ -137,7 +137,7 @@ const BulkBarWaiting = createContext(false)
  */
 export function BulkBar({
   count,
-  noun = { one: "row", other: "rows" },
+  noun = "row",
   onClear,
   offPage = 0,
   busy = false,
@@ -153,7 +153,8 @@ export function BulkBar({
   count: number
   /** Selected rows not on the page shown (DataTable / ListTable pass it). */
   offPage?: number
-  noun?: { one: string; other: string }
+  /** What a row is: "rule", or `{ one: "policy", other: "policies" }`. */
+  noun?: Noun
   onClear: () => void
   /** An action is running (`useBulkRunner().busy`): the bar is aria-busy. */
   busy?: boolean
@@ -195,8 +196,8 @@ export function BulkBar({
   )
   const selected =
     count > 0
-      ? `${everything ? "All " : ""}${num(count)} ${count === 1 ? noun.one : noun.other} selected`
-      : `Select ${noun.other}`
+      ? `${everything ? "All " : ""}${plural(count, noun)} selected`
+      : `Select ${nounFor(0, noun)}`
   const what = off ? `${selected} · ${off}` : selected
   const waiting = open && Boolean(all?.busy)
 
@@ -646,7 +647,7 @@ export function BulkBar({
       <span ref={anchor} hidden />
       <span ref={status} className="sr-only" role="status">
         {waiting && all
-          ? `Selecting all ${num(all.count)} ${all.count === 1 ? noun.one : noun.other}`
+          ? `Selecting all ${plural(all.count, noun)}`
           : count
             ? what
             : notice}

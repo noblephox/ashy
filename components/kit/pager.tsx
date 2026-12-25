@@ -19,6 +19,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { ashyMeta } from "@/lib/ashy-meta"
 import { num } from "@/lib/format"
 import {
   DEFAULT_PAGE_SIZE,
@@ -26,6 +27,7 @@ import {
   MAX_PAGE_SIZE,
   MIN_PAGE_SIZE,
 } from "@/lib/page-size-prefs"
+import { plainDigits } from "@/lib/read-number"
 import { cn } from "@/lib/utils"
 
 export {
@@ -679,7 +681,10 @@ export function Pager({
                   value={draftPage}
                   onFocus={(event) => event.currentTarget.select()}
                   onChange={(event) => {
-                    const digits = event.target.value.replace(/[^\d]/g, "")
+                    const digits = plainDigits(
+                      event.target.value,
+                      ashyMeta.numbers.locale
+                    ).replace(/\D/g, "")
                     setDraftPage(digits)
                   }}
                   className="h-8 min-w-0 flex-1 px-2.5 text-sm tabular-nums max-sm:h-10 max-sm:text-base pointer-coarse:h-10 pointer-coarse:text-base"

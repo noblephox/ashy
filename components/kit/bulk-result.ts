@@ -1,6 +1,6 @@
 import { toastUndo } from "@/components/kit/undo-toast"
 import { ApiError, describeError } from "@/lib/api"
-import { num, plural } from "@/lib/format"
+import { num, plural, type Noun } from "@/lib/format"
 import { namesSummary } from "@/lib/selection"
 
 /**
@@ -13,18 +13,20 @@ const say = (verb: string, rows: string, { to }: BulkVerb) =>
   [verb, rows, to].filter(Boolean).join(" ")
 
 /** "Could not pause 3 items": the title when none went through. */
-export const bulkFailed = (verb: BulkVerb, noun: string, total: number) =>
+export const bulkFailed = (verb: BulkVerb, noun: Noun, total: number) =>
   `Could not ${say(verb.todo, plural(total, noun), verb)}`
 
 /**
  * The toast after an action on several rows, the same words for every one:
  * all of them ("Paused 3 items"), only some ("Paused 2 of 3 items", a warning)
- * or none. `reason` is the first refusal's. Leave the selection alone, so that
+ * or none. `noun` is the table's `selectionNoun`: a bare word gets an s, so
+ * give `{ one: "policy", other: "policies" }` where that is not the plural.
+ * `reason` is the first refusal's. Leave the selection alone, so that
  * the refused rows stay ticked.
  */
 export function bulkResult(
   verb: BulkVerb,
-  noun: string,
+  noun: Noun,
   { done, total, reason }: { done: number; total: number; reason?: string }
 ) {
   if (done === total) {
@@ -80,7 +82,7 @@ export async function bulkEach<T>(
  * is what "Try again" takes up.
  */
 export function toastBulkDeleted(
-  noun: string,
+  noun: Noun,
   {
     deleted,
     total,

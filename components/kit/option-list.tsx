@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/popover"
 import { WidgetScroll } from "@/components/ui/scroll-area"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
-import { num } from "@/lib/format"
+import { inSentence, num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /**
@@ -232,7 +232,7 @@ export function OptionList({
     syncOnOpen()
     setAlign(endsItsRow(field?.anchorRef?.current) ? "end" : "start")
   }
-  const fieldLabel = field?.label?.toLowerCase()
+  const fieldLabel = field?.label ? inSentence(field.label) : undefined
   const explicitNoun = noun && noun !== "options" ? noun : undefined
   const named = Boolean(field?.active && summary)
 

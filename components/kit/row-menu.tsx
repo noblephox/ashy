@@ -30,6 +30,7 @@ import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { useMenuPoint, type MenuPoint } from "@/hooks/use-menu-point"
 import { useMinimumBusy } from "@/hooks/use-pending-phase"
 import { withMinDuration } from "@/lib/min-duration"
+import { inSentence } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { safeHref } from "@/lib/safe-href"
 
@@ -94,7 +95,7 @@ function runItem(item: RowMenuItem): Promise<void> | undefined {
   }
   const failed = () => {
     toast.add({
-      title: `Could not ${item.label.toLowerCase()}`,
+      title: `Could not ${inSentence(item.label)}`,
       description: item.destructive
         ? "Nothing to undo. Try again, or reload to see where it stands."
         : "Try again, or reload to see where it stands.",

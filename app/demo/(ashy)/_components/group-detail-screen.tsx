@@ -44,7 +44,7 @@ import { toast } from "@/components/ui/toast"
 import { EntityRow } from "@/components/widgets/entity-row"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { describeError } from "@/lib/api"
-import { DASH, compact, decimal, plural, withUnit } from "@/lib/format"
+import { DASH, compact, decimal, inSentence, plural, withUnit } from "@/lib/format"
 
 const REEVAL_STATUS_MAP = defineStatuses<AlertGroup["reEvalJob"]["status"]>({
   idle: { label: "Idle", tone: "neutral" },
@@ -93,7 +93,7 @@ export function GroupDetailScreen({
       })
     } catch (err) {
       toast.add({
-        title: `Could not ${target === "active" ? resumeVerb.toLowerCase() : "pause"} ${group.name}`,
+        title: `Could not ${target === "active" ? inSentence(resumeVerb) : "pause"} ${group.name}`,
         description: describeError(err),
         type: "error",
       })

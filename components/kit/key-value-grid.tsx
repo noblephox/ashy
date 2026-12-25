@@ -13,7 +13,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import { DASH, isNumericValue, num } from "@/lib/format"
+import { DASH, inSentence, isNumericValue, num } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 type Values = Record<string, unknown>
@@ -80,7 +80,8 @@ function Value({
     const texts = value.map((item) => String(item))
     return (
       <OverflowList
-        noun={label.toLowerCase()}
+        aria-label={label}
+        noun={inSentence(label)}
         texts={texts}
         className="w-full"
       >
@@ -217,7 +218,7 @@ export function KeyValueGrid({
           return (
             <Fragment key={key}>
               {index > 0 ? " · " : null}
-              {labelOf(key).toLowerCase()}{" "}
+              {inSentence(labelOf(key))}{" "}
               <span
                 translate={isMono ? "no" : undefined}
                 className={cn(numeric && "tabular-nums", isMono && "font-mono")}
