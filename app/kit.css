@@ -859,16 +859,18 @@ textarea:-webkit-autofill:focus {
   }
   /* A 1px line on a curve is spread over half-lit pixels and looks thinner than
      its straight parts. This second ring lies on the first, but its corners are
-     rounder, so it only adds there. (By touch `::after` is the hit area, on
-     screens too fine to need it.) */
+     less round, so it only adds there, and on the outside: the gap stays as wide
+     as it is. (By touch `::after` is the hit area, on screens too fine to need it.) */
   @media not (pointer: coarse) {
     &:not(:disabled, [aria-disabled="true"])::after {
       content: "";
       position: absolute;
-      inset: calc(1px - var(--fill-edge));
+      /* The radius of the button on a box 1px larger, the ring inside its border. */
+      inset: calc(-1px - var(--fill-edge));
+      border: 1px solid transparent;
       border-radius: inherit;
-      box-shadow: 0 0 0 1px var(--fill-color);
-      opacity: 0.55;
+      box-shadow: inset 0 0 0 1px var(--fill-color);
+      opacity: 0.5;
       pointer-events: none;
       transition: box-shadow var(--transition-duration-150) var(--ease-out);
     }
