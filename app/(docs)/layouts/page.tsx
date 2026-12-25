@@ -138,7 +138,7 @@ const SCREENS = [
     href: "/demo/items/item-001",
     title: "Detail",
     pattern: "/patterns/detail-page",
-    body: "Back link, mono title with its copy button and status badge, Pause/Delete/Edit actions, Facts strip, and a calm non-sticky MainAside (width=\"md\") with Metadata.",
+    body: 'Back link, mono title with its copy button and status badge, Pause/Delete/Edit actions, Facts strip, and a calm non-sticky MainAside (width="md") with Metadata.',
     sketch: [
       "‹ Items",
       "catalog-sync ⧉ [Active] sync",
@@ -239,9 +239,9 @@ export default function LayoutsPage() {
       lead={
         <p>
           The built-in <span className="font-mono text-sm">Demo</span>{" "}
-          (Operations Fleet) showcase demonstrates a complete internal operations
-          panel: overview, executions, multi-layer reports, alert groups,
-          inheritance policies, schedules with a 7×24 UTC heatmap, live
+          (Operations Fleet) showcase demonstrates a complete internal
+          operations panel: overview, executions, multi-layer reports, alert
+          groups, inheritance policies, schedules with a 7×24 UTC heatmap, live
           telemetry streaming, multi-table system logs, item CRUD, routing
           rules, activity audit logs, and grouped settings. Every screen is
           built strictly from the kit against an in-memory mock store in{" "}
@@ -309,10 +309,12 @@ export default function LayoutsPage() {
             <code>AppShell</code> wraps the shadcn Sidebar: the product mark on
             top, grouped nav with attention badges, and the operator at the
             foot. A slim top bar holds the sidebar toggle, breadcrumb (Fleet
-            &amp; policies / Items / New), the ⌘K palette trigger, notifications bell, and
-            theme switcher. It auto-folds to an icon rail below 1280px (⌘B) and
-            becomes a sheet on phones. Only the content under the top bar
-            scrolls.
+            &amp; policies / Items / New), the ⌘K palette trigger, notifications
+            bell, and theme switcher. It auto-folds to an icon rail below 1280px
+            (⌘B) and becomes a sheet on phones. Only the content under the top
+            bar scrolls. What the layout reads for the bell and the badges goes
+            through <code>orNull</code>: when one fails, the panel stays, the
+            badge is left out and the bell offers Retry.
           </>
         }
       >

@@ -190,6 +190,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 
 | Invariant | Guard |
 |---|---|
+| What the frame reads itself may fail: each read of the layout goes through `orNull`, the panel stays, the bell says why it has no list and asks again, a count that is not known has no badge | `tests/frame-reads.test.tsx`, `e2e/frame-reads.spec.ts` |
 | A page that is being opened shows it after `150ms`, however it is opened: a line under the top bar and nothing else; the pressed row keeps no fill. A second press on the same link asks nothing again | `tests/page-opening.test.tsx` |
 | The page the server sent stays, with what was typed into it, when the shell comes alive first. A context above the page never changes its value: one that can (sidebar, theme, crumbs) holds a store (`hooks/use-value-store.ts`) | `e2e/served-page.spec.ts` |
 | Auth modes (`public`, `headers`, `proxy`, scoped SSO) enforce `X-Proxy-Secret` in non-public modes, accept `X-Forwarded-User`, validate `?next=` strictly via `safeReturnUrl`, and keep `<LoginScreen>` busy through redirect | `tests/auth-flow.test.tsx`, `tests/proxy-trust.test.ts` |

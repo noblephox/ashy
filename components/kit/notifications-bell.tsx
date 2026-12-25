@@ -108,11 +108,12 @@ export function NotificationsBell({
   empty = "Nothing yet.",
   now,
 }: {
-  /** null while the first load runs. */
+  /** null while the first load runs, and when it failed (`error`). */
   items: readonly Notification[] | null
   unread: number
+  /** Why there is no list; shown, with Retry, while `items` is null or empty. */
   error?: string | null
-  onRetry?: () => void
+  onRetry?: () => Promise<unknown> | void
   onMarkRead?: (item: Notification, read: boolean) => Promise<void> | void
   /**
    * Offer "Mark unread" on read rows (default). False when the backend can
@@ -142,6 +143,7 @@ export function NotificationsBell({
     prevPathRef.current = pathname
     if (pathname !== null) dismissShellOverlays("route")
   }, [pathname])
+  const failed = Boolean(error) && !items?.length
   const [open, setOpen] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
   const [pendingIds, setPendingIds] = useState<ReadonlySet<Notification["id"]>>(
@@ -152,6 +154,7 @@ export function NotificationsBell({
   const unreadRef = useRef(unread)
   const openRef = useRef(open)
   const markAllHadFocusRef = useRef(false)
+  const retryHadFocusRef = useRef(false)
   const focusedRowIdRef = useRef<Notification["id"] | null>(null)
   // Only animate the unread dot when transitioning 0 -> >0 after initial mount
   // so SSR / hard reloads with existing unread items never pop on paint.
@@ -166,11 +169,17 @@ export function NotificationsBell({
     openRef.current = open
     if (!open) {
       markAllHadFocusRef.current = false
+      retryHadFocusRef.current = false
       focusedRowIdRef.current = null
       return
     }
     const popover = popoverRef.current
     if (!popover) return
+    if (!failed && retryHadFocusRef.current) {
+      retryHadFocusRef.current = false
+      if (!popover.contains(document.activeElement))
+        focusPopoverFallback(popover)
+    }
     if (!unread && !markingAll && markAllHadFocusRef.current) {
       markAllHadFocusRef.current = false
       if (
@@ -192,7 +201,7 @@ export function NotificationsBell({
         focusPopoverFallback(popover)
       }
     }
-  }, [open, unread, markingAll, items, pendingIds, onOpenChange])
+  }, [open, unread, failed, markingAll, items, pendingIds, onOpenChange])
   const change = (next: boolean) => {
     setOpen(next)
     onOpenChange?.(next)
@@ -238,7 +247,14 @@ export function NotificationsBell({
     : null
   // The list says that there is nothing (or why it failed); the head does not
   // say it again.
-  const nothing = !unread && sorted?.length === 0
+  const nothing = !unread && (failed || sorted?.length === 0)
+  const state = unread
+    ? `: ${num(unread)} unread`
+    : failed
+      ? ": could not be loaded"
+      : items
+        ? ": nothing unread"
+        : ""
   const safeAllHref = safeHref(allHref)
 
   return (
@@ -252,11 +268,7 @@ export function NotificationsBell({
                   variant="ghost"
                   size="icon"
                   className="relative"
-                  aria-label={
-                    unread
-                      ? `${label}: ${num(unread)} unread`
-                      : `${label}: nothing unread`
-                  }
+                  aria-label={`${label}${state}`}
                 />
               }
             />
@@ -277,7 +289,7 @@ export function NotificationsBell({
           ) : null}
         </TooltipTrigger>
         <TooltipContent side="bottom" align="end">
-          {label}
+          {failed ? `${label}${state}` : label}
         </TooltipContent>
       </Tooltip>
       <PopoverContent
@@ -338,11 +350,11 @@ export function NotificationsBell({
           label={`Latest ${label.toLowerCase()}`}
           className={cn(
             "max-h-[min(26rem,60dvh)] min-w-0 rounded-none",
-            sorted === null && "min-h-48"
+            sorted === null && !failed && "min-h-48"
           )}
         >
           <LoadingGate
-            loading={sorted === null}
+            loading={sorted === null && !failed}
             delayMs={150}
             minVisibleMs={350}
             fadeOutMs={150}
@@ -359,8 +371,17 @@ export function NotificationsBell({
               </div>
             }
           >
-            {sorted === null ? null : error && !sorted.length ? (
-              <div role="alert" className="grid justify-items-start gap-2 p-3">
+            {failed ? (
+              <div
+                role="alert"
+                className="grid justify-items-start gap-2 p-3"
+                onFocus={() => {
+                  retryHadFocusRef.current = true
+                }}
+                onBlur={(event) => {
+                  if (event.relatedTarget) retryHadFocusRef.current = false
+                }}
+              >
                 <p className="flex items-start gap-2 text-sm text-danger-fg">
                   <CircleAlertIcon
                     className="mt-0.5 size-4 shrink-0"
@@ -378,7 +399,7 @@ export function NotificationsBell({
                   </ActionButton>
                 ) : null}
               </div>
-            ) : !sorted.length ? (
+            ) : sorted === null ? null : !sorted.length ? (
               <div className="px-3 py-6 text-sm text-muted-foreground">
                 {empty}
               </div>

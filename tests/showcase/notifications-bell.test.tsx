@@ -89,6 +89,34 @@ describe("NotificationsBell", () => {
     expect(screen.queryByText("Nothing yet.")).toBeNull()
   })
 
+  it("a list that never came is not 'nothing unread', and Retry gives the keyboard on", async () => {
+    function Bell() {
+      const [items, setItems] = useState<Notification[] | null>(null)
+      return (
+        <NotificationsBell
+          items={items}
+          unread={0}
+          error={items ? null : "Could not load notifications: down."}
+          onRetry={() => setItems(ITEMS)}
+          onMarkAllRead={() => {}}
+        />
+      )
+    }
+    render(<Bell />)
+    fireEvent.click(
+      screen.getByRole("button", { name: "Notifications: could not be loaded" })
+    )
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load notifications: down."
+    )
+    const retry = screen.getByRole("button", { name: "Retry" })
+    act(() => retry.focus())
+    await act(async () => fireEvent.click(retry))
+    await screen.findByText("export-bundler failed")
+    expect(screen.queryByRole("alert")).toBeNull()
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
   it("opening a read notice changes nothing", async () => {
     const onMarkRead = await openBell({})
     fireEvent.click(

@@ -39,7 +39,7 @@ Configure defaults in `lib/ashy-meta.ts` (`ashyMeta.auth`) and override at runti
 
 ### Layout (`app/(ashy)/layout.tsx`)
 
-Read `getAuthConfig()`, `getOperatorName()` and `getAuthMethod()` once in your server layout. Pass `auth` (with the method) to `<AshyProvider>`, which turns a `401` from `/api/*` into a fresh sign-in, and let `signOutFor()` decide whether this request gets a **Sign out** action:
+Read `getAuthConfig()`, `getOperatorName()` and `getAuthMethod()` once in your server layout. Pass `auth` (with the method) to `<AshyProvider>`, which turns a `401` from `/api/*` into a fresh sign-in, and let `signOutFor()` decide whether this request gets a **Sign out** action. Backend reads in the layout go through `orNull()` (`lib/server-api.ts`): a `401` there takes nothing away, the bell's own request from the browser gets the `401` too and leads to the sign-in:
 
 ```tsx
 import { AppShell } from "@/components/kit/app-shell"

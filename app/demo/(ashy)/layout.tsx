@@ -36,6 +36,7 @@ import { OperatorBadge } from "@/components/kit/operator"
 import { kitConfig } from "@/kit.config"
 import { num } from "@/lib/format"
 import { getOperator } from "@/lib/operator"
+import { orNull } from "@/lib/server-api"
 
 const DEMO_NAV: NavGroup[] = [
   {
@@ -166,23 +167,27 @@ export default async function DemoLayout({
   const defaultOpen =
     sidebarState === undefined ? true : sidebarState === "true"
   const [notifications, overview, verifiedOperator] = await Promise.all([
-    serverDemoApi.notifications(),
-    serverDemoApi.overview(),
+    // Each may fail alone: the panel stays, the bell asks again by itself.
+    orNull(serverDemoApi.notifications()),
+    orNull(serverDemoApi.overview()),
     getOperator(),
   ])
   const operator = verifiedOperator ?? DEMO_OPERATOR_NAME
 
+  // Not known is no badge; the next refresh reads it again.
+  const attention = overview?.totals.attention ?? 0
+
   const nav: NavGroup[] = DEMO_NAV.map((group) => ({
     ...group,
     items: group.items.map((item) =>
-      item.href === "/demo/items" && overview.totals.attention > 0
+      item.href === "/demo/items" && attention > 0
         ? {
             ...item,
-            badge: overview.totals.attention,
+            badge: attention,
             badgeLabel:
-              overview.totals.attention === 1
+              attention === 1
                 ? "1 needs attention"
-                : `${num(overview.totals.attention)} need attention`,
+                : `${num(attention)} need attention`,
           }
         : item
     ),
