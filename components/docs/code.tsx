@@ -117,7 +117,7 @@ export async function Code({
   return (
     <div
       className={cn(
-        "grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-lg border bg-card has-[.code-block:focus-visible]:ring-3 has-[.code-block:focus-visible]:ring-halo",
+        "grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-lg border bg-card has-[.code-block:focus-visible]:ring-2 has-[.code-block:focus-visible]:ring-ring",
         className
       )}
     >

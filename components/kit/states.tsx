@@ -275,7 +275,7 @@ export function NoMatches({ what = "rows" }: { what?: string }) {
   return (
     <div
       data-slot="no-matches"
-      className="flex h-28 items-center justify-center surface p-(--surface-pad) text-center text-sm text-muted-foreground in-data-[slot=card-content]:p-0 in-[.surface,[data-slot=card]]:bg-transparent in-[.surface,[data-slot=card]]:shadow-none in-[.surface,[data-slot=card]]:ring-0 in-[td,[data-table-home]]:contents"
+      className="flex h-28 items-center justify-center surface-alone p-(--surface-pad) text-center text-sm text-muted-foreground in-data-[slot=card-content]:p-0 in-[td,[data-table-home]]:contents"
     >
       <span>No {what} match these filters.</span>
     </div>

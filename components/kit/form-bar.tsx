@@ -737,7 +737,7 @@ export function FormBar({
                   key={statusKey}
                   className={cn(
                     // The line is as wide as the bar; its focus ring hugs the words.
-                    "-mx-1 -my-0.5 block w-fit rounded-sm px-1 py-0.5 transition-[color,box-shadow] duration-150 ease-out group-focus-visible/status:ring-3 group-focus-visible/status:ring-halo",
+                    "-mx-1 -my-0.5 block w-fit rounded-sm px-1 py-0.5 transition-[color,box-shadow] duration-150 ease-out group-focus-visible/status:ring-2 group-focus-visible/status:ring-ring",
                     statusAnim.animate &&
                       "animate-in duration-150 ease-out fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none"
                   )}

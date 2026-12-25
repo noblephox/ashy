@@ -72,7 +72,7 @@ Loaded in `app/layout.tsx` via `next/font/google` with `subsets: ["latin", "cyri
 | Utility / Token | Definition | When to use |
 |---|---|---|
 | `surface` | `rounded-xl bg-card text-card-foreground ring-1 ring-card-edge` | Standalone framed panels, tables, lists |
-| `surface-alone` | `surface`, but nothing inside a `td`, `.surface` or `Card` | A message that brings its own card where its list has none (`EmptyState`) |
+| `surface-alone` | `surface`, but nothing inside a `td`, `.surface` or `Card` | A message that brings its own card where its list has none (`EmptyState`, `NoMatches`) |
 | `surface-divided` | `grid gap-px overflow-clip rounded-xl bg-surface-line ring-1 ring-card-edge` | Hairline-divided strips (`StatGrid`, `Facts`, `KpiStrip`) |
 | `shadow-popup` + `border-popup-line` | Control-grade outline (`--popup-line`, solved against `--popover` across Crisp / Balanced / Soft) + quiet omnidirectional shadow (`--popup-shadow`) lifts overlays cleanly over Light and Dark cards | All floating overlays: dialogs, alert dialogs, sheets, drawers, popovers, menus, selects, comboboxes, tooltips (`border-tooltip-edge`), bulk bar, floating sidebar (`border-sidebar-float-edge`), chart tooltips |
 | `shadow-toast` | Tight low-spread shadow (`--toast-shadow`) | Toasts floating over tables |

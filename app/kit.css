@@ -398,7 +398,7 @@
   :is(:root:not(.dark), .light) :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark :is([data-slot="sidebar-inner"], [data-sidebar-surface])),
   .dark .light :is([data-slot="sidebar-inner"], [data-sidebar-surface]):not(.dark .light .dark :is([data-slot="sidebar-inner"], [data-sidebar-surface]))
 )
-  :is(.surface, [data-slot="card"], .surface-divided, [data-slot="alert"][data-variant="default"]) {
+  :is(.surface, .surface-alone, [data-slot="card"], .surface-divided, [data-slot="alert"][data-variant="default"]) {
   --card-edge: var(--border);
 }
 
@@ -529,18 +529,37 @@
 }
 
 /* Windows high contrast drops fills and shadows, so lines say it: focus, the
-   tracks, the current page. */
+   tracks, what is current, chosen or pressed. The part that fills a track, a
+   switch's knob and a radio's dot take the system's text colour. */
 @media (forced-colors: active) {
   :focus-visible {
     outline: 2px solid Highlight !important;
     outline-offset: 2px;
   }
-  :is([data-slot="switch"], [data-slot="slider-track"], [data-slot="progress-track"]) {
+  :is([data-slot="switch"], [data-slot="slider-track"], [data-slot="progress-track"], [role="meter"]) {
     outline: 1px solid ButtonText;
   }
-  [data-slot="sidebar-menu-button"][data-active] {
+  :is(
+    [data-slot="switch-thumb"],
+    [data-slot="slider-range"],
+    [data-slot="progress-indicator"],
+    [role="meter"] > *,
+    [data-slot="radio-group-indicator"] > *
+  ) {
+    background-color: ButtonText;
+  }
+  :is(
+    [data-slot="sidebar-menu-button"][data-active],
+    [data-slot="tabs-trigger"][data-active],
+    button[role="radio"][aria-checked="true"],
+    button[aria-pressed="true"]
+  ):not(:focus-visible) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  /* Its `outline-hidden` is a line here, round an empty area. */
+  [data-slot="toast-viewport"] {
+    outline: none;
   }
 }
 
