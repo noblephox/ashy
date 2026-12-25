@@ -48,7 +48,7 @@
     "components/kit/definition.tsx": "af353d0895234a0960a435c035c6fc2ef8800e14d9b4ac2b3a7ffd8d2cb0cb50",
     "components/kit/disclosure.tsx": "36f98c47c0dd9901a98b5c8a2af709d4d5ffdd090971716ca67a4acfa7310712",
     "components/kit/entity-chip.tsx": "e7dece6db62b7e2019189e5be6fd8aff5e5299c1f589428aa11c1f465583ca2b",
-    "components/kit/error-strip.tsx": "7a2fad80e7c99365b8737bfc6d7c4ae9fdf5555c6d3c8a1ca0c00fbe926674e5",
+    "components/kit/error-strip.tsx": "b309f8f1601d044d34caebc59ba16133b88c40c992973f7d1e5ba9129c423bf3",
     "components/kit/fact-line.tsx": "32e27fab28bb2588aa5ce92a1eaffe48bea906c9349d7eca793832bed61f0209",
     "components/kit/facts.tsx": "69884c3af37616188e20d16243855fde7d3cd445885b1294b0135ea3020f33f3",
     "components/kit/filter-bar.tsx": "61b13446394c2ab740e7ba77b66d5fb371a6d5ef801a1431a36d9253b792bb48",

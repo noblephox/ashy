@@ -350,3 +350,34 @@ test("Next pressed by key at the foot is not under the message it brings", async
     })
     .toBe(true)
 })
+
+for (const path of ["/demo/items", "/demo/executions"])
+  test(`in Select Mode, Next pressed by key at the foot is not under the message it brings: ${path}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a keyboard")
+    await page.goto(path, { waitUntil: "networkidle" })
+    const main = page.locator("#main")
+    await main.locator("tbody tr").first().click({ button: "right" })
+    await expect(page.locator("#shell-foot [data-slot=bulk-bar]")).toBeVisible()
+    await page.route("**/api/**", (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ status: 503, json: {} })
+        : route.abort()
+    )
+    const next = main
+      .getByRole("button", { name: /^Next/ })
+      .filter({ visible: true })
+    await page.keyboard.press("Tab")
+    await next.focus()
+    await page.keyboard.press("Enter")
+    const strip = page.locator("[data-slot=error-float]")
+    await expect(strip).toHaveCount(1)
+    await page.waitForTimeout(800)
+    await expect(next).toBeFocused()
+    const button = (await next.boundingBox())!
+    const box = (await strip.boundingBox())!
+    // The part of the focused button that lies under the message.
+    expect(Math.round(Math.max(0, button.y + button.height - box.y))).toBe(0)
+  })

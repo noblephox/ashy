@@ -4,7 +4,11 @@ import { Fragment, useId, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { CircleAlertIcon } from "lucide-react"
 
-import { setStripRoom, useFocusClearOf } from "@/components/kit/foot-room"
+import {
+  setStripRoom,
+  syncFootRoom,
+  useFocusClearOf,
+} from "@/components/kit/foot-room"
 import { ErrorControls, RetryButton } from "@/components/kit/retry-button"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { createValueStore, useStoredValue } from "@/hooks/use-value-store"
@@ -111,6 +115,9 @@ function Float({ children }: { children: React.ReactNode }) {
     const el = ref.current
     if (!el) return
     const makeRoom = () => setStripRoom(el.offsetHeight + GAP)
+    // Over the bulk bar before it is measured: it would glide there, and what
+    // has the focus would clear the place it glides from.
+    syncFootRoom()
     makeRoom()
     const observer =
       typeof ResizeObserver === "undefined"
