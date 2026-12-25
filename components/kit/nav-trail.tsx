@@ -66,8 +66,12 @@ let here: { url: string; path: string; key: string; hash: string } | null = null
 const ROWS = ["list-table", "data-table", "card-list"]
   .map((slot) => `#main [data-slot="${slot}"] :is(tbody, ul)`)
   .join()
-/** Nothing of the page is here yet: its skeleton stands, or not even that. */
-const NOT_HERE = '[data-slot="page-skeleton"], [data-slot="page-body"]:empty'
+/** Nothing of the page is here yet: its skeleton stands, or not even that. One
+ *  deeper in the page is part of it (an example). */
+const NOT_HERE =
+  '[data-slot="page-body"]:is(:empty, :has(> [data-slot="page-skeleton"]))'
+/** A list that asks for its rows; one shown as an example may do so for good. */
+const ASKING = ':is(table, ul)[aria-busy="true"]:not([data-slot="example"] *)'
 /** When #main was last scrolled by anything but this file and the pager. */
 let movedAt = -1000
 /** The way back under way (Back, Forward, a back link): its page and place. */
@@ -304,7 +308,7 @@ function restoreScroll(top: number, from: string | null) {
     // A list that got shorter ends at its foot; one still growing goes on.
     placed ||= main.scrollHeight - main.clientHeight + 1 >= top
     main.scrollTo({ top })
-    if (main.querySelector(':is(table, ul)[aria-busy="true"]')) return stopIn(0)
+    if (main.querySelector(ASKING)) return stopIn(0)
     const row = from && rowLeft()
     const active = document.activeElement
     // The shell put focus on the h1 meanwhile; the row wins, unless the
@@ -462,6 +466,13 @@ export function NavTrailRecorder() {
     toastsOnPageChange()
     if (wroteSinceNav.current) {
       wroteSinceNav.current = false
+      // The router knows a list by the address it was opened with, not by the
+      // page or filter written into it since. Refreshed like that, the server's
+      // answer is for another page than the router's, and Next loads the
+      // document anew. Told of the address first, it stays.
+      const { search, hash } = window.location
+      if (search)
+        routerRef.current.replace(pathname + search + hash, { scroll: false })
       routerRef.current.refresh?.()
     }
   }, [pathname])

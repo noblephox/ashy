@@ -39,7 +39,9 @@ function scrollBeforePaint(top: number | null) {
   let loaded = false
   const pass = () => {
     const main = document.getElementById("main")
-    if (!main || main.querySelector('[data-slot="page-skeleton"]')) return
+    // The page's own loading version; one deeper in it is an example.
+    const loading = '[data-slot="page-body"] > [data-slot="page-skeleton"]'
+    if (!main || main.querySelector(loading)) return
     // A list that got shorter, once all of it is in, ends at its foot.
     if (main.scrollHeight - main.clientHeight < top && !loaded) return
     main.scrollTop = top
