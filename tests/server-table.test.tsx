@@ -196,6 +196,72 @@ describe("useServerTable", () => {
     expect(calls[1].page).toBe(3)
   })
 
+  it("a page that is gone never says that there are no rows, and the old ones go", async () => {
+    const { calls, go, onPageChange, result, rows } = setup()
+    go("", "3")
+    await calls[0].answer(["third"], { page: 3 })
+    act(() => void result.current.reload())
+    await calls[1].answer([], { page: 3, total: 40 })
+    expect(onPageChange).toHaveBeenLastCalledWith(2)
+    expect(rows()).toEqual(["third"])
+    expect(result.current.loading).toBe(true)
+    go("", "2")
+    expect(result.current.loading).toBe(true)
+    await calls[2].answer(["second"], { page: 2, total: 40 })
+    expect(rows()).toEqual(["second"])
+    expect(result.current.loading).toBe(false)
+  })
+
+  it("the page on screen is asked for again when the one after it is gone", async () => {
+    const { calls, go, onPageChange, result } = setup()
+    go("", "2")
+    await calls[0].answer([], { page: 2, total: 15 })
+    expect(onPageChange).toHaveBeenLastCalledWith(1)
+    go("", "1")
+    expect(result.current.loading).toBe(true)
+    expect(calls[1].page).toBe(1)
+  })
+
+  it("a last page that fails to come keeps the old rows and says why", async () => {
+    const { calls, go, result, rows } = setup()
+    go("", "9")
+    await calls[0].answer([], { page: 9 })
+    go("", "3")
+    await calls[1].fail()
+    expect(rows()).toEqual(["first"])
+    expect(result.current.error).toBe(BACKEND_DOWN)
+    expect(result.current.loading).toBe(false)
+  })
+
+  it("the server's own page past the end counts as loading until the last one is there", async () => {
+    const calls: number[] = []
+    const onPageChange = vi.fn()
+    const { result } = renderHook(() =>
+      useServerTable({
+        tableKey: null,
+        key: "",
+        page: "9",
+        onPageChange,
+        initial: page([], { page: 9 }),
+        load: async ({ page: to }) => {
+          calls.push(to)
+          return page(["last"], { page: 3 })
+        },
+      })
+    )
+    expect(onPageChange).toHaveBeenLastCalledWith(3)
+    expect(result.current.loading).toBe(true)
+    expect(calls).toEqual([])
+  })
+
+  it("no rows at all is an answer: a total of 0 is not past the end", async () => {
+    const { calls, result, rows } = setup()
+    act(() => void result.current.reload())
+    await calls[0].answer([], { total: 0 })
+    expect(rows()).toEqual([])
+    expect(result.current.loading).toBe(false)
+  })
+
   it("every press counts from the page asked for, and the range stays with the rows", async () => {
     const { calls, go, onPageChange, result } = setup()
     const pager = () => result.current.pager

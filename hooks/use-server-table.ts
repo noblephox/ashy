@@ -45,6 +45,13 @@ function loadedAs<T extends ServerTablePage>(
   return { data, from, keys: page === data.page ? [asked, from] : [asked] }
 }
 
+/** The last page there is, when `data` is the answer for one past it: its rows
+ *  were deleted, and a backend that does not clamp sends none. */
+function lastPageBefore({ total, page, pageSize }: ServerTablePage) {
+  const last = clampServerPage(total, page, pageSize).page
+  return total > 0 && page > last ? last : null
+}
+
 /**
  * The last good answers of all tables, for the way back: Next keeps the payload
  * a list was opened with, and the address says page 2. Only in the browser's
@@ -95,7 +102,8 @@ function remember(name: string, data: ServerTablePage) {
  * - Every press counts: Next, Previous and the jump go on from the page asked
  *   for, while the range names the rows on screen. After a failure a step
  *   towards the page that failed asks for it again.
- * - A page past the end turns into the last one, in the URL as well.
+ * - A page past the end turns into the last one, in the URL as well. That it
+ *   has no rows is never shown: the rows before stay until the last page is there.
  * - Coming back to a list that was turned, sorted or filtered shows its last
  *   answer at once and asks again quietly; only another answer changes the rows.
  */
@@ -159,7 +167,9 @@ export function useServerTable<T extends ServerTablePage>({
 
   const upToDate = loaded.keys.includes(asked)
   if (upToDate && failure) setFailure(null)
-  const loading = !upToDate && failure?.asked !== asked
+  // The server's own page can be past the end too: it counts as not there yet.
+  const past = lastPageBefore(loaded.data) !== null
+  const loading = (past || !upToDate) && failure?.asked !== asked
 
   const now = {
     asked,
@@ -188,6 +198,14 @@ export function useServerTable<T extends ServerTablePage>({
     try {
       const data = await load({ page: askedPage, pageSize }, signal)
       if (signal.aborted) return null
+      const last = lastPageBefore(data)
+      if (last !== null && last < askedPage) {
+        // Turning the page asks for it. The rows on screen are from before the
+        // deletion, also when they are that page's.
+        setLoaded((before) => ({ ...before, keys: [] }))
+        turnPage.current(last)
+        return data
+      }
       const next = loadedAs(data, asked, key, pageSize)
       if (writes === before)
         for (const name of next.keys) remember(`${table}|${name}`, data)
