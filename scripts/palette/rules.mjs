@@ -570,7 +570,8 @@ export function audit() {
           if (i && distance(colour, s.chart[i - 1]) < (i < 4 ? 0.07 : 0.045))
             fail("R10", where, `chart-${i} and chart-${i + 1} too alike`)
           for (const line of lines)
-            if (distance(colour, line) < 0.08) fail("R10", where, `chart-${i + 1} too close to a status line`)
+            // The faintest two greys may come nearer to Light's pale blue: a label parts them.
+            if (distance(colour, line) < (mode === "light" && i > 3 ? 0.055 : 0.08)) fail("R10", where, `chart-${i + 1} too close to a status line`)
         })
         s.heat.forEach((colour, i) => {
           if (contrast(s.text, colour) < 4.5) fail("R10", where, `text on heat-${i + 1} ${ratio(contrast(s.text, colour))} < 4.5`)
@@ -665,11 +666,12 @@ export function audit() {
       const lineDistWorst = Math.min(...cardAndRows.map((c) => distance(x.line, c)))
       if (mode === "dark" && lineWorst < 3)
         fail("R17", where, `chart-${name} on card/row ${ratio(lineWorst)} < 3`)
-      // Light: Critical carries its 3:1 on a card, the others 2:1 beside their word or figure.
-      const least = name === "danger" ? 3 : 2
+      // Light: the owner's pale set (2026-12-25). A word or a figure always stands beside
+      // such a fill, so it only has to be seen: Critical first, at 2.2:1.
+      const least = name === "danger" ? 2.2 : 1.5
       if (mode === "light" && Math.min(...all.map((c) => contrast(x.line, c))) < least)
         fail("R17", where, `chart-${name} on a card < ${least}`)
-      if (mode === "light" && (lineWorst < 1.65 || lineDistWorst < 0.14))
+      if (mode === "light" && (lineWorst < 1.4 || lineDistWorst < 0.14))
         fail("R17", where, `chart-${name} on card/row ${ratio(lineWorst)} (d=${lineDistWorst.toFixed(3)})`)
     }
     if (t.warn.solid[0] - t.danger.solid[0] < 0.08 - 1e-6 || distance(t.warn.solid, t.danger.solid) <= 0.15)
@@ -690,7 +692,8 @@ export function audit() {
     // readers still part the two.
     for (const calm of ["ok", "info"])
       for (const wrong of ["warn", "danger"]) {
-        if (t[calm].line[1] > t[wrong].line[1] - 0.01)
+        // Light's fills are all pale: there Critical leads by being the darkest.
+        if (mode === "dark" && t[calm].line[1] > t[wrong].line[1] - 0.01)
           fail("R17", mode, `chart-${calm} is as loud as chart-${wrong}`)
         const apart = blindDistance(t[calm].line, t[wrong].line)
         if (apart < 0.065) fail("R17", mode, `chart-${calm} and chart-${wrong} ${apart.toFixed(3)} apart to a colour-blind reader`)

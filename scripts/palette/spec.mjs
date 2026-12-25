@@ -462,11 +462,11 @@ export const STATUS_BOX_STEPS = {
               The first four part clearly; past six, fold into "Other".
      status   --chart-ok/warn/info/danger: everything filled with a
               state, dots and legend squares included: STATUS_FILL, [lightness,
-              chroma, hue]. One bright family, softer in
-              Light and fuller in Dark (the owner's own pick). Healthy and info have the
-              least colour, Critical the most. Critical is the darkest and green
-              leans to teal, amber to yellow, so colour-blind readers part them
-              (R17). Light is held back by white: Critical 3:1, the rest 2:1.
+              chroma, hue]. The owner's own pick (2026-12-25),
+              one family per mode. Dark glows: green, amber, a pinkish red, sky.
+              Light is a bright pastel, 1.5 to 2.3:1 on white: Critical is the
+              darkest, and a word or a figure always stands beside a fill. The
+              hues part for colour-blind readers in both (R17).
    Charts always pair a series with a legend, label or value, so a shade is
    never the only carrier. */
 export const CHART_INK = {
@@ -474,8 +474,8 @@ export const CHART_INK = {
   dark: [9.5, 5.6, 3.6, 2.5, 1.9, 1.55],
 }
 export const STATUS_FILL = {
-  light: { ok: [0.765, 0.115, 160], warn: [0.78, 0.14, 69], danger: [0.685, 0.16, 21], info: [0.75, 0.105, 256] },
-  dark: { ok: [0.79, 0.135, 162], warn: [0.825, 0.15, 74], danger: [0.7, 0.189, 21], info: [0.74, 0.128, 256] },
+  light: { ok: [0.843, 0.147, 151], warn: [0.858, 0.133, 79], danger: [0.762, 0.146, 10], info: [0.84, 0.079, 262] },
+  dark: { ok: [0.824, 0.159, 152], warn: [0.812, 0.17, 76], danger: [0.682, 0.211, 13], info: [0.74, 0.151, 239] },
 }
 /** The sign on a chart mark that has no word beside it (a day cell): one dark
  *  ink on every status, in both modes. */
