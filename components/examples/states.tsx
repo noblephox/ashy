@@ -40,7 +40,7 @@ export function ErrorExample() {
   )
 }
 
-/** A refresh failed and the last data is still on screen: a one-line strip over it. */
+/** A refresh failed and the last data is still on screen: one line, on a page at its foot. */
 export function StaleErrorExample() {
   return (
     <ErrorState

@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { FormCardSkeleton, SkeletonField } from "@/components/kit/form-layout"
 import {
@@ -30,6 +30,57 @@ describe("ErrorState", () => {
     expect(alert.querySelectorAll("p")).toHaveLength(1)
     expect(alert).toHaveTextContent("Could not refresh items: 502")
     expect(screen.getByRole("button", { name: "Retry" })).toBeVisible()
+  })
+
+  describe("on a page", () => {
+    const shell = (content: React.ReactNode) => (
+      <>
+        <main id="main">{content}</main>
+        <div id="shell-foot" />
+      </>
+    )
+    const foot = () => document.getElementById("shell-foot")!
+
+    it("floats at the shell's foot, one message for all parts, and goes with them", () => {
+      const retries = [vi.fn(), vi.fn()]
+      const part = (what: string, index: number, message = "Down") => (
+        <ErrorState
+          key={what}
+          what={what}
+          stale
+          message={message}
+          onRetry={retries[index]}
+        />
+      )
+      const { rerender } = render(shell([part("items", 0), part("events", 1)]))
+      expect(screen.getAllByRole("alert")).toHaveLength(1)
+      expect(foot()).toHaveTextContent(
+        "Could not refresh items and events: Down"
+      )
+      expect(document.getElementById("main")).toHaveTextContent("")
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }))
+      for (const retry of retries) expect(retry).toHaveBeenCalledTimes(1)
+      rerender(shell([part("events", 1, "Offline")]))
+      expect(foot()).toHaveTextContent("Could not refresh events: Offline")
+      rerender(shell(null))
+      expect(foot()).toBeEmptyDOMElement()
+    })
+
+    it("stays where it is written in a dialog and in a docs example", () => {
+      const own = <ErrorState what="items" stale message="Down" />
+      const { container } = render(
+        <>
+          {shell(<div data-slot="example">{own}</div>)}
+          <div role="dialog">{own}</div>
+        </>
+      )
+      expect(foot()).toBeEmptyDOMElement()
+      expect(
+        container.querySelectorAll(
+          "[data-slot=example] [role=alert], [role=dialog] [role=alert]"
+        )
+      ).toHaveLength(2)
+    })
   })
 
   it("a title wins over what", () => {
@@ -98,7 +149,9 @@ describe("route skeletons", () => {
   })
 
   it("SkeletonFilters draws a single calm filter placeholder regardless of pill count (no fake per-pill/Columns noise)", () => {
-    const { container } = render(<PageSkeleton filters={6} rows={2} delay={0} />)
+    const { container } = render(
+      <PageSkeleton filters={6} rows={2} delay={0} />
+    )
     const bar = container.querySelector('[data-slot="skeleton-filters"]')!
     expect(bar).not.toBeNull()
     expect(bar.className).not.toContain("pr-22")

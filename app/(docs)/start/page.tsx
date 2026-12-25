@@ -212,7 +212,7 @@ export default function StartPage() {
             },
             {
               rule: "Loading, empty, and error states designed for every screen.",
-              why: "Skeleton on first load only, Freshness on refresh, and ErrorState above stale data rather than wiping it.",
+              why: "Skeleton on first load only, Freshness on refresh, and ErrorState stale beside older data rather than wiping it.",
             },
             {
               rule: "Secrets stay on the server; proxy trust stays fail-closed.",

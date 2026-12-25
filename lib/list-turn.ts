@@ -29,8 +29,9 @@ type Mark = {
 type Place = {
   y: number
   foot: boolean
-  /** The bulk bar is open: it lengthens the page, so its foot is another. */
-  bar: boolean
+  /** What floats at the foot (the bulk bar, a message) lengthens the page, so
+   *  its foot is another. */
+  bar: string
   /** Rows in all lists here. Another count: not the lists that were looked at. */
   count: number
   mark?: Mark
@@ -96,10 +97,7 @@ function markAt(scroller: Element, edge: number): Mark | undefined {
       row = { list, index }
       break
     }
-    // What is stuck there (an error's strip) stands there at any scroll.
-    const next = Array.from(el.children).find(
-      (child) => reaches(child) && getComputedStyle(child).position !== "sticky"
-    )
+    const next = Array.from(el.children).find(reaches)
     if (!next) break
     el = next
     if (el.getBoundingClientRect().top >= edge) break
@@ -116,7 +114,9 @@ function look(scroller: Element): Place {
   return {
     y,
     foot: y > 1 && y >= scrollHeight - clientHeight - 1,
-    bar: document.body.hasAttribute("data-has-bulk-bar"),
+    bar: ["data-has-bulk-bar", "data-has-error-strip"]
+      .filter((name) => scroller.hasAttribute(name))
+      .join(),
     count: Array.from(scroller.querySelectorAll(LISTS)).reduce(
       (sum, list) => sum + (rowsOf(list)?.length ?? 0),
       0

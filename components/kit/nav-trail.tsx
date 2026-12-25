@@ -207,29 +207,6 @@ export function keepPlace(top: number) {
   scrollSaveTimer = window.setTimeout(flushPositions, SCROLL_SAVE_DEBOUNCE_MS)
 }
 
-/** `el` goes from above a list in this commit (an error's strip). What is under
- *  it stays where it is read, and the foot of the page stays its foot. */
-export function holdPlaceWithout(el: HTMLElement) {
-  const main = el.closest("#main")
-  const below = el.nextElementSibling
-  if (!main || !below || !here || restoring) return
-  const y = main.scrollTop
-  const foot = y > 1 && y >= main.scrollHeight - main.clientHeight - 1
-  const gap = parseFloat(getComputedStyle(el.parentElement!).rowGap) || 0
-  const without = y - el.offsetHeight - gap
-  const before = positions[here.key]
-  queueMicrotask(() => {
-    // It stayed (React's double run in development), the whole page went, or a
-    // way back has begun.
-    if (el.isConnected || !below.isConnected || !here || restoring) return
-    // The pager wrote down another place in that commit: it kept its own.
-    const kept = positions[here.key]
-    const top = kept === before ? without : kept
-    main.scrollTo({ top: foot ? main.scrollHeight : top })
-    keepPlace(main.scrollTop)
-  })
-}
-
 /** The page on screen is about to be left for `href`: its place, unless it never
  *  got there. */
 function keepPlaceNow(href: string) {

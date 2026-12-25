@@ -1072,35 +1072,6 @@ textarea:-webkit-autofill:focus {
   overscroll-behavior: contain;
   scroll-padding-top: 1rem;
 }
-/* A refresh failed: its strip is stuck there (`ErrorState stale`). A side column
-   stands under it, and what the keyboard goes to under it is not hidden by it. */
-[data-slot="main-scroll"]:has([data-slot="error-strip"]) {
-  --stuck-strip: 3.625rem;
-}
-/* Its button is taller by touch, and on a phone its text takes up to four lines. */
-@media (pointer: coarse) {
-  [data-slot="main-scroll"]:has([data-slot="error-strip"]) {
-    --stuck-strip: 4.125rem;
-  }
-}
-@media (width < 40rem) {
-  [data-slot="main-scroll"]:has([data-slot="error-strip"]) {
-    --stuck-strip: 7.125rem;
-  }
-}
-[data-slot="error-strip"] ~ * :is(a, button, input, [tabindex]) {
-  scroll-margin-top: var(--stuck-strip);
-}
-/* On the page itself no strip of rows shows between it and the top bar. A card
-   or a dialog has a ground of its own. */
-[data-slot="page-body"] [data-slot="error-strip"]:not([data-slot="card"] *)::before {
-  content: "";
-  position: absolute;
-  inset-inline: -2px;
-  bottom: calc(100% + 1px);
-  height: 0.5rem;
-  background: var(--background);
-}
 /* Next scrolls the first part of a page into view when a link opens the same
    page with another address: that is the very top, page margin included. */
 [data-slot="page-body"] > :first-child {
@@ -1795,6 +1766,12 @@ body[data-has-form-bar] {
   inherits: false;
   initial-value: 0px;
 }
+/* The message over them (error-strip.tsx) with the gap under it. */
+@property --error-strip-room {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 :root {
   --form-bar-clearance: 0rem;
 }
@@ -1915,30 +1892,39 @@ body[data-has-form-bar] {
   animation: skeleton-reveal var(--transition-duration-100) var(--ease-out) both;
 }
 
-/* A table's floating BulkBar in #shell-foot sits over the end of the page:
-   give the page that much more to scroll, so its last rows and the pager clear
-   the bar. In-flow sticky BulkBars already occupy space and do not add this
-   padding. When a FormBar is also mounted, lift the floating BulkBar cleanly
+/* A table's floating BulkBar in #shell-foot, and the message of a refresh that
+   failed, sit over the end of the page: give the page that much more to scroll,
+   so its last rows and the pager clear them. In-flow sticky BulkBars already
+   occupy space and do not add this padding. When a FormBar is also mounted, lift the floating BulkBar cleanly
    above FormBar's live measured height. */
 [data-slot="main-scroll"] {
   transition: padding-bottom var(--transition-duration-150) var(--ease-out);
 }
-[data-slot="main-scroll"][data-bulk-bar-in-band] {
-  padding-bottom: calc(var(--bulk-bar-clearance) + env(safe-area-inset-bottom));
+[data-slot="main-scroll"]:is([data-bulk-bar-in-band], [data-has-error-strip]) {
+  /* There at once: what has the focus scrolls into it. Only leaving is slow. */
+  transition: none;
+  padding-bottom: calc(
+    var(--bulk-bar-clearance) + var(--error-strip-room) +
+      env(safe-area-inset-bottom)
+  );
 }
 /* Where the bar can grow to two rows while it is open, room for both from the
    start: it never grows over the pager. */
 @media (width < 64rem) {
   [data-slot="main-scroll"][data-bulk-bar-in-band] {
     padding-bottom: calc(
-      max(8.5rem, var(--bulk-bar-clearance)) + env(safe-area-inset-bottom)
+      max(8.5rem, var(--bulk-bar-clearance)) + var(--error-strip-room) +
+        env(safe-area-inset-bottom)
     );
   }
 }
 body[data-has-form-bar]
   [data-slot="shell-foot"]
-  > [data-slot="bulk-bar"] {
+  > :is([data-slot="bulk-bar"], [data-slot="error-float"]) {
   bottom: calc(var(--form-bar-h, var(--shell-foot-h)) + 0.75rem);
+}
+[data-slot="error-float"][data-has-bulk-bar] {
+  translate: 0 calc((var(--bulk-bar-height) + 0.75rem) * -1);
 }
 /* The first click outside a menu or a select only closes it. Base UI lays an
    invisible sheet over the page for that, without a layer of its own: a row's
@@ -1951,13 +1937,19 @@ body[data-has-form-bar]
 [data-slot="toast-viewport"] {
   transition: translate var(--transition-duration-150) var(--ease-out);
 }
-/* On desktop (sm+), toasts sit at the bottom and lift above FormBar / BulkBar.
+/* On desktop (sm+), toasts sit at the bottom and lift above FormBar, BulkBar and the message.
    On phones (< sm), toasts anchor at the top below the shell bar. */
 @media (min-width: 40rem) {
   body[data-has-form-bar] [data-slot="toast-viewport"],
-  [data-slot="toast-viewport"][data-has-bulk-bar] {
+  [data-slot="toast-viewport"][data-has-bulk-bar],
+  [data-slot="toast-viewport"][data-has-error-strip] {
     translate: 0
-      calc((var(--form-bar-clearance) + var(--bulk-bar-clearance)) * -1);
+      calc(
+        (
+            var(--form-bar-clearance) + var(--bulk-bar-clearance) +
+              var(--error-strip-room)
+          ) * -1
+      );
   }
 }
 

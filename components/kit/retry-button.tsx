@@ -4,7 +4,6 @@ import { useRef } from "react"
 import { RefreshCwIcon } from "lucide-react"
 
 import { ActionButton } from "@/components/kit/action-button"
-import { holdPlaceWithout } from "@/components/kit/nav-trail"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 
@@ -110,38 +109,18 @@ function handOn(around: readonly HTMLElement[]) {
 }
 
 /**
- * A strip comes over the list while the reader is at work right under the top
- * bar (typing a search, picking in a filter's popup): the page gives way by just
- * as much as keeps that in view. Anywhere else it stays where it is.
- */
-function keepInView(strip: HTMLElement) {
-  const main = strip.closest("#main")
-  const active = document.activeElement
-  // Pressed with the pointer it is in view, and must not move from under it.
-  if (!main || strip.contains(active) || main.matches(":active")) return
-  const at =
-    active !== main && main.contains(active)
-      ? active
-      : main.querySelector("[data-popup-open]")
-  // A table or a title that focus was handed to is no place to act in.
-  if (!at || at.matches("[tabindex='-1']")) return
-  // Twice: a strip or an aside that is no longer stuck stands lower.
-  for (let look = 0; look < 2; look++) {
-    const { top, bottom } = at.getBoundingClientRect()
-    const cover = strip.getBoundingClientRect()
-    if (top >= cover.bottom || bottom <= main.getBoundingClientRect().top)
-      return
-    main.scrollTop -= cover.bottom + 8 - top
-  }
-}
-
-/**
  * The buttons of an `ErrorState`. The error goes when the answer comes, and the
  * pressed button with it: focus that was in it goes on to the answer, as with
  * every control that vanishes, not to the start of the page. When it fails
  * again and the error is drawn anew, focus is on its Retry again.
  */
-export function ErrorControls(props: React.ComponentProps<"div">) {
+export function ErrorControls({
+  home,
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** Where the error is written, when it is drawn elsewhere. */
+  home?: HTMLElement | null
+}) {
   const ref = useRef<HTMLDivElement>(null)
   useIsomorphicLayoutEffect(() => {
     const box = ref.current?.closest<HTMLElement>("[role=alert]")
@@ -153,24 +132,16 @@ export function ErrorControls(props: React.ComponentProps<"div">) {
         ?.querySelector<HTMLElement>("button, a[href]")
         ?.focus({ preventScroll: true })
     }
-    const strip = box.dataset.slot === "error-strip" ? box : null
-    const main = strip?.closest<HTMLElement>("#main")
-    // Also when focus comes later: back from a popup that a pick has closed.
-    const look = () => strip && keepInView(strip)
-    look()
-    main?.addEventListener("focusin", look)
     return () => {
-      main?.removeEventListener("focusin", look)
       // Still in the page here: React takes it out after this.
-      holdPlaceWithout(box)
       if (!box.contains(document.activeElement)) return
       const around: HTMLElement[] = []
-      for (let el = box.parentElement; el; el = el.parentElement) {
+      for (let el = home ?? box.parentElement; el; el = el.parentElement) {
         around.push(el)
         if (el.id === "main") break
       }
       handOn(around)
     }
-  }, [])
+  }, [home])
   return <div ref={ref} {...props} />
 }

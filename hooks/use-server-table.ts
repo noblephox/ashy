@@ -97,8 +97,8 @@ function remember(name: string, data: ServerTablePage) {
  *   answer that comes late is dropped, a retry's too.
  * - Going back to the filters the rows are for ends the request and its error;
  *   nothing is asked again.
- * - `error` stays until the next good answer, so the strip over the rows does
- *   not blink between two filters that both fail.
+ * - `error` stays until the next good answer, so its message at the page's foot
+ *   does not blink between two filters that both fail.
  * - Every press counts: Next, Previous and the jump go on from the page asked
  *   for, while the range names the rows on screen. After a failure a step
  *   towards the page that failed asks for it again.

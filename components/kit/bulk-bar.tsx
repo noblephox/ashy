@@ -12,6 +12,11 @@ import { createPortal, flushSync } from "react-dom"
 import { ChevronDownIcon, XIcon } from "lucide-react"
 
 import { titleWhenCut } from "@/components/kit/cut-text"
+import {
+  activeBulkBars,
+  syncFootRoom,
+  useFocusClearOf,
+} from "@/components/kit/foot-room"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -75,33 +80,7 @@ function Line({ hidden }: { hidden?: boolean }) {
     />
   )
 }
-const activeBulkBars = new Map<symbol, { height: number; inBand: boolean }>()
-
 const hasResizeObserver = () => typeof ResizeObserver !== "undefined"
-
-/** What makes room for a floating bar (app/kit.css); the body says it to everyone else. */
-const MAKES_ROOM = '[data-slot="main-scroll"], [data-slot="toast-viewport"]'
-
-function syncBulkBarClearance() {
-  if (typeof document === "undefined") return
-  const mark = (el: Element, name: string, on: boolean) =>
-    on ? el.setAttribute(name, "true") : el.removeAttribute(name)
-  let height = 0
-  let inBand = false
-  for (const entry of activeBulkBars.values()) {
-    height = Math.max(height, entry.height)
-    inBand ||= entry.inBand
-  }
-  for (const el of [
-    document.body,
-    ...document.querySelectorAll<HTMLElement>(MAKES_ROOM),
-  ]) {
-    mark(el, "data-has-bulk-bar", activeBulkBars.size > 0)
-    mark(el, "data-bulk-bar-in-band", inBand)
-    if (height > 0) el.style.setProperty("--bulk-bar-height", `${height}px`)
-    else el.style.removeProperty("--bulk-bar-height")
-  }
-}
 
 /** Which bar a BulkButton sits in: it is a ghost button in the inline one. */
 const BulkBarVariant = createContext<"sticky" | "inline" | "footer">("sticky")
@@ -268,7 +247,7 @@ export function BulkBar({
     return afterMotion(reduced ? 0 : EXIT_MS, () => setRendered(false))
   }, [open, isInline, rendered])
 
-  // Mark data-has-bulk-bar and sync --bulk-bar-height (MAKES_ROOM) for floating
+  // Mark data-has-bulk-bar and sync --bulk-bar-height (foot-room.ts) for floating
   // bars so toasts clear the active bar whether it sits on 1 row or wraps onto
   // 2+ rows at mid widths. Only shell-foot (`inBand`) bars set
   // `data-bulk-bar-in-band` so `#main` adds bottom scroll clearance;
@@ -286,7 +265,7 @@ export function BulkBar({
       const prev = activeBulkBars.get(token)
       if (prev && prev.height === next && prev.inBand === inBand) return
       activeBulkBars.set(token, { height: next, inBand })
-      syncBulkBarClearance()
+      syncFootRoom()
     }
     // The observer calls once after this commit's own layout, before its
     // paint: reading the height here would force a layout of the whole page.
@@ -294,7 +273,7 @@ export function BulkBar({
       height: bar && !hasResizeObserver() ? Math.ceil(bar.offsetHeight) : 0,
       inBand,
     })
-    syncBulkBarClearance()
+    syncFootRoom()
     let observer: ResizeObserver | undefined
     if (bar && hasResizeObserver()) {
       observer = new ResizeObserver(updateHeight)
@@ -304,7 +283,7 @@ export function BulkBar({
       observer?.disconnect()
       clearanceToken.current = null
       activeBulkBars.delete(token)
-      syncBulkBarClearance()
+      syncFootRoom()
     }
   }, [open, isInline, inBand])
 
@@ -318,7 +297,7 @@ export function BulkBar({
     const prev = activeBulkBars.get(token)
     if (prev && prev.height === next && prev.inBand === inBand) return
     activeBulkBars.set(token, { height: next, inBand })
-    syncBulkBarClearance()
+    syncFootRoom()
   }, [open, isInline, inBand, selected, off, hasTrailing])
 
   // What gives way when the floating bar is too wide: first the note about
@@ -388,37 +367,7 @@ export function BulkBar({
     return () => observer.disconnect()
   }, [isInline, open, inBand, selected, off, hasTrailing])
 
-  // No Tab stop hides under the floating bar: whatever takes focus behind
-  // it (the pager, the last rows) scrolls clear of it, 8px above.
-  useEffect(() => {
-    if (isInline || !open) return
-    let frame = 0
-    const onFocusIn = (event: FocusEvent) => {
-      const target = event.target
-      if (!(target instanceof HTMLElement)) return
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const bar = barRef.current
-        if (!bar || bar.contains(target) || !target.isConnected) return
-        const b = bar.getBoundingClientRect()
-        const r = target.getBoundingClientRect()
-        const over = r.bottom - (b.top - 8)
-        if (
-          over <= 0 ||
-          r.top >= b.bottom ||
-          r.right <= b.left ||
-          r.left >= b.right
-        )
-          return
-        scrollerOf(target)?.scrollBy({ top: over })
-      })
-    }
-    document.addEventListener("focusin", onFocusIn)
-    return () => {
-      cancelAnimationFrame(frame)
-      document.removeEventListener("focusin", onFocusIn)
-    }
-  }, [isInline, open])
+  useFocusClearOf(barRef, open && !isInline)
 
   // Nothing is selected any more (the action took the rows out of the list):
   // the bar closes with its buttons, or in Select Mode turns them off. If focus
@@ -747,19 +696,6 @@ export function BulkButton({
       {children}
     </Button>
   )
-}
-
-/** The nearest ancestor of `el` that scrolls vertically (else the page). */
-function scrollerOf(el: HTMLElement): Element | null {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    const { overflowY } = getComputedStyle(node)
-    if (
-      (overflowY === "auto" || overflowY === "scroll") &&
-      node.scrollHeight > node.clientHeight
-    )
-      return node
-  }
-  return document.scrollingElement
 }
 
 /**

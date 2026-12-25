@@ -85,7 +85,8 @@ export default function StatesPage() {
               what: (
                 <>
                   <code>ErrorState</code> with the server’s message and{" "}
-                  <code>onRetry</code>, above any stale data.
+                  <code>onRetry</code>; over stale data as one line at the
+                  page’s foot.
                 </>
               ),
             },
@@ -213,7 +214,7 @@ export default function StatesPage() {
       <DocSection
         id="failed"
         title="Failed, and loading later"
-        description="Say what failed, in the server’s words, and offer Retry. The full box is for when nothing loaded. When a refresh fails, the older data stays under a one-line strip (stale). A pane that loads after the page uses LoadingState inside the pane, never a page skeleton."
+        description="Say what failed, in the server’s words, and offer Retry. The full box is for when nothing loaded. When a refresh fails, the older data stays and one line says so (stale): on a page it floats over the page’s foot, one for all parts, and nothing moves; in a dialog it stands where it is written. A pane that loads after the page uses LoadingState inside the pane, never a page skeleton."
       >
         <Example>
           <div className="grid gap-6">

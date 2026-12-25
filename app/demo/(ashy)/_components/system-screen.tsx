@@ -513,7 +513,7 @@ export function SystemScreen({
         </TabsList>
         <TabsContent value="events">
           {/* The tab is the table's title: no heading says it again. */}
-          <div className="flex flex-col gap-2">
+          <div className="grid gap-2">
             {eventsError && eventsData.items.length === 0
               ? eventsFilterBar
               : null}
@@ -589,7 +589,7 @@ export function SystemScreen({
           </div>
         </TabsContent>
         <TabsContent value="audit">
-          <div className="flex flex-col gap-2">
+          <div className="grid gap-2">
             {auditError && auditData.items.length === 0 ? auditFilterBar : null}
 
             {auditError ? (

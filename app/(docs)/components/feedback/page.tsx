@@ -213,8 +213,8 @@ export default function FeedbackPage() {
               what: (
                 <>
                   Freshness reports “update failed” with the age of the last
-                  successful response, and <code>ErrorState</code> sits above
-                  stale data.
+                  successful response, and <code>ErrorState stale</code>{" "}
+                  says why at the page’s foot.
                 </>
               ),
             },
@@ -258,7 +258,7 @@ export default function FeedbackPage() {
             },
             {
               rule: "Never blank good data on a failed refresh.",
-              why: "Place ErrorState above the previous rows and mark Freshness stale so the operator can still work.",
+              why: "Give ErrorState stale beside the previous rows and mark Freshness stale so the operator can still work.",
             },
             {
               rule: "401 redirects in proxy mode; otherwise it is a normal error.",

@@ -291,8 +291,7 @@ export function PageFrame({
           ref={bodyRef}
           data-slot="page-body"
           className={cn(
-            // Not a grid: in one, a stuck `ErrorState` cannot leave its own row.
-            "col-start-1 row-start-1 flex min-w-0 flex-col *:min-w-0",
+            "col-start-1 row-start-1 grid min-w-0 content-start *:min-w-0",
             contained ? "gap-6" : "gap-[inherit]"
           )}
         >

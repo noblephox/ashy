@@ -176,11 +176,11 @@ Files: `components/kit/facts.tsx`, `components/kit/fact-line.tsx`, `components/k
 | Time is never formatted during render | `tests/format.test.ts` (formatters only); otherwise unguarded |
 
 ### States and feedback
-Files: `components/kit/states.tsx`, `components/kit/retry-button.tsx`, `components/kit/undo-toast.ts`, `components/kit/action-button.tsx`, `components/kit/loading-gate.tsx`
+Files: `components/kit/states.tsx`, `components/kit/error-strip.tsx`, `components/kit/foot-room.ts`, `components/kit/retry-button.tsx`, `components/kit/undo-toast.ts`, `components/kit/action-button.tsx`, `components/kit/loading-gate.tsx`
 
 | Invariant | Guard |
 |---|---|
-| A page turn that fails is told where the reader stands: the strip is stuck under the top bar, nothing scrolls, what has the focus is never under it, and when Retry works what is under it stays in place, as it does when the phone is turned | `e2e/failed-page-turn.spec.ts`, `e2e/turn-with-strip.spec.ts` |
+| A refresh that fails over older data is told in one message at the page's foot, for all parts of the page, above the bulk bar and the form bar: nothing moves when it comes or goes, not an open popup and not in Select Mode; the pager scrolls clear of it, what takes the focus is never under it, and a turned phone keeps its row | `e2e/failed-page-turn.spec.ts`, `e2e/turn-with-strip.spec.ts`, `e2e/poll-fails-webkit.spec.ts`, `tests/states.test.tsx` |
 | An `ErrorState` that goes with focus in it hands it to the answer: the table there, else the card or dialog it was in, else the `h1`; also when the page comes later, after its skeleton. The same error drawn anew has focus on its Retry again. Without scrolling, and never from a control elsewhere | `tests/retry-focus.test.tsx`, `e2e/retry-focus.spec.ts` |
 | A skeleton has the calm structural shape of the page it stands in for (`SkeletonTable` quiet height-reserved footer, `SkeletonFilters` 1 calm bar when `pills > 0`, calm `FormCardSkeleton` / `UnifiedCalendarSkeleton` blocks), and nothing moves by more than 2px when the page arrives, on desktop, tablet and phone | `e2e/route-skeletons.spec.ts` (every demo route), `e2e/phone-lists.spec.ts` (the foot of a list, as sent) |
 | Click-triggered actions (`ActionButton`, `withMinDuration`), inline loaders (`LoadingGate` `450ms`/`200ms`, `usePendingPhase`), and route skeletons (`PageFrame` `500ms` dwell / `200ms` cross-fade ghost-hold) obey the 3-tier anti-blink hysteresis rules | `tests/loading-anti-blink.test.tsx` |

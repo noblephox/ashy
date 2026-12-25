@@ -1,6 +1,7 @@
 import { CircleAlertIcon, type LucideIcon } from "lucide-react"
 
 import { CopyButton } from "@/components/kit/copy-button"
+import { ErrorStrip } from "@/components/kit/error-strip"
 import { FormGrid } from "@/components/kit/form-layout"
 import { CardStack, TABLE_CARD } from "@/components/kit/layout"
 import { PageSkeletonFrame } from "@/components/kit/page-frame"
@@ -90,8 +91,8 @@ export function EmptyState({
 
 /**
  * A request failed: what failed, one line the operator can act on, and a
- * retry. Keeps whatever data was already on screen; render it above or
- * below, not instead.
+ * retry. Keeps whatever data was already on screen; render it beside
+ * that, not instead.
  *
  *   {poll.error ? <ErrorState what="jobs" stale={rows.length > 0} message={poll.error} onRetry={poll.reload} /> : null}
  *
@@ -99,9 +100,10 @@ export function EmptyState({
  *   - nothing could load: the full box (title, the reason under it, Retry);
  *   - `stale` (a refresh failed and the last data is still on screen): a
  *     one-line 48px strip, "Could not refresh <what>: <the reason>" and
- *     Retry, so the data it sits over moves as little as possible. Scrolled
- *     past, it stays under the top bar; for that its parent is the page or a
- *     flex column (in a grid it cannot leave its own row).
+ *     Retry, in view wherever one has scrolled to: on a page it floats over
+ *     the page's foot, above the bulk bar and the form bar, and moves nothing.
+ *     Several parts that fail share one. In a dialog it stands where it is
+ *     written (components/kit/error-strip.tsx).
  * `what` writes the title ("Could not load items" / "Could not refresh
  * items"); `title` replaces it.
  *
@@ -126,7 +128,7 @@ export function ErrorState({
   title?: string
   /** What failed to arrive, plural ("items"): the title says "Could not load" or, when `stale`, "Could not refresh" it. */
   what?: string
-  /** The last data is still on screen: a one-line strip instead of the box. */
+  /** The last data is still on screen: a one-line message at the page's foot instead of the box. */
   stale?: boolean
   /** The line to show. Wins over `error`. */
   message?: string
@@ -143,51 +145,23 @@ export function ErrorState({
   className?: string
 }) {
   const text = message ?? describeError(error)
-  const heading =
-    title ?? `Could not ${stale ? "refresh" : "load"} ${what ?? "this page"}`
+  if (stale)
+    return (
+      <ErrorStrip
+        title={title}
+        what={what ?? "this page"}
+        text={text}
+        reference={reference}
+        action={action}
+        onRetry={onRetry}
+        retrying={retrying}
+        className={className}
+      />
+    )
+  const heading = title ?? `Could not load ${what ?? "this page"}`
   const control =
     action ??
     (onRetry ? <RetryButton retrying={retrying} onRetry={onRetry} /> : null)
-  if (stale) {
-    return (
-      <div
-        role="alert"
-        data-slot="error-strip"
-        className={cn(
-          "flex min-h-12 items-center gap-2 rounded-xl border border-danger-edge bg-danger-bg px-4 py-3",
-          // Scrolled past, it stays under the top bar while what it is about is
-          // in view: a page turn fails at the list's foot.
-          "sticky top-2 z-20",
-          className
-        )}
-      >
-        {/* The icon at the text's first line, the buttons at its middle. */}
-        <div className="flex min-w-0 flex-1 items-start gap-2">
-          <CircleAlertIcon
-            className="mt-0.5 size-4 shrink-0 text-danger-fg"
-            aria-hidden
-          />
-          <p className="min-w-0 flex-1 text-sm leading-5 text-pretty break-words">
-            <span className="font-medium text-danger-fg">{heading}:</span>{" "}
-            <span className="text-foreground">{text}</span>
-            {reference ? (
-              <span
-                className="ml-1 font-mono text-xs text-muted-foreground select-all"
-                translate="no"
-              >
-                {reference}
-              </span>
-            ) : null}
-          </p>
-        </div>
-        {control ? (
-          <ErrorControls className="-my-1 flex shrink-0 items-center gap-2">
-            {control}
-          </ErrorControls>
-        ) : null}
-      </div>
-    )
-  }
   return (
     <div
       role="alert"
