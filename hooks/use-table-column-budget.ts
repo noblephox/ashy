@@ -8,6 +8,11 @@ import {
   type TableColumnBudgetResult,
 } from "@/components/kit/table-columns"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import {
+  refreshRootFont,
+  rootFontPx,
+  watchRootFont,
+} from "@/hooks/use-root-font"
 
 type EnvMetrics = {
   containerWidth: number | null
@@ -60,22 +65,14 @@ export function useTableColumnBudget(
     const el = containerRef.current
     if (!el) return
 
-    // Cache root font size outside ResizeObserver so sidebar collapse/expand
-    // frames never trigger synchronous getComputedStyle recalculations.
-    let cachedRootFontPx =
-      parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    refreshRootFont()
     let deferredDuringSidebar = false
-
-    const refreshRootFont = () => {
-      cachedRootFontPx =
-        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-    }
 
     const measure = (force: boolean) => {
       // clientWidth excludes the surface's border, matching the exact inner
       // width available to `<table>`.
       const cw = el.clientWidth
-      const rf = cachedRootFontPx
+      const rf = rootFontPx()
       const vw = typeof window !== "undefined" ? window.innerWidth : null
       const now = inputs.current
       const result = resolveTableColumnBudget(now.columns, cw, {
@@ -116,18 +113,7 @@ export function useTableColumnBudget(
         : null
     resizeObserver?.observe(el)
 
-    // Watch root font-size changes (e.g. accessibility text scaling or theme zoom).
-    const mutationObserver =
-      typeof MutationObserver !== "undefined"
-        ? new MutationObserver(() => {
-            refreshRootFont()
-            measure(false)
-          })
-        : null
-    mutationObserver?.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["style", "class"],
-    })
+    const unwatchRootFont = watchRootFont(() => measure(false))
 
     const onResize = () => {
       refreshRootFont()
@@ -142,7 +128,7 @@ export function useTableColumnBudget(
     window.addEventListener("ashy:sidebar-settled", onSidebarSettled)
     return () => {
       resizeObserver?.disconnect()
-      mutationObserver?.disconnect()
+      unwatchRootFont()
       window.removeEventListener("resize", onResize)
       window.removeEventListener("ashy:sidebar-settled", onSidebarSettled)
     }

@@ -119,7 +119,7 @@ function CommandList({
         data-slot="command-list"
         style={{ overflowX: "hidden", overflowY: "auto" }}
         className={cn(
-          "no-scrollbar h-[min(calc(var(--cmdk-list-height)+0.5rem),18rem)] max-h-72 min-h-0 scroll-py-1 in-data-[slot=dialog-content]:overscroll-contain p-1 outline-hidden transition-[height] duration-150 ease-out data-[has-overflow-y]:pr-3.5 [&_[cmdk-list-sizer]]:relative [&_[cmdk-list-sizer]]:flex [&_[cmdk-list-sizer]]:flex-col [&_[cmdk-list-sizer]]:gap-0.5 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:mt-1 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:pt-1",
+          "no-scrollbar h-[min(calc(var(--cmdk-list-height)+0.5rem),18rem)] max-h-72 min-h-0 scroll-py-1 in-data-[slot=dialog-content]:overscroll-contain p-1 outline-hidden transition-[height] duration-150 ease-out data-[has-overflow-y]:pr-3.5 [&_[cmdk-list-sizer]]:relative [&_[cmdk-list-sizer]]:flex [&_[cmdk-list-sizer]]:flex-col [&_[cmdk-list-sizer]]:gap-0.5 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:mt-0.5 [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-t [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:border-border [&_[cmdk-group]:not([hidden])~[cmdk-group]:not([hidden])]:pt-1",
           surface === "popover" && "overscroll-contain",
           className
         )}

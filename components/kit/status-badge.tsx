@@ -166,6 +166,9 @@ export function statusOptions<K extends string>(
 export const PILL_CLASS =
   "inline-flex h-(--pill-h) w-fit shrink-0 items-center gap-1 rounded-full border px-(--pill-px) text-(length:--pill-text) leading-(--pill-leading) font-medium whitespace-nowrap transition-[background-color,border-color] duration-150"
 
+/** Cut only at its end: the label's box is as low as its capitals, and `truncate` would cut a "g" too. */
+const LABEL_CLASS = "min-w-0 overflow-x-clip text-ellipsis"
+
 export function StatusBadge({
   look,
   children,
@@ -203,11 +206,13 @@ export function StatusBadge({
       />
       {title ? (
         <>
-          <span aria-hidden>{children ?? look.label}</span>
+          <span aria-hidden className={LABEL_CLASS}>
+            {children ?? look.label}
+          </span>
           <span className="sr-only">{title}</span>
         </>
       ) : (
-        <span>{children ?? look.label}</span>
+        <span className={LABEL_CLASS}>{children ?? look.label}</span>
       )}
     </span>
   )

@@ -36,6 +36,7 @@ import {
   LINE_DASH,
   valueAxisWidth,
 } from "@/components/kit/time-series"
+import { useRootFont } from "@/hooks/use-root-font"
 import { seriesCaption } from "@/lib/chart-caption"
 import { compact, num } from "@/lib/format"
 import { textWidth } from "@/lib/text-width"
@@ -94,12 +95,15 @@ function BarCursor({
 export function namedRows(
   names: readonly string[],
   width: number,
-  hasBars: boolean
+  hasBars: boolean,
+  rootFontPx = 16
 ) {
   const last = names.length - 1
   // A row with bars has a band of its own; a line runs from edge to edge.
   const each = width / (hasBars ? names.length : Math.max(1, last))
-  const half = names.map((name) => textWidth(name, AXIS_LABEL_LOOK) / 2)
+  const half = names.map(
+    (name) => (textWidth(name, AXIS_LABEL_LOOK) * rootFontPx) / 16 / 2
+  )
   // Recharts keeps the last name inside the chart: it moves to its neighbour.
   const moved = Math.max(
     0,
@@ -128,13 +132,14 @@ function RowAxis({
   hasBars: boolean
 }) {
   const width = usePlotArea()?.width ?? 0
+  const rootFontPx = useRootFont()
   const axis = useMemo(() => {
     const names = data.map((row) => String(row[xKey] ?? ""))
     return {
-      ticks: namedRows(names, width, hasBars),
+      ticks: namedRows(names, width, hasBars, rootFontPx),
       tickFormatter: (row: number) => names[row],
     }
-  }, [data, xKey, width, hasBars])
+  }, [data, xKey, width, hasBars, rootFontPx])
   return (
     <XAxis
       {...axis}
@@ -186,6 +191,7 @@ export function SeriesChart({
   className?: string
 }) {
   const reduced = useReducedMotion()
+  const rootFontPx = useRootFont()
   const config = useMemo<ChartConfig>(
     () =>
       Object.fromEntries(
@@ -294,7 +300,7 @@ export function SeriesChart({
               data as Record<string, unknown>[],
               series.map((item) => item.key),
               (value) => print(value),
-              { stacked, min: 44 }
+              { stacked, min: 44, rootFontPx }
             )}
             tickFormatter={(value: number) => print(value)}
           />

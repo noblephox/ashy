@@ -1,5 +1,6 @@
 import { Children } from "react"
 
+import { CutText } from "@/components/kit/cut-text"
 import type { BadgeSize } from "@/components/kit/status-badge"
 import { isNumericValue } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -57,7 +58,7 @@ export function Tag({
           icons keep their size. */}
       {Children.map(children, (child) =>
         typeof child === "string" || typeof child === "number" ? (
-          <span className="min-w-0 truncate">{child}</span>
+          <CutText>{child}</CutText>
         ) : (
           child
         )

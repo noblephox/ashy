@@ -22,6 +22,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
+import { useRootFont } from "@/hooks/use-root-font"
 import { seriesCaption } from "@/lib/chart-caption"
 import { compact, day, fullStamp, hhmm, num } from "@/lib/format"
 import { textWidth } from "@/lib/text-width"
@@ -30,7 +31,7 @@ const MINUTE = 60_000
 const HOUR = 3_600_000
 const DAY = 86_400_000
 const CHART_MARGIN = { top: 8, right: 4, bottom: 0, left: 0 }
-/** The text of an axis label. */
+/** The text of an axis label, at a 16px root (`text-xs`). */
 export const AXIS_LABEL_LOOK = { size: 12 } as const
 // Recharts left YAxis places right-aligned tick labels at
 // `width - (tickSize + tickMargin)` = `width - 8` even when `tickLine={false}`;
@@ -42,13 +43,18 @@ const Y_AXIS_TICK_INSET = 12
  * chart draws (no shift): Recharts computes ticks from the data's domain and
  * offsets right-aligned labels 8px inside `width`, so fixed or character-count
  * widths clip wide glyphs and units ("280 ms", "750,000"). `rows` are the
- * points; `keys` the plotted fields (summed per row when stacked).
+ * points; `keys` the plotted fields (summed per row when stacked);
+ * `rootFontPx` is `useRootFont()`, so larger letters get more room.
  */
 export function valueAxisWidth(
   rows: readonly Record<string, unknown>[],
   keys: readonly string[],
   print: (value: number) => string,
-  { stacked = false, min = 44 }: { stacked?: boolean; min?: number } = {}
+  {
+    stacked = false,
+    min = 44,
+    rootFontPx = 16,
+  }: { stacked?: boolean; min?: number; rootFontPx?: number } = {}
 ) {
   let low = 0
   let high = 0
@@ -81,7 +87,7 @@ export function valueAxisWidth(
     const width = textWidth(label, AXIS_LABEL_LOOK)
     if (width > widest) widest = width
   }
-  return Math.max(min, Math.ceil(widest) + Y_AXIS_TICK_INSET)
+  return Math.max(min, Math.ceil((widest * rootFontPx) / 16) + Y_AXIS_TICK_INSET)
 }
 const X_DOMAIN: [string, string] = ["dataMin", "dataMax"]
 const ACTIVE_DOT = { r: 3.5 }
@@ -216,7 +222,8 @@ export function TimeSeries<T extends { at: string }>({
   labelFormat?: (at: string) => string
 }) {
   const box = useRef<HTMLElement>(null)
-  const most = useTickBudget(box, 64)
+  const rootFontPx = useRootFont()
+  const most = useTickBudget(box, 4 * rootFontPx)
   const chartData = useMemo(
     () =>
       data
@@ -339,7 +346,7 @@ export function TimeSeries<T extends { at: string }>({
               chartData,
               series.map((item) => item.key),
               (value) => compact(value),
-              { stacked }
+              { stacked, rootFontPx }
             )}
             tickFormatter={(value: number) => compact(value)}
           />

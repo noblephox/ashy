@@ -32,6 +32,70 @@ test.describe("demo screens fit a phone", () => {
   }
 })
 
+test("long names on a phone: nothing slides sideways, nothing lies over the buttons", async ({
+  page,
+}) => {
+  const words = "EU Tier-1 Payments and Settlement Pipelines for Partner Banks"
+  const key = "ledger_core_reconciliation_worker-run-0240-retry-07"
+  for (const route of [
+    // Badge, tag and a policy's chip; badge, run key and its copy button; a mono title and its copy button.
+    "/demo/reports/groups/grp-eu-payments",
+    "/demo/executions/US-EAST/run-0240",
+    "/demo/reports/streams/str-001",
+  ]) {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(route, { waitUntil: "networkidle" })
+    await expect(
+      page.locator('header [data-slot="breadcrumb-page"]')
+    ).toBeVisible()
+    await expect(page.locator('[data-slot="page-meta"]')).toBeVisible()
+    for (const name of [words, key])
+      for (const width of [390, 360]) {
+        await page.setViewportSize({ width, height: 844 })
+        const out = await page.evaluate((name) => {
+          const bar = document.querySelector(
+            '[data-slot="sidebar-inset"] > header'
+          )!
+          const crumb = bar.querySelector('[data-slot="breadcrumb-page"]')!
+          const head = document
+            .querySelector('[data-slot="page-meta"]')!
+            .closest("header")!
+          // Every text of the trail, the title and what stands beside it.
+          for (const el of [
+            ...crumb.querySelectorAll("span"),
+            ...head.querySelectorAll(
+              "h1, h1 span, [data-slot=page-meta] span"
+            ),
+          ])
+            if (el.textContent?.trim() && !el.querySelector("*:not(wbr)"))
+              el.textContent = el.textContent.startsWith(" · ")
+                ? ` · ${name}`
+                : name
+          const right = Math.max(
+            ...[...crumb.querySelectorAll("span")].map(
+              (el) => el.getBoundingClientRect().right
+            )
+          )
+          const edge = head.getBoundingClientRect().right + 0.5
+          const what = (el: Element) =>
+            el.getAttribute("data-slot") ?? el.tagName
+          return {
+            underTrail: [...bar.querySelectorAll("button")]
+              .map((el) => el.getBoundingClientRect())
+              .filter((box) => box.width && box.left < right && box.right > right)
+              .length,
+            pastEdge: [...head.querySelectorAll("*")]
+              .filter((el) => el.getBoundingClientRect().right > edge)
+              .map(what),
+          }
+        }, name)
+        const at = `${route} at ${width}: ${name}`
+        expect(out, at).toEqual({ underTrail: 0, pastEdge: [] })
+        expect(await sideways(page), at).toBeLessThanOrEqual(0)
+      }
+  }
+})
+
 test("System: the log stands under the figures, and its Level filter says how many of each", async ({
   page,
 }) => {

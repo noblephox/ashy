@@ -23,6 +23,8 @@ import {
 import { QuoteCarousel } from "@/components/widgets/quote-carousel"
 import { RankedList } from "@/components/widgets/ranked-list"
 import { namedRows } from "@/components/widgets/series-chart"
+import { valueAxisWidth } from "@/components/kit/time-series"
+import { textWidth } from "@/lib/text-width"
 
 describe("widgets", () => {
   it("a Delta is good or bad by direction and by what is good for the figure", () => {
@@ -250,5 +252,22 @@ describe("SeriesChart", () => {
       }
     expect(namedRows(days, 1000, false)).toHaveLength(14)
     expect(namedRows(["Mon"], 300, false)).toEqual([0])
+  })
+
+  it("gives larger letters more room: fewer names, a wider value axis", () => {
+    const days = Array.from({ length: 14 }, (_, i) => `${i + 10} Dec`)
+    expect(namedRows(days, 700, true, 24).length).toBeLessThan(
+      namedRows(days, 700, true).length
+    )
+    const rows = [{ value: 400_000 }]
+    const print = (value: number) => value.toLocaleString("en-US")
+    const width = (rootFontPx: number) =>
+      valueAxisWidth(rows, ["value"], print, { rootFontPx })
+    const label = textWidth("400,000", { size: 12 })
+    // Recharts draws the label 8px inside the axis.
+    for (const rootFontPx of [16, 20, 24])
+      expect(width(rootFontPx) - 8).toBeGreaterThanOrEqual(
+        (label * rootFontPx) / 16
+      )
   })
 })

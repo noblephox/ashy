@@ -119,7 +119,7 @@ export function PageHeader({
         // A title without badges may take two lines before the actions go
         // below it, but never breaks a word for them.
         actionButtons && !meta && typeof title === "string"
-          ? ({ "--title-basis": `${twoLines(title, mono)}px` } as React.CSSProperties)
+          ? ({ "--title-basis": `${twoLines(title, mono)}rem` } as React.CSSProperties)
           : undefined
       }
       className={TITLE_CELL}
@@ -139,7 +139,7 @@ export function PageHeader({
         {meta ? (
           <div
             data-slot="page-meta"
-            className="flex flex-wrap items-baseline gap-x-2 gap-y-1 has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:min-h-8 has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:items-center has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:self-start"
+            className="flex max-w-full min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 *:max-w-full *:min-w-0 [&>*>[data-slot=tag]]:shrink has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:min-h-8 has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:items-center has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:self-start"
           >
             {meta}
           </div>
@@ -234,11 +234,11 @@ function StaticBack({ back }: { back: { href: string; label: string } }) {
   )
 }
 
-/** The room a title needs for two lines of about the same length, its longest word whole. */
+/** The room (rem) a title needs for two lines of about the same length, its longest word whole. */
 function twoLines(title: string, mono: boolean) {
   const look = { size: mono ? 20 : 24, medium: true, mono }
   const word = Math.max(...title.split(" ").map((part) => textWidth(part, look)))
-  return Math.ceil(Math.max(word, textWidth(title, look) * 0.6))
+  return Math.ceil(Math.max(word, textWidth(title, look) * 0.6)) / 16
 }
 
 /**

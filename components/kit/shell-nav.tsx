@@ -597,18 +597,27 @@ export function BreadcrumbTrail({
 /**
  * The current page's name. In "inventory_core · run-0238" the part after the
  * last dot is what tells one page from the next, so on a narrow top bar the
- * name before it is cut and that part stays whole.
+ * name before it is cut first, down to its dots, and that part only when it is
+ * longer than the room.
  */
 function PageCrumbText({ label }: { label: string }) {
   const at = label.lastIndexOf(" · ")
   const head = at > 0 ? label.slice(0, at) : label
   return (
     <>
-      <span className="min-w-0 truncate" onPointerEnter={titleWhenCut(label)}>
+      <span
+        className={cn("truncate", at > 0 ? "min-w-4 shrink-[9999]" : "min-w-0")}
+        onPointerEnter={titleWhenCut(label)}
+      >
         {head}
       </span>
       {at > 0 ? (
-        <span className="shrink-0 whitespace-pre">{label.slice(at)}</span>
+        <span
+          className="min-w-0 truncate whitespace-pre"
+          onPointerEnter={titleWhenCut(label)}
+        >
+          {label.slice(at)}
+        </span>
       ) : null}
     </>
   )

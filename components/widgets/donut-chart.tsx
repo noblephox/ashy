@@ -27,6 +27,7 @@ import {
   type ValueUnit,
 } from "@/components/widgets/chart-card"
 import { useReducedMotion } from "@/components/widgets/sparkline"
+import { useRootFont } from "@/hooks/use-root-font"
 import { partsCaption } from "@/lib/chart-caption"
 import { compact, isCompacted, num, share } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -283,6 +284,7 @@ export function DonutChart({
   className?: string
 }) {
   const reduced = useReducedMotion()
+  const scale = useRootFont() / 16
   const print = (value: number) =>
     `${unit?.prefix ?? ""}${compact(value)}${unit?.suffix ?? ""}`
   const exact = (value: number) =>
@@ -361,8 +363,9 @@ export function DonutChart({
               nameKey="key"
               startAngle={90}
               endAngle={-270}
-              innerRadius={71}
-              outerRadius={95}
+              // Its box is in rem: the ring grows with the letters in it.
+              innerRadius={71 * scale}
+              outerRadius={95 * scale}
               // A lone part is a whole ring: nothing to set it apart from.
               paddingAngle={rows.length > 1 ? 3 : 0}
               cornerRadius={rows.length > 1 ? 7 : 0}
@@ -389,14 +392,14 @@ export function DonutChart({
                       <tspan
                         className={ringFigure(totalText)}
                         x={viewBox.cx}
-                        y={cy + offsets.figure}
+                        y={cy + offsets.figure * scale}
                       >
                         {totalText}
                       </tspan>
                       <tspan
                         className="fill-muted-foreground text-xs"
                         x={viewBox.cx}
-                        y={cy + offsets.label}
+                        y={cy + offsets.label * scale}
                       >
                         {totalLabel}
                       </tspan>
