@@ -113,6 +113,19 @@ test("fired checks have the same space at the sides and below (16px, 12px on a p
   expect(Math.abs(collapsed.left - inset)).toBeLessThanOrEqual(1)
   expect(Math.abs(collapsed.bottom - inset)).toBeLessThanOrEqual(1)
 
+  // The first item's fill has an edge of its own: a line, 8px under the title.
+  const line = await accordion.evaluate((el) => {
+    const title = el
+      .closest('[data-slot="card"]')!
+      .querySelector('[data-slot="card-title"]')!
+    return {
+      under:
+        el.getBoundingClientRect().top - title.getBoundingClientRect().bottom,
+      width: getComputedStyle(el).borderTopWidth,
+    }
+  })
+  expect(line).toEqual({ under: 8, width: "1px" })
+
   // Expanding the last accordion item must keep the same 16px bottom inset inside CardContent.
   const triggers = accordion.locator('[data-slot="accordion-trigger"]')
   const lastTrigger = triggers.last()

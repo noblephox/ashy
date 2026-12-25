@@ -75,8 +75,10 @@ function Accordion({
         onValueChange?.(opened, details)
         if (!details.isCanceled) setOwn(opened)
       }}
+      // Local edit: under a card's title a line stands over the first item, 8px further down, or its
+      // fill would begin right under the title's letters.
       className={cn(
-        "flex w-full flex-col in-data-[slot=card-content]:-mx-(--card-spacing) in-data-[slot=card-content]:w-auto in-data-[slot=card-content]:first:-mt-(--card-spacing) in-data-[slot=card-content]:last:-mb-(--card-spacing)",
+        "flex w-full flex-col [--first-item-pt:var(--card-spacing)] in-data-[slot=card-content]:-mx-(--card-spacing) in-data-[slot=card-content]:w-auto in-data-[slot=card-content]:first:-mt-(--card-spacing) in-data-[slot=card-content]:last:-mb-(--card-spacing) [[data-slot=card-header]+[data-slot=card-content]>&]:first:mt-[calc(0.5rem-var(--card-spacing))] [[data-slot=card-header]+[data-slot=card-content]>&]:first:border-t [[data-slot=card-header]+[data-slot=card-content]>&]:first:[--first-item-pt:0.875rem]",
         className
       )}
       {...props}
@@ -113,7 +115,7 @@ function AccordionTrigger({
         // like a table row; the chevron is only a sign. Its padding is the same open and closed: what
         // changes at once while the panels glide makes the card jump.
         className={cn(
-          "group/accordion-trigger relative -mx-1.5 flex flex-1 cursor-pointer items-center justify-between gap-3 rounded-lg border-0 px-1.5 py-2.5 text-left font-heading text-sm font-medium transition-colors duration-150 outline-none not-in-data-[slot=card-content]:not-disabled:not-aria-disabled:hover:bg-hover focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) in-data-[slot=card-content]:mx-0 in-data-[slot=card-content]:rounded-none in-data-[slot=card-content]:px-(--card-spacing) in-data-[slot=card-content]:py-3.5 in-data-[slot=card-content]:group-first/accordion-item:pt-(--card-spacing) in-data-[slot=card-content]:group-last/accordion-item:pb-(--card-spacing) in-data-[slot=card-content]:not-disabled:not-aria-disabled:hover:bg-table-hover in-data-[slot=card-content]:focus-visible:ring-2 in-data-[slot=card-content]:focus-visible:ring-ring in-data-[slot=card-content]:focus-visible:ring-inset aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity)",
+          "group/accordion-trigger relative -mx-1.5 flex flex-1 cursor-pointer items-center justify-between gap-3 rounded-lg border-0 px-1.5 py-2.5 text-left font-heading text-sm font-medium transition-colors duration-150 outline-none not-in-data-[slot=card-content]:not-disabled:not-aria-disabled:hover:bg-hover focus-visible:ring-3 focus-visible:ring-halo disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) in-data-[slot=card-content]:mx-0 in-data-[slot=card-content]:rounded-none in-data-[slot=card-content]:px-(--card-spacing) in-data-[slot=card-content]:py-3.5 in-data-[slot=card-content]:group-first/accordion-item:pt-(--first-item-pt) in-data-[slot=card-content]:group-last/accordion-item:pb-(--card-spacing) in-data-[slot=card-content]:not-disabled:not-aria-disabled:hover:bg-table-hover in-data-[slot=card-content]:focus-visible:ring-2 in-data-[slot=card-content]:focus-visible:ring-ring in-data-[slot=card-content]:focus-visible:ring-inset aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity)",
           className
         )}
         {...props}
