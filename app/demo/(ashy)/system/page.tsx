@@ -1,7 +1,5 @@
-import { Suspense } from "react"
 import { cookies } from "next/headers"
 
-import Loading from "@/app/demo/(ashy)/system/loading"
 import { SystemScreen } from "@/app/demo/(ashy)/_components/system-screen"
 import {
   SYSTEM_AUDIT_TABLE_KEY,
@@ -110,21 +108,19 @@ export default async function DemoSystemPage({
   const initialAuditQueryKey = `${audQ}|${audResourceType}|${audSort}|${audPage}|${initialAudit.pageSize}`
 
   return (
-    <Suspense fallback={<Loading />}>
-      <SystemScreen
-        initialEvents={initialEvents}
-        initialAudit={initialAudit}
-        initialEventsQueryKey={initialEventsQueryKey}
-        initialAuditQueryKey={initialAuditQueryKey}
-        eventsUrlPageSize={evUrlPageSize}
-        auditUrlPageSize={audUrlPageSize}
-        summary={{
-          criticalEvents: allEvents.facets.severity.danger ?? 0,
-          evaluatedStreams: reportsHub.totals.streams,
-          activePolicies: policies.length,
-          totalAuditEntries: totalAuditRes?.total ?? initialAudit.total,
-        }}
-      />
-    </Suspense>
+    <SystemScreen
+      initialEvents={initialEvents}
+      initialAudit={initialAudit}
+      initialEventsQueryKey={initialEventsQueryKey}
+      initialAuditQueryKey={initialAuditQueryKey}
+      eventsUrlPageSize={evUrlPageSize}
+      auditUrlPageSize={audUrlPageSize}
+      summary={{
+        criticalEvents: allEvents.facets.severity.danger ?? 0,
+        evaluatedStreams: reportsHub.totals.streams,
+        activePolicies: policies.length,
+        totalAuditEntries: totalAuditRes?.total ?? initialAudit.total,
+      }}
+    />
   )
 }

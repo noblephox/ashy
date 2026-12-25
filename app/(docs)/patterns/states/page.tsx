@@ -120,15 +120,15 @@ export default function StatesPage() {
             A skeleton earns its place only if the page lands where its bars
             were. <code>PageSkeleton</code> defaults to a 150ms CSS reveal delay
             (<code>animate-skeleton-in</code>) so warm navigations under 150ms
-            never strobe a skeleton frame; the neutral{" "}
-            <code>title</code> variant waits 400ms, so opening an address
-            directly shows no lone bar (pass <code>delay={"{0}"}</code> only in
-            static previews). Rows match real 44px heights;{" "}
-            <code>rowHeight</code> is the content inside one (<code>h-6</code>{" "}
-            one line, <code>h-9</code> two), and <code>sentence</code> gives
-            rows of one line or two, by the room there is. Pick the variant and the parts the
-            page really has: <code>actions</code>, <code>filters</code>,{" "}
-            <code>stats</code>, <code>back</code>, <code>rows</code>.
+            never strobe a skeleton frame; the neutral <code>title</code>{" "}
+            variant waits 400ms, so opening an address directly shows no lone
+            bar (pass <code>delay={"{0}"}</code> only in static previews). Rows
+            match real 44px heights; <code>rowHeight</code> is the content
+            inside one (<code>h-6</code> one line, <code>h-9</code> two), and{" "}
+            <code>sentence</code> gives rows of one line or two, by the room
+            there is. Pick the variant and the parts the page really has:{" "}
+            <code>actions</code>, <code>filters</code>, <code>stats</code>,{" "}
+            <code>back</code>, <code>rows</code>.
           </>
         }
       >
@@ -155,7 +155,8 @@ export default function StatesPage() {
               <code className="font-mono">
                 variant=&quot;form&quot; rows={"{3}"}
               </code>
-              : two-column FormGrid calm card frames with hairline footer reservation.
+              : two-column FormGrid calm card frames with hairline footer
+              reservation.
             </figcaption>
           </figure>
           <figure className="grid min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-2 lg:col-span-2">
@@ -177,20 +178,21 @@ export default function StatesPage() {
         title="loading.tsx, error.tsx, not-found.tsx"
         description={
           <>
-            Every route group has all three, built from the same components, so
-            a slow, broken, or missing page still looks like the panel. A deeper
-            route adds its own loading.tsx when its shape differs (such as a
-            detail page using the detail variant). error.tsx is where a backend
-            outage lands on a server-rendered page: its copy comes from{" "}
-            <code>describeError</code> (<code>lib/api.ts</code>), never React’s
-            own message, with the digest as a reference for the server log, and
-            Retry runs <code>router.refresh()</code> and <code>reset()</code> in
-            one transition, so it fetches the page again (<code>reset()</code>{" "}
-            alone re-renders the same failure without a request).
+            Built from the same components, so a slow, broken, or missing page
+            still looks like the panel. A route group has error.tsx and
+            not-found.tsx; every page has a loading.tsx of its own, in its
+            shape, and the group has none: two of them would show one after the
+            other. error.tsx is where a backend outage lands on a
+            server-rendered page: its copy comes from <code>describeError</code>{" "}
+            (<code>lib/api.ts</code>), never React’s own message, with the
+            digest as a reference for the server log, and Retry runs{" "}
+            <code>router.refresh()</code> and <code>reset()</code> in one
+            transition, so it fetches the page again (<code>reset()</code> alone
+            re-renders the same failure without a request).
           </>
         }
       >
-        <Source file="app/demo/(ashy)/loading.tsx" />
+        <Source file="app/demo/(ashy)/items/(list)/loading.tsx" />
         <Source file="app/demo/(ashy)/error.tsx" />
         <Source file="app/demo/(ashy)/not-found.tsx" />
       </DocSection>

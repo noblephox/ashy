@@ -28,7 +28,7 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - Follow `createFleetApi` in `app/demo/_lib/fleet-api.ts`: write `createApi(fetcher: Fetcher)` once and call it over `request` (browser → `/api/*`) and `backend` (`lib/server-api.ts`, RSC → `BACKEND_URL`).
    - Define domain status badges once with `defineStatuses()` (see `app/demo/_lib/filters.ts`).
 6. **Build your routes under `app/(your-app)/`**:
-   - Start `layout.tsx` from the one in [docs/AUTH.md](./AUTH.md) §3: it is whole and needs nothing of the demo. Copy `app/demo/(ashy)/loading.tsx`, `app/demo/(ashy)/error.tsx`, and `app/demo/(ashy)/_components/not-found-screen.tsx` for your `not-found.tsx`, and point their `/demo` links at your overview. Import nothing from `app/demo/`: it goes. What the layout itself reads (the bell, counts for the sidebar) goes through `orNull()` (`lib/server-api.ts`), each read on its own: no `error.tsx` catches its own layout, so a failed count would take the whole panel away. A count that is not known has no badge; a bell without a list gets `items={null}` and `error`, and asks again itself.
+   - Start `layout.tsx` from the one in [docs/AUTH.md](./AUTH.md) §3: it is whole and needs nothing of the demo. Copy `app/demo/(ashy)/error.tsx` and `app/demo/(ashy)/_components/not-found-screen.tsx` for your `not-found.tsx`, and point their `/demo` links at your overview. Import nothing from `app/demo/`: it goes. What the layout itself reads (the bell, counts for the sidebar) goes through `orNull()` (`lib/server-api.ts`), each read on its own: no `error.tsx` catches its own layout, so a failed count would take the whole panel away. A count that is not known has no badge; a bell without a list gets `items={null}` and `error`, and asks again itself.
    - Put section list pages in `(list)` route groups (`items/(list)/page.tsx` + `items/(list)/loading.tsx`) overview in `(overview)/`, and a detail page that has an Edit page in `[id]/(detail)/`, so navigating to a detail/edit page never flashes another page's skeleton.
    - `app/(docs)/page.tsx` holds `/`: your own start page takes that address once the docs are gone.
    - Once your real screens are wired up, clean out the showcase. Everything that needs it stands in these folders, so nothing else has to be looked for:
@@ -128,7 +128,7 @@ Once `app/demo/` and `components/examples/` are deleted, use these exact prop co
 | Tabbed schedule heatmap + upcoming list + dual-table system logs | `app/demo/(ashy)/_components/schedules-screen.tsx`, `app/demo/(ashy)/_components/system-screen.tsx` |
 | Settings screen (confirm dialog, switches, validation) | `app/demo/(ashy)/_components/settings-screen.tsx` |
 | Typed client & SSR fetch pattern | `app/demo/_lib/api.ts`, `app/demo/_lib/fleet-api.ts`, `lib/api.ts`, `lib/server-api.ts` |
-| Loading, error boundary & 404 | `app/demo/(ashy)/loading.tsx`, `app/demo/(ashy)/error.tsx`, `app/demo/(ashy)/not-found.tsx` |
+| Loading, error boundary & 404 | `app/demo/(ashy)/items/(list)/loading.tsx` (one per route, none on the group), `app/demo/(ashy)/error.tsx`, `app/demo/(ashy)/not-found.tsx` |
 
 ---
 

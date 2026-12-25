@@ -705,6 +705,17 @@ textarea:-webkit-autofill:focus {
     var(--skeleton-delay, var(--transition-duration-150)) both;
 }
 
+/* A page opened by its address: React may hold the streamed page back for up to
+   300ms, so a skeleton shown sooner would flash and be cut. The form's empty
+   foot band waits with it. */
+[data-slot="page-skeleton"][data-served],
+[data-slot="sidebar-inset"]:has(
+    [data-slot="page-body"] > [data-slot="page-skeleton"][data-served]
+  )
+  > [data-slot="shell-foot"] {
+  --skeleton-delay: var(--transition-duration-400);
+}
+
 /* Crisp short fade-in after a fast (< 150ms) dynamic route load whose
    loading.tsx never painted a skeleton frame. Never plays on initial SSR or
    instant cached navigations. */

@@ -332,7 +332,6 @@ export default function LayoutsPage() {
   healthz/route.ts                   container health check
   demo/(ashy)/                       Operations Fleet showcase
     layout.tsx                       <AshyProvider> + <AppShell>
-    loading.tsx                      <PageSkeleton variant="title" /> neutral fallback
     error.tsx                        <ErrorState> + refresh/reset
     not-found.tsx                    <EmptyState> + NotFoundCrumb (+ nested not-found.tsx in executions/, groups/, items/, policies/, reports/)
     [...rest]/page.tsx               unmatched demo paths -> notFound()

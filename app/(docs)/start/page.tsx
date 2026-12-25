@@ -125,10 +125,9 @@ export const serverItemsApi = createItemsApi(backend)`,
     id: "first-screen",
     title: "7. Build your first screen under app/(app)/",
     description:
-      "Create an app/(app)/ route group with AppShell in layout.tsx, plus loading.tsx, error.tsx, and not-found.tsx. Put list pages in (list)/ subgroups so detail navigation never flashes the list skeleton. Start layout.tsx from docs/AUTH.md and take the Workspace demo under app/demo/(ashy)/ as a reference, importing nothing from it.",
+      "Create an app/(app)/ route group with AppShell in layout.tsx, plus error.tsx and not-found.tsx. Every page has a loading.tsx of its own and the group has none, so one skeleton shows per wait. Put list pages in (list)/ subgroups so detail navigation never flashes the list skeleton. Start layout.tsx from docs/AUTH.md and take the Workspace demo under app/demo/(ashy)/ as a reference, importing nothing from it.",
     code: `app/(app)/
   layout.tsx                  <AshyProvider> + <AppShell>
-  loading.tsx                 <PageSkeleton variant="title" />
   error.tsx                   <ErrorState error={error} onRetry={refresh + reset} />
   not-found.tsx               <EmptyState ... />
   (overview)/page.tsx         Overview (Server Component + overview loading.tsx)

@@ -126,10 +126,9 @@ for (const route of SAMPLES) {
       w.next.router.push(url)
     }, route)
 
-    // The route's own skeleton, not the group's neutral title-only one. When
-    // the whole response lands at once React renders the page with no
-    // fallback (only the neutral one showed): nothing to compare then.
-    const own = '[data-slot="page-skeleton"]:not([data-variant="title"])'
+    // When the whole response lands at once React renders the page with no
+    // fallback: nothing to compare then.
+    const own = '[data-slot="page-skeleton"]'
     const first = await page
       .waitForFunction(
         ({ own, route }) =>
@@ -221,10 +220,9 @@ const topsOf = (page: Page, which: "page" | "loading") =>
     if (which === "page") return tops()
     const html = await (await fetch(location.href)).text()
     const sent = new DOMParser().parseFromString(html, "text/html")
-    // The last one: the parent routes' come before it.
     const own = [
       ...sent.querySelectorAll(
-        'div[hidden] > [data-slot="page-skeleton"]:not([data-variant="title"])'
+        '[data-slot="page-body"] > [data-slot="page-skeleton"]'
       ),
     ].at(-1)
     if (!own) return null
@@ -299,7 +297,7 @@ for (const { route, first } of [
         const sent = new DOMParser().parseFromString(html, "text/html")
         const own = [
           ...sent.querySelectorAll(
-            'div[hidden] > [data-slot="page-skeleton"]:not([data-variant="title"])'
+            '[data-slot="page-body"] > [data-slot="page-skeleton"]'
           ),
         ].at(-1)!
         const copy = document.importNode(own, true)
@@ -350,7 +348,7 @@ test("/demo on a tablet: each loading chart card is as tall as the real one", as
   test.skip(test.info().project.name !== "desktop", "sets its own width")
   await page.setViewportSize({ width: 820, height: 1000 })
   await page.goto("/demo/settings", { waitUntil: "networkidle" })
-  const own = '[data-slot="page-skeleton"]:not([data-variant="title"])'
+  const own = '[data-slot="page-skeleton"]'
   await holdData(page, "/demo", own)
   const heights = (root: string) =>
     page
@@ -391,7 +389,7 @@ for (const width of [1440, 390]) {
     test.skip(test.info().project.name !== "desktop", "sets its own width")
     await page.setViewportSize({ width, height: 900 })
     await page.goto("/demo/settings", { waitUntil: "networkidle" })
-    const own = '[data-slot="page-skeleton"]:not([data-variant="title"])'
+    const own = '[data-slot="page-skeleton"]'
     await holdData(page, "/demo/policies", own)
     await page.evaluate(() =>
       (

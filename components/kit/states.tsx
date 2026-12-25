@@ -588,8 +588,6 @@ export function PageSkeleton({
   density = "default",
   phoneList,
   variant = "list",
-  // Opening an address directly streams the page in behind the title, and React
-  // holds it back for up to 300ms: a title shown sooner would flash and be cut.
   delay = variant === "title" ? 400 : 150,
   children,
 }: {
@@ -620,15 +618,16 @@ export function PageSkeleton({
   phoneList?: SkeletonPhoneList
   /**
    * list: a table. detail: a facts strip plus a card. form: two-column
-   * FormGrid of form cards. title: the title block only, for a route
-   * group's loading.tsx, which stands in for every child route that has
-   * none of its own and must not look like any one of them.
+   * FormGrid of form cards. title: the title block only, for a page
+   * whose shape is not known. Not for a route group: its pages' own
+   * loading.tsx would follow it, two skeletons for one wait.
    */
   variant?: "list" | "detail" | "form" | "title"
   /**
    * CSS reveal delay in ms before fading in (default 150ms so warm/fast
    * navigations under 150ms never flash a skeleton frame; 400ms for
-   * `title`). Pass `0` for static showcase demos.
+   * `title`, and for every one that comes with a page opened by its address).
+   * Pass `0` for static showcase demos.
    */
   delay?: number
   /** The page's own blocks, instead of the variant's. */
