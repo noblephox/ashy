@@ -91,7 +91,7 @@ researcher **once**; after that it is gone.
 ```
 
 What a page cannot measure from inside, such as scripts that come late, is measured by a browser test:
-`"probe": { "test": { "file": "e2e/x.spec.ts", "title": "..." } }`. The same proof holds: it fails without the fix.
+`"probe": { "test": { "file": "e2e/x.spec.ts", "title": "..." } }`. The same proof holds: it fails without the fix. The file has to stand in `e2e/` before `polish add`: a researcher leaves it in `.polish/r/` and says so, and the coordinator copies it.
 
 A probe measures the defect, not a stand-in for it: "the class is present"
 proves nothing. For "these line up" return the distance, for "none of them

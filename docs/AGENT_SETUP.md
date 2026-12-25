@@ -30,10 +30,10 @@ Install npm dependencies first (`npm install`), then restore the pinned upstream
 ```bash
 # 1. Restore pinned upstream skills from skills-lock.json (shadcn)
 #    Pass -a <agent> (e.g. antigravity, codex, opencode) so skills doesn't link unrelated detected clients.
-npx --yes skills install -a antigravity --copy -y
+npx --yes skills@1.12.2 install -a antigravity --copy
 
 # 2. Sync TanStack Table v9 skills bundled in node_modules (skip v8 migration skill)
-npx --yes skills sync \
+npx --yes skills@1.12.2 sync \
   --include '@tanstack/react-table#getting-started' \
   --include '@tanstack/react-table#table-state' \
   -a antigravity --copy -y
@@ -43,10 +43,10 @@ npx --yes skills sync \
 
 ```bash
 # 1. Restore pinned upstream skills from skills-lock.json for your client
-npx --yes skills install -a claude-code --copy -y
+npx --yes skills@1.12.2 install -a claude-code --copy
 
 # 2. Sync TanStack Table v9 skills for your client
-npx --yes skills sync \
+npx --yes skills@1.12.2 sync \
   --include '@tanstack/react-table#getting-started' \
   --include '@tanstack/react-table#table-state' \
   -a claude-code --copy -y
@@ -125,6 +125,6 @@ npx shadcn@latest mcp init --client claude
 
 ---
 
-## 6. Future Option: Private `@ashy` Registry
+## 6. Future Option: an `@ashy` Registry
 
-When multiple downstream repos are spawned from this template and need shared `components/kit/*` updates, add a `registry.json` and expose `noblephox/ashy` as a private GitHub shadcn registry (`"registries": { "@ashy": ... }` in `components.json`). That lets agents in downstream repos run `npx shadcn@latest add @ashy/list-table --diff` instead of manually backporting fixes.
+When multiple downstream repos are spawned from this template and need shared `components/kit/*` updates, add a `registry.json` and expose `noblephox/ashy` as a GitHub shadcn registry (`"registries": { "@ashy": ... }` in `components.json`). That lets agents in downstream repos run `npx shadcn@latest add @ashy/list-table --diff` instead of manually backporting fixes.
