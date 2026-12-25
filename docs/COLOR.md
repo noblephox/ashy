@@ -312,8 +312,8 @@ From the degree, every accent gets the same treatment:
   default.
 - **Tuning the whole set** is one knob, `ACCENT_STEP`: lower is lighter and softer, higher is
   deeper. Tuning one accent means moving its degree, never its lightness or chroma.
-- **A filled button has a hollow line in it** (`fill-ring`, `app/kit.css`): `1px` of the fill, `1.5px` that shows whatever
-  the button stands on, then the fill. It needs no colour of its own, so it is right on every ground and in every accent. Other filled marks (badges, ticked
+- **A filled button is painted 1px smaller than its box** (`bg-clip-padding` over a clear border): a fill looks larger than an
+  outlined button of its size. It needs no edge colour. Other filled marks (badges, ticked
   boxes and radios, the switch track, calendar days, dots) have a transparent border and the fill runs under it. Never a line in the full fill colour (lint bans `border-primary`, `ring-primary`,
   `inset-ring-primary`). `--primary-edge` is
   for any line that carries the accent on its own (the slider thumb rim, a checked choice card's

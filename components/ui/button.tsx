@@ -17,10 +17,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // A ring of the fill, a gap one sees through, the fill (`fill-ring`,
-        // app/kit.css): as light at its edge as the outlined button beside it.
+        // Painted 1px smaller than its box on every side (a clear border the fill
+        // stops at): beside outlined buttons, whose edge is thin and grey, a fill of
+        // the same size looks larger. Disabled it is outlined, of the same size.
         default:
-          "fill-ring border-(length:--fill-edge) bg-primary bg-clip-padding text-primary-foreground not-disabled:not-aria-disabled:hover:bg-primary-hover not-disabled:not-aria-disabled:hover:[--fill-color:var(--primary-hover)] focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:outline-solid disabled:bg-control-disabled disabled:bg-clip-border disabled:text-foreground disabled:before:border-input aria-disabled:bg-control-disabled aria-disabled:bg-clip-border aria-disabled:text-foreground aria-disabled:before:border-input",
+          "bg-primary bg-clip-padding text-primary-foreground not-disabled:not-aria-disabled:hover:bg-primary-hover focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:outline-solid disabled:border-input disabled:bg-control-disabled disabled:bg-clip-border disabled:text-foreground aria-disabled:border-input aria-disabled:bg-control-disabled aria-disabled:bg-clip-border aria-disabled:text-foreground",
         outline:
           "border-input bg-control shadow-control not-disabled:not-aria-disabled:hover:bg-control-hover not-disabled:not-aria-disabled:hover:text-foreground not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:bg-control-hover not-disabled:not-aria-disabled:not-data-disclosure-toggle:aria-expanded:text-foreground not-disabled:not-aria-disabled:aria-pressed:bg-control-on not-disabled:not-aria-disabled:aria-pressed:text-foreground not-disabled:not-aria-disabled:aria-pressed:not-focus-visible:border-control-set-line not-disabled:not-aria-disabled:aria-pressed:hover:bg-control-on",
         secondary:

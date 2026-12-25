@@ -836,68 +836,6 @@ textarea:-webkit-autofill:focus {
    The control must be positioned (Button is `relative`). Neighbours keep
    8px apart (or 40px pitch) so two hit areas never overlap; guarded by
    e2e/touch-targets.spec.ts. */
-/* A filled button's edge: 1px of the fill, a 1.5px gap that shows whatever the
-   button stands on, then the fill. The element is `relative` with a clear border
-   (`border-(length:--fill-edge)`) and its fill clipped to the padding box, so the
-   fill's corners run along the ring's; the ring is drawn on the border box and
-   takes its corners. A screen of whole pixels gets a gap of 1px. */
-@utility fill-ring {
-  --fill-edge: 2.5px;
-  --fill-color: var(--primary);
-  @media (max-resolution: 1.49dppx) {
-    --fill-edge: 2px;
-  }
-  /* Common scales and zooms where that is no whole number of device pixels: the
-     border is cut to one and the ring's box is not, so the gap was wider on one
-     side. These are 2 to 7 of them, and a hair more. */
-  @media (resolution: 1.1dppx) {
-    --fill-edge: 1.83px;
-  }
-  @media (resolution: 1.25dppx) {
-    --fill-edge: 1.61px;
-  }
-  @media (resolution: 1.5dppx) {
-    --fill-edge: 2.01px;
-  }
-  @media (resolution: 1.75dppx) {
-    --fill-edge: 1.72px;
-  }
-  @media (resolution: 1.8dppx) {
-    --fill-edge: 1.68px;
-  }
-  @media (resolution: 2.2dppx) {
-    --fill-edge: 2.28px;
-  }
-  @media (resolution: 2.5dppx) {
-    --fill-edge: 2.01px;
-  }
-  @media (resolution: 3dppx) {
-    --fill-edge: 2.34px;
-  }
-  &::before {
-    content: "";
-    position: absolute;
-    inset: calc(var(--fill-edge) * -1);
-    border: 1px solid var(--fill-color);
-    border-radius: inherit;
-    pointer-events: none;
-    transition:
-      border-color var(--transition-duration-150) var(--ease-out),
-      outline-color var(--transition-duration-150) var(--ease-out);
-  }
-  /* Browsers mix the half-covered pixels of a curve in sRGB: on dark such a pixel
-     gives off a fifth of the light, not a half, so the corners look thin and
-     wobbly. The same line drawn twice in the same place makes up for it; its
-     straight parts do not change. Dark on light needs none of it. (The variant
-     stands outside `::before`: inside, it does nothing.) */
-  @variant dark {
-    &:not(:disabled, [aria-disabled="true"])::before {
-      outline: 1px solid var(--fill-color);
-      outline-offset: -1px;
-    }
-  }
-}
-
 @utility touch-hit {
   @media (pointer: coarse) {
     &::after {

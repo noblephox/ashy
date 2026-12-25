@@ -14,16 +14,15 @@ const tokens = (cls: string) => cls.split(/\s+/)
 
 /** VISION.md, the owner's review of 2026-12-23: controls are one family. */
 describe("control family", () => {
-  it("a filled button has a hollow line, an outlined one its fill under the edge (fifth look 1 and 2)", () => {
+  it("a filled button is painted 1px smaller than its box, an outlined one has its fill under the edge", () => {
     const filled = tokens(cn(buttonVariants({ variant: "default" })))
-    for (const token of ["fill-ring", "border-(length:--fill-edge)", "bg-clip-padding"])
+    for (const token of ["border", "border-transparent", "bg-clip-padding"])
       expect(filled).toContain(token)
-    expect(filled).not.toContain("border")
     // Beside a clipped fill the ground shows as a dark line in the corners.
     const clipped = globSync("components/**/*.tsx").filter((file) =>
       (readFileSync(file, "utf8").match(/"[^"\n]*"/g) ?? []).some(
         (cls) =>
-          /\bbg-clip-padding\b/.test(cls) && !/fill-ring|bg-sidebar/.test(cls)
+          /\bbg-clip-padding\b/.test(cls) && !/bg-primary|bg-sidebar/.test(cls)
       )
     )
     expect(clipped).toEqual([])

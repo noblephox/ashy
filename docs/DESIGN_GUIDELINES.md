@@ -98,7 +98,7 @@ Pick one token per role so `--surface` propagation (`SURFACES` / `FILL_SURFACES`
 - Variant-prefixed surface classes (`hover:bg-muted`, `in-data-[...]:bg-popover`) do **not** match `SURFACES`/`FILL_SURFACES` selectors and do not update `--surface` for descendants — pass an explicit surface class or React context instead.
 - Never combine `.row-host` with `.surface`/`.bg-card`, `FILL_SURFACES`, or `.bg-popover` (enforced by ESLint).
 - Any custom element painted with `bg-sidebar` outside `<Sidebar>` must carry `data-sidebar-surface=""` so Light's night sidebar tokens apply (and never put `data-sidebar-surface` on the same element as `.light`/`.dark`).
-- The fill of a control runs under its edge (`bg-clip-border`): clipped at the edge, the rounded corners let the ground through as a thin dark line. `bg-clip-padding` is for a filled button (`fill-ring`) and the floating/mobile night `Sidebar` (so translucent `--sidebar-float-edge` composites over Light's pale `--background`); floating overlays (`Popover`, `Dialog`, `DropdownMenu`, `Select`, `Combobox`, `Sheet`, `Drawer`, `Tooltip`, `BulkBar`, `ChartTooltip`) unify on `border border-popup-line bg-clip-border` (or `border-tooltip-edge`) so Windows `forced-colors` keeps every edge and borders never gap.
+- The fill of a control runs under its edge (`bg-clip-border`): clipped at the edge, the rounded corners let the ground through as a thin dark line. `bg-clip-padding` is for a filled button, painted `1px` smaller on purpose, and the floating/mobile night `Sidebar` (so translucent `--sidebar-float-edge` composites over Light's pale `--background`); floating overlays (`Popover`, `Dialog`, `DropdownMenu`, `Select`, `Combobox`, `Sheet`, `Drawer`, `Tooltip`, `BulkBar`, `ChartTooltip`) unify on `border border-popup-line bg-clip-border` (or `border-tooltip-edge`) so Windows `forced-colors` keeps every edge and borders never gap.
 - Every floating overlay must declare an explicit resting edge token (`border-popup-line`, `border-tooltip-edge`, `border-sidebar-float-edge`, or `border-danger-button-edge`) and `outline-hidden` so programmatic `:focus` never drops the edge or paints a stray outline (while still preserving forced-colors outlines).
 
 ### 4-Tier Outline Policy
@@ -188,7 +188,7 @@ Enforced by `eslint.config.mjs` (`no-restricted-syntax`) and `app/kit.css` (`a {
 ### Button Variants & Sizes (`components/ui/button.tsx`)
 | Variant | Usage |
 |---|---|
-| `default` | Single primary action per view or dialog (`fill-ring bg-primary text-primary-foreground`: `1px` of the fill, a see-through `1.5px`, then the fill; `1px` each on a screen of whole pixels, so it does not look fat beside an outlined button) |
+| `default` | Single primary action per view or dialog (`bg-primary text-primary-foreground`, painted `1px` smaller than its box on every side, so it does not look larger than an outlined button beside it) |
 | `outline` | Secondary actions, Cancel/Discard, table toolbars, icon-button row triggers |
 | `set` | Active/latched outlined control pill (`border-control-set-line bg-control-set`, e.g. active filter pills) |
 | `secondary` | Lower-emphasis positive actions (a selected toggle is a `Toggle`, not a secondary button) |

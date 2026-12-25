@@ -141,8 +141,8 @@ The complaints are the owner's, the cures ours.
 5. **A switch is a quiet rail with an outlined button on it**, as high as the rail. The rail has no outline.
 6. **A frame lies inside what it frames**, so no ground shows between the two in the corners.
 7. **A cross is a dialog's cross** wherever a panel is closed: `32px`.
-8. **A filled button has a hollow line in it**: 1px of the fill, 1.5px that shows what it stands on, then the fill
-   *(fifth look; before: an edge brighter in Dark, darker in Light)*.
+8. **A filled button is a pixel smaller on every side** than the outlined ones beside it, so it looks as large; no line, no
+   edge colour *(2026-12-25; before: an edge, then a hollow line)*.
 9. **A lit row has even room** in a menu, a line above it included.
 
 ## Settled: do not reopen
