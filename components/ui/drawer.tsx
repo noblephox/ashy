@@ -4,7 +4,11 @@ import * as React from "react"
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
 import { cn } from "cn"
 
-import { isSecondClickOutside, TAP_BESIDE } from "@/components/ui/dialog"
+import {
+  isSecondClickOutside,
+  openerRef,
+  TAP_BESIDE,
+} from "@/components/ui/dialog"
 
 type DrawerContextProps = {
   hasSnapPoints: boolean
@@ -135,6 +139,7 @@ function DrawerSwipeHandle({
 function DrawerContent({
   className,
   children,
+  ref,
   ...props
 }: DrawerPrimitive.Popup.Props) {
   const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer()
@@ -152,6 +157,7 @@ function DrawerContent({
         className="pointer-events-none fixed inset-0 z-50 select-none data-[modal=true]:pointer-events-auto"
       >
         <DrawerPrimitive.Popup
+          ref={openerRef(ref)}
           data-slot="drawer-popup"
           data-swipe-axis={swipeAxis}
           data-snap-points={hasSnapPoints ? "" : undefined}

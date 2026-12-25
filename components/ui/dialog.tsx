@@ -120,8 +120,8 @@ const DIALOG_TOP =
   "[--dialog-top:max(1rem,50dvh_-_var(--open-h,100dvh)_/_2)] top-(--dialog-top) max-h-[calc(100dvh-1rem-var(--dialog-top))]"
 
 /**
- * A popup's ref that also puts its height at opening in `--open-h`, before it
- * is painted; `ref` is the caller's own.
+ * `openerRef` that also puts the popup's height at opening in `--open-h`,
+ * before it is painted.
  */
 function openHeightRef(
   ref: React.Ref<HTMLDivElement> | undefined
@@ -134,26 +134,54 @@ function openHeightRef(
       popup.style.setProperty("--open-h", `${popup.offsetHeight}px`)
       popup.style.removeProperty("--dialog-top")
     }
-    if (typeof ref === "function") return ref(popup)
-    if (ref) ref.current = popup
+    return openerRef(ref)(popup)
   }
 }
 
+/** The page's title when something was last pressed: which page that was on. */
+let pressedOn: Element | null = null
+if (typeof document !== "undefined") {
+  const note = () => (pressedOn = document.querySelector("#main h1"))
+  for (const type of ["pointerdown", "keydown", "click"])
+    document.addEventListener(type, note, { capture: true, passive: true })
+}
+
+const stoodIn = new WeakSet<Element>()
+
 /**
- * A dialog that an address opened (`?inspect=<id>`) has no opener to give the
- * focus back to, and closing it left the focus nowhere. The page's title takes
- * the place of the opener, before the dialog takes the focus. Only on a page
- * nothing was pressed on yet: a pressed row that Safari does not focus is not
- * swapped for the title.
+ * A dialog that came with its page (`?inspect=<id>`, by a link or a load) has
+ * no opener on it to give the focus back to. Base UI then took what had the
+ * focus: `#main`, whose first button or search box it focuses, also on the
+ * page that Back leads to. So the page's title takes the place of the opener,
+ * before the dialog takes the focus. Told by the last press: it was on another
+ * page, or there was none. A pressed row that Safari does not focus is not
+ * swapped for the title. For the refs of Dialog, AlertDialog, Sheet, Drawer.
  */
-function standInOpener() {
-  const active = document.activeElement
-  if (active && active !== document.body) return
-  if (navigator.userActivation?.hasBeenActive) return
+function standInOpener(popup: Element) {
+  // Once: a later render hands the same popup in again.
+  if (stoodIn.has(popup)) return
+  stoodIn.add(popup)
   const title = document.querySelector<HTMLElement>("#main h1")
-  if (!title) return
+  if (!title || title === pressedOn) return
+  const active = document.activeElement
+  // A control of this page has the focus already (an autoFocus field).
+  if (active?.parentElement?.closest("#main")) return
+  // Opened over another one: back into that.
+  const open = document.querySelectorAll("[role$=dialog][data-open]")
+  if (Array.from(open).some((other) => other !== popup)) return
   if (!title.hasAttribute("tabindex")) title.setAttribute("tabindex", "-1")
   title.focus({ preventScroll: true })
+}
+
+/** A popup's ref that also names its opener; `ref` is the caller's own. */
+function openerRef(
+  ref: React.Ref<HTMLDivElement> | undefined
+): React.RefCallback<HTMLDivElement> {
+  return (popup) => {
+    if (popup) standInOpener(popup)
+    if (typeof ref === "function") return ref(popup)
+    if (ref) ref.current = popup
+  }
 }
 
 /**
@@ -270,7 +298,6 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Popup
         ref={(node) => {
-          if (node && !popup.current) standInOpener()
           popup.current = node
           return openHeightRef(ref)(node)
         }}
@@ -434,5 +461,6 @@ export {
   DialogTitle,
   DialogTrigger,
   isSecondClickOutside,
+  openerRef,
   openHeightRef,
 }

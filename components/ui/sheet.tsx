@@ -5,7 +5,11 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
-import { isSecondClickOutside, TAP_BESIDE } from "@/components/ui/dialog"
+import {
+  isSecondClickOutside,
+  openerRef,
+  TAP_BESIDE,
+} from "@/components/ui/dialog"
 import { XIcon } from "lucide-react"
 
 function Sheet({ onOpenChange, ...props }: SheetPrimitive.Root.Props) {
@@ -78,6 +82,7 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  ref,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: "top" | "right" | "bottom" | "left"
@@ -87,6 +92,7 @@ function SheetContent({
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Popup
+        ref={openerRef(ref)}
         data-slot="sheet-content"
         data-side={side}
         className={cn(

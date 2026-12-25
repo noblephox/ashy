@@ -379,6 +379,65 @@ for (const [path, title, back] of [
   })
 }
 
+/** What the next key would act on. */
+const focused = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.activeElement
+    return el instanceof HTMLElement ? `${el.tagName} ${el.innerText}` : ""
+  })
+
+for (const way of ["palette", "chip"] as const)
+  test(`a dialog a link opened (${way}) leaves the focus on the page's title, not on a control`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the palette by its shortcut")
+    const list = way === "palette" ? "/demo/executions" : "/demo/activity"
+    const title = way === "palette" ? "H1 Executions" : "H1 Activity"
+    const dialog = page.locator("[data-slot=dialog-content]")
+    const open = async () => {
+      await page.goto(list, { waitUntil: "networkidle" })
+      await waitForHydration(page.locator("#main"))
+      if (way === "palette") {
+        await page.keyboard.press("ControlOrMeta+k")
+        await page
+          .getByRole("combobox", { name: "Search pages and actions" })
+          .fill("p95-latency")
+        await page
+          .locator('[cmdk-item][data-value^="search:workspace-rules:"]')
+          .first()
+          .waitFor()
+        await page.keyboard.press("Enter")
+      } else
+        await page
+          .locator('#main a[href*="rules?inspect"]')
+          .filter({ visible: true })
+          .first()
+          .click()
+      await page.waitForURL(/inspect=/)
+      await expect(dialog).toBeVisible()
+      await expect
+        .poll(() => dialog.evaluate((el) => el.matches(":focus-within")))
+        .toBe(true)
+    }
+
+    await open()
+    await page.goBack()
+    await page.waitForURL(`**${list}`)
+    await expect(dialog).toHaveCount(0)
+    await expect.poll(() => focused(page)).toBe(title)
+    await page.keyboard.press("j")
+    // A search writes itself into the address a moment later.
+    await page.waitForTimeout(600)
+    expect(page.url()).not.toContain("?")
+    expect(await focused(page)).toBe(title)
+
+    await open()
+    await page.keyboard.press("Escape")
+    await expect(dialog).toHaveCount(0)
+    await expect.poll(() => focused(page)).toBe("H1 Rules")
+  })
+
 test("the policy tree fits a 360px phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto("/demo/policies")
