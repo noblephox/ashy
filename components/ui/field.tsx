@@ -63,7 +63,8 @@ const fieldVariants = cva(
       orientation: {
         vertical:
           // A slider and its value take the width a form gives a number or a date.
-          "flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit sm:[&>:has(>[data-slot=slider])]:max-w-(--field-w)",
+          // What a number field says about the last text stands in the note's place.
+          "has-[[data-slot=number-field-note]]:[&>:is([data-slot=field-note],[data-slot=field-error],[data-slot=field-description])]:hidden flex-col gap-1.5 *:w-full [&>.sr-only]:w-auto [&>[data-slot=field-label]:not(:has(>[data-slot=field]))]:w-fit sm:[&>:has(>[data-slot=slider])]:max-w-(--field-w)",
         // A switch stands before its label, 12px from it, and the label takes a
         // press from there on: on touch as high as the switch's own (40px).
         horizontal:

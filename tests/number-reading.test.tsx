@@ -131,9 +131,50 @@ describe("NumberField", () => {
     expect(field().value).toBe("122,500")
     paste(field(), "\u22125")
     expect(field().value).toBe("122,500")
-    expect(screen.getByRole("alert")).toHaveTextContent("Must be 0 or more; 122,500 is still set")
+    expect(screen.getByRole("alert")).toHaveTextContent("At least 0; 122,500 is still set")
     // The next edit takes the message away.
     fireEvent.change(field(), { target: { value: "7" } })
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it.each([
+    ["99999", "60,000", "At most 60,000"],
+    ["0,5", "100", "At least 100"],
+    ["4500,5", "4,501", "Whole numbers only"],
+    ["2 500", "2,500", null],
+  ])("says what became of %j, typed and pasted", (text, value, said) => {
+    for (const enter of [paste, type]) {
+      const { unmount } = render(
+        <NumberField aria-label="Timeout" unit="ms" defaultValue={3000} min={100} max={60_000} step={100} />
+      )
+      enter(field(), text)
+      // Not while it is being written: "5" is the start of "500".
+      expect(screen.queryByRole("alert")).toBeNull()
+      fireEvent.blur(field())
+      expect(field().value).toBe(value)
+      if (said) expect(screen.getByRole("alert").textContent).toBe(said)
+      else expect(screen.queryByRole("alert")).toBeNull()
+      unmount()
+    }
+  })
+
+  it("the steppers and the arrows say nothing at a limit", () => {
+    render(<NumberField aria-label="Workers" defaultValue={3} max={3} step={1} />)
+    fireEvent.click(screen.getByRole("button", { name: "Increase" }))
+    fireEvent.keyDown(field(), { key: "ArrowUp" })
+    fireEvent.blur(field())
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("speaks only once the press that left it has arrived, and gives way to a newer mistake", () => {
+    const { rerender } = render(<NumberField aria-label="Workers" defaultValue={3} max={5} />)
+    type(field(), "9")
+    fireEvent.pointerDown(document.body)
+    fireEvent.blur(field())
+    expect(screen.queryByRole("alert")).toBeNull()
+    fireEvent.click(document.body)
+    expect(screen.getByRole("alert")).toHaveTextContent("At most 5")
+    rerender(<NumberField aria-label="Workers" defaultValue={3} max={5} invalid />)
     expect(screen.queryByRole("alert")).toBeNull()
   })
 

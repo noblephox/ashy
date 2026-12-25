@@ -59,6 +59,7 @@ import {
   type FilterRule,
 } from "@/lib/filter-engine"
 import { num } from "@/lib/format"
+import { afterPress, pressTarget } from "@/lib/press"
 import { cn } from "@/lib/utils"
 
 export type QueryFilterOption = FilterOption & {
@@ -443,7 +444,8 @@ function FilterChip<Row>({
   onUpdate: (next: FilterRule) => void
   onDuplicate: () => void
   onRemove: () => void
-  onDraftDismiss?: () => void
+  /** `elsewhere`: by a press on something else, which keeps the focus. */
+  onDraftDismiss?: (elsewhere: boolean) => void
   /** Read by FilterBar to count the set filters. */
   active: boolean
 }) {
@@ -460,6 +462,7 @@ function FilterChip<Row>({
   const valTriggerRef = React.useRef<HTMLButtonElement>(null)
   const actionsTriggerRef = React.useRef<HTMLButtonElement>(null)
   const valueSegment = React.useRef<HTMLDivElement>(null)
+  const chipRef = React.useRef<HTMLDivElement>(null)
   const advancingToValueRef = React.useRef(false)
   const committedInSessionRef = React.useRef(false)
 
@@ -500,12 +503,31 @@ function FilterChip<Row>({
     return () => window.cancelAnimationFrame(raf)
   }, [valOpen, optionValue, holdValWidth])
 
+  /**
+   * The popup of a half-made rule was closed. A press elsewhere counts there,
+   * so the chip goes only as that press arrives, and nothing moves under it.
+   */
+  const dismissDraft = (trigger: HTMLElement | null) => {
+    const pressed = pressTarget()
+    if (
+      !pressed ||
+      trigger?.contains(pressed) ||
+      pressed.closest('[data-slot="popover-content"],[data-slot="select-content"]')
+    ) {
+      onDraftDismiss?.(false)
+      return
+    }
+    // On to another part of this chip: the rule is still being made.
+    if (chipRef.current?.contains(pressed.closest("button"))) return
+    afterPress(() => onDraftDismiss?.(true))
+  }
+
   const openOperator = (next: boolean) => {
     if (next) {
       advancingToValueRef.current = false
       opLayout.syncOnOpen()
     } else if (!advancingToValueRef.current && !set) {
-      onDraftDismiss?.()
+      dismissDraft(opTriggerRef.current)
     }
     setOpOpen(next)
   }
@@ -517,7 +539,7 @@ function FilterChip<Row>({
       valLayout.syncOnOpen()
       setSession((s) => s + 1)
     } else if (!committedInSessionRef.current && !set) {
-      onDraftDismiss?.()
+      dismissDraft(valTriggerRef.current)
     }
     setValOpen(next)
   }
@@ -527,7 +549,7 @@ function FilterChip<Row>({
       advancingToValueRef.current = false
       committedInSessionRef.current = false
     } else if (!committedInSessionRef.current && !set) {
-      onDraftDismiss?.()
+      dismissDraft(valueSegment.current)
     }
     setValOpen(next)
   }
@@ -1013,6 +1035,7 @@ function FilterChip<Row>({
 
   return (
     <div
+      ref={chipRef}
       role="group"
       aria-label={`${field.label} filter`}
       aria-keyshortcuts="Delete Backspace"
@@ -1382,7 +1405,7 @@ export function QueryFilters<Row = Record<string, unknown>>({
     }
   }
 
-  const pruneDraftRule = (id: string) => {
+  const pruneDraftRule = (id: string, elsewhere: boolean) => {
     if (draftRuleIdRef.current !== id) return
     draftRuleIdRef.current = null
     const next = rules.filter((r) => r.id !== id)
@@ -1390,7 +1413,7 @@ export function QueryFilters<Row = Record<string, unknown>>({
     setFocusedIndex((prev) =>
       next.length > 0 ? Math.min(prev, next.length - 1) : 0
     )
-    requestAnimationFrame(() => addRef.current?.focus())
+    if (!elsewhere) requestAnimationFrame(() => addRef.current?.focus())
   }
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -1482,7 +1505,7 @@ export function QueryFilters<Row = Record<string, unknown>>({
                 }
                 onChange(rules.map((r) => (r.id === rule.id ? next : r)))
               }}
-              onDraftDismiss={() => pruneDraftRule(rule.id)}
+              onDraftDismiss={(elsewhere) => pruneDraftRule(rule.id, elsewhere)}
               onDuplicate={() => {
                 if (!isRuleActive(rule)) return
                 const cloneId = makeRuleId()

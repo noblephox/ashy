@@ -8,7 +8,7 @@ import { useFormFieldCheck, useFormFieldReset } from "@/components/kit/form-stat
 import { FieldError } from "@/components/ui/field"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { ashyMeta } from "@/lib/ashy-meta"
-import { formatNumber } from "@/lib/format"
+import { afterPress } from "@/lib/press"
 import { groupSign, readNumber } from "@/lib/read-number"
 import { TOUCH_FIELD } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
@@ -67,7 +67,8 @@ function inserted(before: string, next: string): string {
  * controls, keyboard arrow stepping (Shift = largeStep, Alt = smallStep), and
  * min/max clamping — replacing raw `<input type="number">` OS steppers.
  * Typed and pasted text is read alike (`lib/read-number.ts`): "2 500 ms",
- * "−3", "0,5". What is not a number leaves the value as it was and says so.
+ * "−3", "0,5". What is not a number leaves the value as it was, and what is
+ * past a limit becomes the limit; a line under the field says either.
  * As wide as its longest accepted number needs (`min` / `max` + `unit`, 160px
  * at least). A form (`FieldRow`, `FieldGroup`) sets its width (`--field-w`), so
  * it ends where its neighbours do; a phone gives it the full width.
@@ -143,7 +144,16 @@ export function NumberField({
   )
 
   const [draft, setDraft] = useState<Draft | null>(null)
-  const [refused, setRefused] = useState<string | null>(null)
+  /** The line under the field: what became of the last text, until the next edit. */
+  const [note, setNote] = useState<string | null>(null)
+  // A mistake found later, by the form or the server, is the newer word.
+  const [seenInvalid, setSeenInvalid] = useState(invalid)
+  if (seenInvalid !== invalid) {
+    setSeenInvalid(invalid)
+    if (invalid) setNote(null)
+  }
+  /** Refused by the press that may be on Save: `check` has to see it. */
+  const refusedRef = useRef<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   /** The text before the first edit: what a refused one goes back to. */
   const startRef = useRef<string | null>(null)
@@ -156,6 +166,8 @@ export function NumberField({
     caretRef.current = null
   })
 
+  const print = (figure: number) =>
+    new Intl.NumberFormat(ashyMeta.numbers.locale, resolvedFormat).format(figure)
   const settle = () => {
     setDraft(null)
     startRef.current = null
@@ -176,20 +188,35 @@ export function NumberField({
       return `"${line.length > 24 ? `${line.slice(0, 24)}...` : line}" is not a number${still}`
     }
     return read.startsWith("-") && min !== undefined && min >= 0
-      ? `Must be ${formatNumber(min)} or more${still}`
+      ? `At least ${print(min)}${still}`
       : null
   }
-  const refuse = (problem: string) => {
-    setRefused(problem)
-    settle()
+  /** What the field does to a number it can read: its limits, whole numbers. */
+  const limitOf = (read: string) => {
+    const percent = resolvedFormat?.style === "percent"
+    const figure = Number(read.replace(/[^\d-]/, "."))
+    const value = percent ? figure / 100 : figure
+    if (max !== undefined && value > max) return `At most ${print(max)}`
+    if (min !== undefined && value < min) return `At least ${print(min)}`
+    return resolvedFormat?.maximumFractionDigits === 0 &&
+      !percent &&
+      !Number.isInteger(value)
+      ? "Whole numbers only"
+      : null
   }
+  /** Typing is done: what has to be said about it, if anything. */
+  const verdict = () =>
+    draft && (draft.problem ?? (draft.read.trim() ? limitOf(draft.read) : null))
   useFormFieldCheck(() => {
-    if (!draft?.problem) return null
-    refuse(draft.problem)
-    return draft.problem
+    const problem = draft?.problem ?? refusedRef.current
+    refusedRef.current = null
+    if (!problem) return null
+    setNote(problem)
+    settle()
+    return problem
   })
   useFormFieldReset(() => {
-    setRefused(null)
+    setNote(null)
     settle()
   })
 
@@ -210,7 +237,8 @@ export function NumberField({
       const problem = empty ? null : problemOf(text, figure, start)
       // Until it can be read, the value is the one before the edit.
       const read = problem || figure === null ? start : figure
-      setRefused(null)
+      setNote(null)
+      refusedRef.current = null
       setDraft({ text, read, problem })
       props.onChange?.({
         nativeEvent,
@@ -250,7 +278,7 @@ export function NumberField({
             shown
           )
           if (problem) {
-            setRefused(problem)
+            setNote(problem)
             return
           }
           caretRef.current = from + piece.length
@@ -258,16 +286,24 @@ export function NumberField({
           take(text, ownGroups, new Event("input"))
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && draft?.problem) {
-            // The form is not sent with a number nobody typed.
-            event.preventDefault()
-            refuse(draft.problem)
-            return
+          if (event.key === "Enter" && draft) {
+            setNote(verdict())
+            if (draft.problem) {
+              // The form is not sent with a number nobody typed.
+              event.preventDefault()
+              settle()
+              return
+            }
           }
           props.onKeyDown?.(event)
         }}
         onBlur={(event) => {
-          if (draft?.problem) setRefused(draft.problem)
+          const said = verdict()
+          if (said) {
+            refusedRef.current = draft?.problem ?? null
+            // The line may move what is being pressed.
+            afterPress(() => setNote(said))
+          }
           settle()
           props.onBlur?.(event)
         }}
@@ -314,7 +350,7 @@ export function NumberField({
       defaultValue={defaultValue}
       onValueChange={(next, details) => {
         if (!details.reason.startsWith("input-")) {
-          setRefused(null)
+          setNote(null)
           settle()
         }
         onValueChange?.(next)
@@ -398,10 +434,10 @@ export function NumberField({
           <PlusIcon className="size-3.5" aria-hidden />
         </NumberFieldPrimitive.Increment>
       </NumberFieldPrimitive.Group>
-      {refused ? (
-        <FieldError className="mt-1.5">
-          {refused}
-        </FieldError>
+      {note ? (
+        <div data-slot="number-field-note" className="pt-1.5">
+          <FieldError>{note}</FieldError>
+        </div>
       ) : null}
     </NumberFieldPrimitive.Root>
   )

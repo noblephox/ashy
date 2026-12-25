@@ -224,3 +224,38 @@ test("a phone held sideways (844x390) gets the phone strip too", async ({
   await expect(trigger).toHaveAccessibleName("Filters, 1 set")
   await expect(chips(page)).toHaveCount(0)
 })
+
+test("a click that gives up a half-made filter counts where it lands", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone's filters stand in a sheet")
+  await page.goto("/demo/executions?filter=records:gt:100")
+  await page.waitForLoadState("networkidle")
+  const half = async () => {
+    await page.locator('[data-slot="filters-add"]').click()
+    await page.getByRole("option", { name: "Level", exact: true }).click()
+    await expect(page.getByRole("option", { name: "is any of" })).toBeVisible()
+    await expect(chips(page)).toHaveCount(2)
+  }
+  await half()
+  await page.locator("main input[type=search]").click()
+  await expect(chips(page)).toHaveCount(1)
+  await page.keyboard.type("dis")
+  await expect(page.locator("main input[type=search]")).toHaveValue("dis")
+  // Another chip's menu opens with the same click.
+  await half()
+  await page.getByRole("button", { name: "Records filter actions" }).click()
+  await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeVisible()
+  await expect(chips(page)).toHaveCount(1)
+  await page.keyboard.press("Escape")
+  // Its own condition can be changed: it is still being made.
+  await half()
+  await page.getByRole("option", { name: "is any of" }).click()
+  await page.getByRole("button", { name: /^Level condition/ }).click()
+  await expect(page.getByRole("option", { name: "is none of" })).toBeVisible()
+  // From the keyboard the focus goes back to where it began.
+  await page.keyboard.press("Escape")
+  await expect(chips(page)).toHaveCount(1)
+  await expect(page.locator('[data-slot="filters-add"]')).toBeFocused()
+})
