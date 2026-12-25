@@ -41,6 +41,7 @@ import { DemoLoginScreen } from "@/app/demo/login/demo-login-screen"
 import LoginPage from "@/app/login/page"
 import { AshyProvider } from "@/components/kit/ashy-context"
 import { LoginScreen } from "@/components/kit/login-screen"
+import { LeaveGuardDialog, useLeaveGuard } from "@/components/kit/leave-guard"
 import { OperatorBadge } from "@/components/kit/operator"
 import { ThemeProvider } from "@/components/theme-provider"
 import { toast } from "@/components/ui/toast"
@@ -903,5 +904,79 @@ describe("auth flow contract & UI", () => {
       )
     )
     await waitFor(() => expect(loc.replace).toHaveBeenCalledWith("/login"))
+  })
+
+  describe("signing out of a form with changes", () => {
+    function Form() {
+      const guard = useLeaveGuard(true)
+      return <LeaveGuardDialog guard={guard} changes={["Name"]} />
+    }
+    /** Whether closing the tab now would ask. */
+    const tabAsks = () => {
+      const event = new Event("beforeunload", { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const signOut = async (
+      props: Partial<React.ComponentProps<typeof OperatorBadge>>
+    ) => {
+      render(
+        <TooltipProvider>
+          <Form />
+          <OperatorBadge
+            name="Salem"
+            logoutEndpoint="/_auth/logout"
+            loginUrl="/login"
+            {...props}
+          />
+        </TooltipProvider>
+      )
+      fireEvent.click(
+        screen.getByRole("button", { name: "Account menu (Salem)" })
+      )
+      fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
+    }
+
+    it("asks what is lost, once, and signs out only when it is confirmed", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response(null, { status: 204 }))
+      const loc = stubLocation(`${window.location.origin}/items/7/edit`)
+      await signOut({ confirmLogout: true })
+      expect(
+        await screen.findByText("1 change is lost: Name.")
+      ).toBeInTheDocument()
+      expect(screen.queryByText(/^Sign out of/)).toBeNull()
+      expect(fetchSpy).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole("button", { name: "Discard changes" }))
+      await waitFor(() => expect(loc.replace).toHaveBeenCalledWith("/login"))
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+      expect(tabAsks()).toBe(false)
+    })
+
+    it("a scope is said first; a sign-out that fails leaves the form guarded", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(null, { status: 503 })
+      )
+      const loc = stubLocation(`${window.location.origin}/items/7/edit`)
+      await signOut({ confirmLogout: true, logoutScope: ".domain.com" })
+      expect(
+        await screen.findByText("Sign out of .domain.com?")
+      ).toBeInTheDocument()
+      fireEvent.click(
+        screen.getByRole("button", { name: "Sign out everywhere" })
+      )
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Discard changes" })
+      )
+      const question = await screen.findByRole("alertdialog", {
+        name: "Leave without saving?",
+      })
+      await waitFor(() =>
+        expect(question.querySelector('[role="alert"]')).not.toBeNull()
+      )
+      expect(loc.replace).not.toHaveBeenCalled()
+      expect(tabAsks()).toBe(true)
+    })
   })
 })

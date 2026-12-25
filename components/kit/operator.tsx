@@ -5,6 +5,7 @@ import { LogOutIcon, UserRoundIcon } from "lucide-react"
 
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { CutText } from "@/components/kit/cut-text"
+import { askBeforeLeaving } from "@/components/kit/leave-guard"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -48,7 +49,8 @@ function initialsFor(name: string): string {
  * - In `headers` mode (no `onLogout`): display only, showing the authenticated
  *   username from `X-Forwarded-User` (or `"Anonymous"` when absent).
  * - In `proxy` / SSO mode (`onLogout` passed): opens a compact account menu
- *   with a Sign out action (and optional `ConfirmDialog` confirmation).
+ *   with a Sign out action (and optional `ConfirmDialog` confirmation). A form
+ *   with changes asks first, as before every other way out of it.
  */
 export function OperatorBadge({
   name,
@@ -173,6 +175,10 @@ export function OperatorBadge({
   const shouldConfirm = confirmLogout ?? Boolean(logoutScope)
   const logoutLabel = logoutScope ? "Sign out everywhere" : "Sign out"
   const handleSignOutClick = () => {
+    // One question, not two: a changed form's own confirms the way out as well.
+    // Only what a scope ends elsewhere is said first.
+    const saidFirst = shouldConfirm && logoutScope
+    if (!saidFirst && askBeforeLeaving(resolvedLogout)) return
     if (shouldConfirm) {
       setConfirmOpen(true)
       return
@@ -272,7 +278,9 @@ export function OperatorBadge({
               : "You will need to sign in again to access this panel."
           }
           action={logoutLabel}
-          onConfirm={resolvedLogout}
+          onConfirm={() => {
+            if (!askBeforeLeaving(resolvedLogout)) return resolvedLogout()
+          }}
           returnFocus={() => triggerRef.current}
         />
       ) : null}

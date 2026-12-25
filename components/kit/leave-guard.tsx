@@ -28,6 +28,8 @@ import {
  *   history entry of its own URL, so Back lands on it (nothing changes on
  *   screen, URL and content stay in step) and the same dialog asks;
  *   confirming goes back for real.
+ * - What takes the page away from code and has no address (signing out) goes
+ *   through `askBeforeLeaving`.
  * - `leave(to)` is the Cancel button: it asks the same question, and goes back
  *   in the history when `to` is the page before, so Back never opens the form again.
  * - `done(to)` after a save / create / delete: goes there without asking
@@ -56,7 +58,10 @@ const MARK = "__kitLeaveGuard"
 type ActiveGuardEntry = {
   id: symbol
   ask: (to: string) => boolean
+  /** Only a page's guard: behind an open dialog nothing else can be pressed. */
+  askAction?: (action: LeaveAction) => void
 }
+type LeaveAction = () => Promise<void> | void
 
 const activeGuards: ActiveGuardEntry[] = []
 
@@ -66,9 +71,12 @@ function isInnermostGuard(id: symbol): boolean {
   )
 }
 
-function registerActiveGuard(ask: (to: string) => boolean) {
+function registerActiveGuard(
+  ask: ActiveGuardEntry["ask"],
+  askAction?: ActiveGuardEntry["askAction"]
+) {
   const id = Symbol("leave-guard")
-  activeGuards.push({ id, ask })
+  activeGuards.push({ id, ask, askAction })
   const release = holdUnsaved(id)
   return {
     id,
@@ -97,6 +105,17 @@ export function useGuardedPush() {
       router.replace(to)
     else router.push(to)
   }
+}
+
+/**
+ * True when a form has changes: its question is up, and confirming it runs
+ * `action`. False: nothing to ask, the caller goes on. An `action` that throws
+ * says why in the question, and the form keeps its guard.
+ */
+export function askBeforeLeaving(action: LeaveAction): boolean {
+  const guard = activeGuards.findLast((entry) => entry.askAction)
+  guard?.askAction?.(action)
+  return Boolean(guard)
 }
 
 function guarded() {
@@ -153,6 +172,8 @@ export function useLeaveGuard(when: boolean) {
     appPathnameRef.current = appPathname
   })
   const [leaveTo, setLeaveTo] = useState<string | null>(null)
+  /** Left by this instead of for an address. */
+  const [leaveBy, setLeaveBy] = useState<{ run: LeaveAction } | null>(null)
   const hardTarget = useRef(false)
   const bypass = useRef(false)
   const mounted = useRef(true)
@@ -190,8 +211,14 @@ export function useLeaveGuard(when: boolean) {
       setLeaveTo(url.pathname + url.search + url.hash)
       return true
     }
-    const { id: guardId, unregister: unregisterGuard } =
-      registerActiveGuard(ask)
+    const askAction = (run: LeaveAction) => {
+      dismissShellOverlays("guard")
+      setLeaveBy({ run })
+    }
+    const { id: guardId, unregister: unregisterGuard } = registerActiveGuard(
+      ask,
+      askAction
+    )
     let lastHref = window.location.href
     const onPop = () => {
       if (skipPop.current) {
@@ -331,10 +358,21 @@ export function useLeaveGuard(when: boolean) {
     return true
   }
 
+  const leaveNow = async (run: LeaveAction) => {
+    // Or the browser asks once more when the page goes.
+    bypass.current = true
+    try {
+      await run()
+    } catch (error) {
+      bypass.current = false
+      throw error
+    }
+  }
+
   return {
     leaveTo,
     /** The question is up. */
-    asking: leaveTo !== null,
+    asking: leaveTo !== null || leaveBy !== null,
     /**
      * Saved / deleted: go to `to` without asking. When the entry before this
      * page already is `to` (edit opened from the record), it goes back to it
@@ -379,8 +417,10 @@ export function useLeaveGuard(when: boolean) {
     cancel: () => {
       hardTarget.current = false
       setLeaveTo(null)
+      setLeaveBy(null)
     },
-    confirm: () => {
+    confirm: (): Promise<void> | void => {
+      if (leaveBy) return leaveNow(leaveBy.run)
       const to = leaveTo
       const hard = hardTarget.current
       hardTarget.current = false
@@ -676,7 +716,11 @@ export function LeaveGuardDialog({
   description,
   action = "Discard changes",
 }: {
-  guard: { asking: boolean; cancel: () => void; confirm: () => void }
+  guard: {
+    asking: boolean
+    cancel: () => void
+    confirm: () => Promise<void> | void
+  }
   /** Labels of the changed fields: "2 changes are lost: Name, Concurrency." */
   changes?: readonly string[]
   title?: string
