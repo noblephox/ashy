@@ -116,15 +116,15 @@ export default function DataDisplayPage() {
           <>
             The scalar summary strip under a detail page’s header, adapting to
             its own container (<code>@container/facts</code>, never viewport
-            breakpoints). Keep values to concise scalars; what the thing
-            belongs to stands in a last <code>wide</code> fact, as chips in an{" "}
-            <code>OverflowList</code>:{" "}
-            <code>n = 2</code> stays <code>50% / 50%</code> at 480px; up to 6
-            items form one equal row from <code>@[48rem]</code>; 7–8 items adapt
-            smoothly <code>1x8</code> (<code>@[60rem]</code>) → <code>2x4</code>{" "}
-            (<code>@[36rem]</code>) → <code>4x2</code> on phones. It folds
-            sooner where a label or a chip would be cut. Each fact can carry a
-            muted hint.
+            breakpoints). Keep values to concise scalars; what the thing belongs
+            to stands in a last <code>wide</code> fact, as chips in an{" "}
+            <code>OverflowList</code>: <code>n = 2</code> stays{" "}
+            <code>50% / 50%</code> at 480px; up to 6 items form one equal row
+            from <code>@[48rem]</code>; 7–8 items adapt smoothly{" "}
+            <code>1x8</code> (<code>@[60rem]</code>) → <code>2x4</code> (
+            <code>@[36rem]</code>) → <code>4x2</code> on phones. It folds sooner
+            where a label or a chip would be cut. Each fact can carry a muted
+            hint.
           </>
         }
       >
@@ -140,9 +140,9 @@ export default function DataDisplayPage() {
           <>
             Label over value in a container-aware grid (1 column in narrow
             asides, 2 on a phone and from <code>@[22rem]</code>, 3 columns at{" "}
-            <code>@[28rem]</code> so 3-item
-            metadata fits on one row in 480px dialogs, and 4 columns at{" "}
-            <code>@[42rem]</code> on wide cards, capped by <code>columns</code>
+            <code>@[28rem]</code> so 3-item metadata fits on one row in 480px
+            dialogs, and 4 columns at <code>@[42rem]</code> on wide cards,
+            capped by <code>columns</code>
             ). <code>hint</code> explains the label on hover; <code>span</code>{" "}
             takes a full row for prose, dense chip lists, or trailing odd items
             to prevent lonely orphan cells. Inside a <code>Definition</code>,
@@ -167,9 +167,9 @@ export default function DataDisplayPage() {
             <code>fit-content(min(14rem, 42%))</code> label track so labels hug
             their text without a horizontal gap; <code>compare</code> marks keys
             that differ (including keys removed relative to the baseline) with a
-            flush highlight; <code>raw</code> adds a “Raw
-            JSON” disclosure. Automatically splits 4+ short non-diff scalars
-            into a 4-track 2-column grid from <code>@[38rem]/kv</code> (pass{" "}
+            flush highlight; <code>raw</code> adds a “Raw JSON” disclosure.
+            Automatically splits 4+ short non-diff scalars into a 4-track
+            2-column grid from <code>@[38rem]/kv</code> (pass{" "}
             <code>columns={"{1}"}</code> to opt out). Use <code>Facts</code>{" "}
             instead for small 2–8 item scalar metric strips. <code>inline</code>{" "}
             prints one line for headers and cells.
@@ -268,16 +268,15 @@ export default function DataDisplayPage() {
         description={
           <>
             <code>Accordion</code> is for multi-section collapsible breakdowns
-            backed by Base UI Accordion (full-bleed card rows,{" "}
-            <code>AccordionTrigger</code> defaults to{" "}
-            <code>items-center gap-3</code> with a trailing{" "}
-            <code>size-7</code> chevron pill hover and zero row wash; unwrap a
-            1-item accordion into a static card). <code>Disclosure</code>{" "}
-            (reusing <code>DISCLOSURE_ROW</code>) is a single bordered toggle
-            row for mid-page secondary blocks where collapsing saves space above
-            primary content — never place a collapsed <code>Disclosure</code> at
-            the bottom of a page or card, and never collapse 4 or fewer short
-            keys.
+            backed by Base UI Accordion (full-bleed card rows; the whole header
+            lights up, the chevron is only a sign;{" "}
+            <code>{"allClosed={false}"}</code> keeps one item open in a card
+            that has its height anyway; unwrap a 1-item accordion into a static
+            card). <code>Disclosure</code> (reusing <code>DISCLOSURE_ROW</code>)
+            is a single bordered toggle row for mid-page secondary blocks where
+            collapsing saves space above primary content — never place a
+            collapsed <code>Disclosure</code> at the bottom of a page or card,
+            and never collapse 4 or fewer short keys.
           </>
         }
       >
@@ -351,7 +350,10 @@ export default function DataDisplayPage() {
               "Tab",
               "Reaches copy buttons, reveal toggles, and KeyValueGrid’s JSON disclosure.",
             ],
-            ["Enter / Space", "Opens the JSON disclosure or activates a button."],
+            [
+              "Enter / Space",
+              "Opens the JSON disclosure or activates a button.",
+            ],
           ]}
         />
       </DocSection>

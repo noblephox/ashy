@@ -102,9 +102,7 @@ test("fired checks have the same space at the sides and below (16px, 12px on a p
   const accordion = page.locator('[data-slot="accordion"]')
   const collapsed = await accordion.evaluate((el) => {
     const card = el.closest('[data-slot="card"]')!.getBoundingClientRect()
-    const rows = el.querySelectorAll(
-      'button > span:not([data-slot="accordion-trigger-indicator"])'
-    )
+    const rows = el.querySelectorAll("button > span")
     const first = rows[0].getBoundingClientRect()
     const last = rows[rows.length - 1].getBoundingClientRect()
     return {
@@ -137,11 +135,7 @@ test("fired checks have the same space at the sides and below (16px, 12px on a p
           lastItem.querySelector('[data-slot="code-block"]') ??
           lastItem.querySelector('[data-slot="accordion-content"] > div')!
         const lastBox = lastBlock.getBoundingClientRect()
-        const first = el
-          .querySelector(
-            'button > span:not([data-slot="accordion-trigger-indicator"])'
-          )!
-          .getBoundingClientRect()
+        const first = el.querySelector("button > span")!.getBoundingClientRect()
         return {
           left: first.left - card.left,
           bottom: card.bottom - lastBox.bottom,

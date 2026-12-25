@@ -236,11 +236,10 @@ describe("layouts-4 padding architecture and invariants", () => {
       '[data-slot="accordion-trigger"]'
     )!
     expect(trigger.className).toContain(
-      "not-disabled:not-aria-disabled:hover:**:data-[slot=accordion-trigger-indicator]:bg-hover"
+      "in-data-[slot=card-content]:not-disabled:not-aria-disabled:hover:bg-table-hover"
     )
-    expect(trigger.className).not.toContain("hover:bg-table-hover")
     expect(
-      trigger.querySelector('[data-slot="accordion-trigger-indicator"]')
+      trigger.querySelector('[data-slot="accordion-trigger-icon"]')
     ).not.toBeNull()
   })
 

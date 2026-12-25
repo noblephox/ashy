@@ -464,7 +464,11 @@ export function ExecutionDetailScreen({
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <Accordion defaultValue={[execution.firedChecks[0].slug]}>
+                  <Accordion
+                    // Beside Metrics the card has its height anyway.
+                    allClosed={false}
+                    defaultValue={[execution.firedChecks[0].slug]}
+                  >
                     {execution.firedChecks.map((chk) => (
                       <AccordionItem key={chk.slug} value={chk.slug}>
                         <AccordionTrigger>
