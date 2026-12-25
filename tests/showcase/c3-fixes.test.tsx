@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 let mockPath = "/demo"
@@ -253,6 +253,55 @@ describe("C3 fixes", () => {
     expect(
       container.querySelector('[data-slot="chart-detail"]')
     ).toBeNull()
+  })
+
+  it("the week on Schedules starts on Monday: rows, labels, counts and arrows agree", () => {
+    const schedules = listSchedules()
+    setMockLocation("/demo/schedules", "")
+    const { container } = render(
+      <AshyProvider now={DEMO_NOW}>
+        <SchedulesScreen initial={schedules} />
+      </AshyProvider>
+    )
+    const rows = [...container.querySelectorAll('[role="row"]')].slice(1)
+    expect(
+      rows.map((row) => row.querySelector('[role="rowheader"]')!.textContent)
+    ).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+
+    // Every row holds the runs of its own day (0 is Sunday in the data).
+    const names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    rows.forEach((row, index) => {
+      const day = (index + 1) % 7
+      const cells = [...row.querySelectorAll<HTMLElement>("button[data-heat]")]
+      const runs = cells.reduce((sum, cell) => sum + Number(cell.textContent), 0)
+      expect(runs).toBe(
+        schedules.heatmap
+          .filter((cell) => cell.day === day)
+          .reduce((sum, cell) => sum + cell.count, 0)
+      )
+      for (const cell of cells) {
+        expect(cell.dataset.heat).toMatch(new RegExp(`^${day}:`))
+        expect(cell.title).toMatch(new RegExp(`^${names[index]} `))
+      }
+    })
+
+    // Tab lands on Monday; down from Saturday is Sunday, and Sunday is the end.
+    const stop = () =>
+      container.querySelector<HTMLElement>('[data-heat][tabindex="0"]')!
+    expect(stop().dataset.heat).toMatch(/^1:/)
+    const hour = schedules.heatmap.find(
+      (cell) =>
+        cell.day === 6 &&
+        cell.count > 0 &&
+        container.querySelector(`button[data-heat="0:${cell.hour}"]`)
+    )!.hour
+    const at = (day: number) =>
+      container.querySelector<HTMLElement>(`button[data-heat="${day}:${hour}"]`)!
+    act(() => at(6).focus())
+    fireEvent.keyDown(at(6), { key: "ArrowDown" })
+    expect(document.activeElement).toBe(at(0))
+    fireEvent.keyDown(at(0), { key: "ArrowDown" })
+    expect(document.activeElement).toBe(at(0))
   })
 
   it("C3-7: OverviewScreen date range and ReportStreamScreen metric are URL-backed", async () => {

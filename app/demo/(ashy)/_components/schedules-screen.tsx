@@ -85,6 +85,8 @@ const DAY_LONG = [
   "Friday",
   "Saturday",
 ] as const
+/** The days as cron and getUTCDay() count them, Monday first as in every calendar. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0] as const
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 
 const KIND_OPTIONS = SERVICE_KINDS.map((kind) => ({
@@ -254,13 +256,13 @@ export function SchedulesScreen({
 
     let maxCount = 0
     let totalWeeklyRuns = 0
-    let peakDay = 0
+    let peakDay: number = WEEK[0]
     let peakHour = 0
     let peakHourRuns = 0
     const hourTotals = Array.from({ length: 24 }, () => 0)
     const dayTotals = Array.from({ length: 7 }, () => 0)
 
-    for (let day = 0; day < 7; day++) {
+    for (const day of WEEK) {
       for (let hour = 0; hour < 24; hour++) {
         const count = grid.get(`${day}:${hour}`) ?? 0
         totalWeeklyRuns += count
@@ -282,9 +284,9 @@ export function SchedulesScreen({
       }
     }
 
-    let busiestDay = 0
+    let busiestDay: number = WEEK[0]
     let busiestDayRuns = 0
-    for (let day = 0; day < 7; day++) {
+    for (const day of WEEK) {
       if (dayTotals[day] > busiestDayRuns) {
         busiestDayRuns = dayTotals[day]
         busiestDay = day
@@ -321,7 +323,7 @@ export function SchedulesScreen({
   const isBusy = (day: number, hour: number) =>
     (heatmapData.grid.get(`${day}:${hour}`) ?? 0) > 0
   const firstBusy = (() => {
-    for (let day = 0; day < DAY_SHORT.length; day++)
+    for (const day of WEEK)
       for (const hour of HOURS) if (isBusy(day, hour)) return { day, hour }
     return null
   })()
@@ -349,11 +351,13 @@ export function SchedulesScreen({
       if (hour !== undefined) next = { day: cursor.day, hour }
     } else if (steps[event.key]) {
       const [dd, dh] = steps[event.key]
-      let { day, hour } = cursor
+      let row = WEEK.findIndex((day) => day === cursor.day)
+      let { hour } = cursor
       for (;;) {
-        day += dd
+        row += dd
         hour += dh
-        if (day < 0 || day >= DAY_SHORT.length || hour < 0 || hour >= 24) break
+        if (row < 0 || row >= WEEK.length || hour < 0 || hour >= 24) break
+        const day = WEEK[row]
         if (isBusy(day, hour)) {
           next = { day, hour }
           break
@@ -723,13 +727,13 @@ export function SchedulesScreen({
                         ))}
                       </div>
 
-                      {DAY_SHORT.map((dayLabel, day) => (
-                        <div key={dayLabel} role="row" className="contents">
+                      {WEEK.map((day) => (
+                        <div key={day} role="row" className="contents">
                           <div
                             role="rowheader"
                             className="flex items-center text-xs text-muted-foreground"
                           >
-                            {dayLabel}
+                            {DAY_SHORT[day]}
                           </div>
                           {HOURS.map((hour) => {
                             const count =

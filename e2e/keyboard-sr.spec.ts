@@ -139,9 +139,9 @@ test.describe("desktop", () => {
     await page.keyboard.press("ArrowRight")
     expect(await focusedName(page)).not.toBe(start)
     await page.keyboard.press("ArrowDown")
-    expect(await focusedName(page)).toMatch(/^Monday /)
+    expect(await focusedName(page)).toMatch(/^Tuesday /)
     await page.keyboard.press("End")
-    expect(await focusedName(page)).toMatch(/^Monday /)
+    expect(await focusedName(page)).toMatch(/^Tuesday /)
     // The roving stop follows focus; Tab leaves the week in one press.
     await expect(grid.locator('[tabindex="0"]')).toHaveCount(1)
     await page.keyboard.press("Tab")
