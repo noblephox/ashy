@@ -2,6 +2,8 @@ import { existsSync } from "node:fs"
 
 import { expect, type Locator, type Page, test } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
+
 test("number and date fields end where their form column ends", async ({
   page,
 }) => {
@@ -250,8 +252,12 @@ test("clearable date and date-range fields keep their hovered background while h
     const clear = wrapper.locator('[data-slot="clear-button"]').first()
     const settleBg = (locator: typeof trigger) =>
       locator.evaluate(async (el) => {
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-        await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {})))
+        await new Promise((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(r))
+        )
+        await Promise.all(
+          el.getAnimations().map((a) => a.finished.catch(() => {}))
+        )
         return getComputedStyle(el).backgroundColor
       })
 
@@ -474,7 +480,9 @@ test("a switch stands right before its label, on its line, and the space between
     await page.goto(route, { waitUntil: "networkidle" })
     const found = await page.getByRole("switch").evaluateAll((all) =>
       all
-        .filter((el) => el.checkVisibility() && el.getAttribute("aria-labelledby"))
+        .filter(
+          (el) => el.checkVisibility() && el.getAttribute("aria-labelledby")
+        )
         .map((el) => {
           const label = document.getElementById(
             el.getAttribute("aria-labelledby")!
@@ -502,9 +510,7 @@ test("a switch stands right before its label, on its line, and the space between
   await page.goto("/demo/settings", { waitUntil: "networkidle" })
   const control = page.getByRole("switch", { name: "Strict slug validation" })
   await control.scrollIntoViewIfNeeded()
-  const label = (await page
-    .locator("#strict-validation-label")
-    .boundingBox())!
+  const label = (await page.locator("#strict-validation-label").boundingBox())!
   const spots = [[label.x - 2, label.y + label.height / 2]]
   if (isMobile)
     spots.push([label.x + 40, label.y - 8], [label.x + 40, label.y + 27])
@@ -629,7 +635,9 @@ test("a refused number set right with + is saved at the first press", async ({
   // By Enter: the first press says why not, the second sends what stands there.
   await refuse()
   await page.keyboard.press("Enter")
-  await expect(page.getByText(/is not a number; \d+ is still set/)).toBeVisible()
+  await expect(
+    page.getByText(/is not a number; \d+ is still set/)
+  ).toBeVisible()
   await expect(asks).toHaveCount(0)
   await page.keyboard.press("Enter")
   await expect(asks).toBeVisible()
@@ -706,4 +714,28 @@ test("the boxes of is between stay level with a message under either or both", a
     expect(word.y).toBe(from)
     expect(word.height).toBe(32)
   }
+})
+
+test("a press into a full time box takes the whole time, the next one sets the cursor", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/demo/items/item-001/edit", { waitUntil: "networkidle" })
+  const time = page.locator("input[aria-label^='Next run']")
+  await waitForHydration(time)
+  await (isMobile ? time.tap() : time.click())
+  await page.keyboard.type("0930")
+  await expect(time).toHaveValue("0930")
+  // Later than a double press, which takes all of it again.
+  await page.waitForTimeout(700)
+  await (isMobile ? time.tap() : time.click())
+  expect(
+    await time.evaluate((el: HTMLInputElement) =>
+      Math.abs(el.selectionEnd! - el.selectionStart!)
+    )
+  ).toBe(0)
+  await time.dblclick()
+  await page.keyboard.type("1415")
+  await time.blur()
+  await expect(time).toHaveValue("14:15")
 })

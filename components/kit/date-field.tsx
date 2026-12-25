@@ -69,12 +69,12 @@ export function UnifiedCalendarSkeleton({
     <div
       aria-busy="true"
       className={cn(
-        "flex w-[294px] flex-col overflow-clip rounded-[inherit] pointer-coarse:w-[322px] sm:h-[min(337px,var(--available-height,337px))] sm:w-[430px] sm:flex-row sm:pointer-coarse:h-auto sm:pointer-coarse:w-[458px]",
+        "flex w-[294px] flex-col overflow-clip rounded-[inherit] sm:h-[min(337px,var(--available-height,337px))] sm:w-[430px] sm:flex-row pointer-coarse:w-[322px] sm:pointer-coarse:h-auto sm:pointer-coarse:w-[458px]",
         delayed && "animate-skeleton-in"
       )}
     >
       {/* The rail of presets with its button, as high as the calendar's own. */}
-      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 max-sm:pointer-coarse:w-[322px] sm:order-1 sm:w-[136px] sm:border-t-0 sm:border-r">
+      <div className="order-2 flex w-[294px] shrink-0 flex-col gap-1.5 border-t border-border bg-overlay-band p-2 sm:order-1 sm:w-[136px] sm:border-t-0 sm:border-r max-sm:pointer-coarse:w-[322px]">
         <div className="grid grid-cols-3 gap-1 sm:grid-cols-1 sm:gap-0.5 sm:pointer-coarse:gap-1">
           {Array.from({ length: 6 }, (_, index) => (
             <div
@@ -89,9 +89,9 @@ export function UnifiedCalendarSkeleton({
           <Skeleton className="h-8 w-full rounded-lg pointer-coarse:h-10" />
         </div>
       </div>
-      <div className="order-1 flex w-[294px] flex-1 flex-col gap-3 p-3 pointer-coarse:w-[322px] sm:order-2">
+      <div className="order-1 flex w-[294px] flex-1 flex-col gap-3 p-3 sm:order-2 pointer-coarse:w-[322px]">
         <Skeleton className="h-7 w-32 shrink-0 rounded-md" />
-        <Skeleton className="min-h-68.25 w-full flex-1 rounded-lg pointer-coarse:min-h-76.25 sm:not-pointer-coarse:min-h-0" />
+        <Skeleton className="min-h-68.25 w-full flex-1 rounded-lg sm:not-pointer-coarse:min-h-0 pointer-coarse:min-h-76.25" />
       </div>
     </div>
   )
@@ -150,7 +150,7 @@ export function LazyUnifiedCalendar(
       delayMs={150}
       minVisibleMs={450}
       fadeOutMs={200}
-      className="min-h-[min(337px,var(--available-height,337px))] w-[294px] pointer-coarse:w-[322px] sm:w-[430px] sm:pointer-coarse:w-[458px]"
+      className="min-h-[min(337px,var(--available-height,337px))] w-[294px] sm:w-[430px] pointer-coarse:w-[322px] sm:pointer-coarse:w-[458px]"
     >
       {Panel ? <Panel {...props} /> : null}
     </LoadingGate>
@@ -290,7 +290,11 @@ export function DateField({
   const invalid = invalidProp ?? ariaInvalid
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const isOpenControlled = openProp !== undefined
-  const open = isDisabled ? false : isOpenControlled ? openProp : uncontrolledOpen
+  const open = isDisabled
+    ? false
+    : isOpenControlled
+      ? openProp
+      : uncontrolledOpen
   const setOpen = useCallback(
     (next: boolean) => {
       if (!isOpenControlled) setUncontrolledOpen(next)
@@ -754,6 +758,8 @@ export function DateTimeField({
   const timeErrorMessage = timeError ? invalidTimeMessage(time) : null
   const draftRef = useRef<string | null>(null)
   const timeRef = useRef(time)
+  /** The press under way brings the focus into the time box. */
+  const entersRef = useRef(false)
   const latestOnTimeErrorChange = useRef(onTimeErrorChange)
   const lastReportedError = useRef<string | null | undefined>(undefined)
 
@@ -851,7 +857,7 @@ export function DateTimeField({
         className={cn(
           "flex min-w-0 items-center gap-1",
           // In a form the pair takes the width, and the date what the time leaves.
-          "sm:max-w-(--field-w) in-data-[slot=field-row]:*:[--field-w:100%] in-data-[slot=field-group]:*:[--field-w:100%]",
+          "in-data-[slot=field-group]:*:[--field-w:100%] in-data-[slot=field-row]:*:[--field-w:100%] sm:max-w-(--field-w)",
           // A container has no width of its own: the second class gives it one
           // where the field is as wide as its content.
           "in-data-[slot=field]:sm:pointer-coarse:@container/date-time in-data-[slot=field]:sm:pointer-coarse:[contain-intrinsic-inline-size:14.5rem]"
@@ -883,8 +889,7 @@ export function DateTimeField({
               onChange("")
               return
             }
-            const pickedTime =
-              (draft && readTime(draft)) || time || defaultTime
+            const pickedTime = (draft && readTime(draft)) || time || defaultTime
             draftRef.current = null
             setDraft(null)
             setTimeError(false)
@@ -898,6 +903,16 @@ export function DateTimeField({
           inputMode="numeric"
           autoComplete="off"
           spellCheck={false}
+          // The press that enters the box takes the whole time, as Tab does: it is
+          // full, and a cursor in it would let nothing in. The next one sets it.
+          onPointerDown={(event) => {
+            entersRef.current = document.activeElement !== event.currentTarget
+          }}
+          onClick={(event) => {
+            if (entersRef.current) event.currentTarget.select()
+            entersRef.current = false
+          }}
+          onDoubleClick={(event) => event.currentTarget.select()}
           maxLength={5}
           placeholder="HH:MM"
           disabled={disabled}
@@ -931,7 +946,7 @@ export function DateTimeField({
             // No side padding: all of "HH:MM" fits, at 16px too.
             "w-15 shrink-0 px-0 text-center tabular-nums max-sm:w-20",
             size === "sm"
-              ? "h-7 text-sm max-sm:text-sm pointer-coarse:text-sm in-data-[slot=field]:max-sm:h-7 in-data-[slot=field]:max-sm:text-sm in-data-[slot=field]:pointer-coarse:h-7 in-data-[slot=field]:pointer-coarse:text-sm"
+              ? "h-7 text-sm max-sm:text-sm in-data-[slot=field]:max-sm:h-7 in-data-[slot=field]:max-sm:text-sm pointer-coarse:text-sm in-data-[slot=field]:pointer-coarse:h-7 in-data-[slot=field]:pointer-coarse:text-sm"
               : "h-8"
           )}
         />
