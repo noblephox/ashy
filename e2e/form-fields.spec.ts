@@ -604,3 +604,33 @@ for (const engine of ["chromium", "webkit", "firefox"] as const)
       await browser.close()
     }
   })
+
+test("a refused number set right with + is saved at the first press", async ({
+  page,
+}) => {
+  await page.goto("/demo/settings")
+  await page.waitForLoadState("networkidle")
+  const box = page.locator("#refresh-sec")
+  const field = page.locator("[data-slot=number-field]", { has: box })
+  const asks = page.getByRole("alertdialog")
+  const refuse = async () => {
+    await box.click()
+    await page.keyboard.press("ControlOrMeta+a")
+    await page.keyboard.type("1,2,3")
+  }
+  await refuse()
+  await field.locator("[data-slot=number-field-increment]").click()
+  // Only asks: nothing is saved here.
+  await page.locator("#shell-foot button[type=submit]").click()
+  await expect(asks).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(asks).toHaveCount(0)
+
+  // By Enter: the first press says why not, the second sends what stands there.
+  await refuse()
+  await page.keyboard.press("Enter")
+  await expect(page.getByText(/is not a number; \d+ is still set/)).toBeVisible()
+  await expect(asks).toHaveCount(0)
+  await page.keyboard.press("Enter")
+  await expect(asks).toBeVisible()
+})
