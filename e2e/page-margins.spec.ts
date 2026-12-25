@@ -25,7 +25,7 @@ for (const { width, gap } of [
       await page.goto(route, { waitUntil: "networkidle" })
       const found = await page.evaluate(() => {
         const main = document.querySelector('[data-slot="main-scroll"]')!
-        const stack = document.querySelector('[data-slot="page"] > .grid')!
+        const stack = document.querySelector('[data-slot="page-body"]')!
         const view = main.getBoundingClientRect()
         const box = stack.getBoundingClientRect()
         const save = document.querySelector(
@@ -104,7 +104,9 @@ test("/layouts screen cards fit within the mobile column without horizontal over
   await page.goto("/layouts", { waitUntil: "networkidle" })
   const report = await page.evaluate(() => {
     const main = document.querySelector("#main")!
-    const grid = document.querySelector('#screens [data-slot="card-grid"], #screens ul')!
+    const grid = document.querySelector(
+      '#screens [data-slot="card-grid"], #screens ul'
+    )!
     const gridRect = grid.getBoundingClientRect()
     const items = Array.from(grid.querySelectorAll(":scope > *"))
     const maxLiOver = Math.max(
@@ -114,7 +116,9 @@ test("/layouts screen cards fit within the mobile column without horizontal over
       ...items.map((li) => {
         const pre = li.querySelector("pre")
         if (!pre) return 0
-        return pre.getBoundingClientRect().right - li.getBoundingClientRect().right
+        return (
+          pre.getBoundingClientRect().right - li.getBoundingClientRect().right
+        )
       })
     )
     return {

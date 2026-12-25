@@ -183,7 +183,9 @@ test("/demo/rules?sort=name at 1024px: Select Mode keeps wrapped row heights and
         const name = tr
           .querySelector('[data-slot="name-line"] > span')
           ?.getBoundingClientRect()
-        const tag = tr.querySelector('[data-slot="tag"]')?.getBoundingClientRect()
+        const tag = tr
+          .querySelector('[data-slot="tag"]')
+          ?.getBoundingClientRect()
         return {
           top: r.top,
           height: r.height,
@@ -206,9 +208,9 @@ test("/demo/rules?sort=name at 1024px: Select Mode keeps wrapped row heights and
       Math.abs(during[i].top - before[i].top),
       `row ${i} top: before=${before[i].top} during=${during[i].top}`
     ).toBeLessThanOrEqual(0.5)
-    expect(
-      Math.abs(during[i].nameRel - before[i].nameRel)
-    ).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(during[i].nameRel - before[i].nameRel)).toBeLessThanOrEqual(
+      0.5
+    )
     expect(Math.abs(during[i].tagRel - before[i].tagRel)).toBeLessThanOrEqual(
       0.5
     )
@@ -245,32 +247,39 @@ for (const [route, columns] of [
       for (let width = 660; width <= 1460; width += 20) {
         await page.setViewportSize({ width, height: 900 })
         await page.waitForTimeout(120)
-        const n = await page
-          .locator(columns.map((id) => `td[data-col-id="${id}"]`).join())
-          .evaluateAll((cells) => {
-            const list = '[data-slot="overflow-list"]'
-            /** What a folded list keeps beside its chips for the focus ring. */
-            const room = (el: Element | null) =>
-              el ? parseFloat(getComputedStyle(el).paddingRight) : 0
-            const isCut = (el: Element) => {
-              if (el.closest("[data-fold-probe]") || el.clientWidth <= 0)
-                return false
-              if (el.matches(list)) {
-                const end = el.getBoundingClientRect().right - room(el)
-                return [...el.children].some(
-                  (chip) => chip.getBoundingClientRect().right > end + 1
+        const count = () =>
+          page
+            .locator(columns.map((id) => `td[data-col-id="${id}"]`).join())
+            .evaluateAll((cells) => {
+              const list = '[data-slot="overflow-list"]'
+              /** What a folded list keeps beside its chips for the focus ring. */
+              const room = (el: Element | null) =>
+                el ? parseFloat(getComputedStyle(el).paddingRight) : 0
+              const isCut = (el: Element) => {
+                if (el.closest("[data-fold-probe]") || el.clientWidth <= 0)
+                  return false
+                if (el.matches(list)) {
+                  const end = el.getBoundingClientRect().right - room(el)
+                  return [...el.children].some(
+                    (chip) => chip.getBoundingClientRect().right > end + 1
+                  )
+                }
+                return (
+                  getComputedStyle(el).textOverflow !== "clip" &&
+                  el.scrollWidth - room(el.querySelector(list)) >
+                    el.clientWidth + 1
                 )
               }
-              return (
-                getComputedStyle(el).textOverflow !== "clip" &&
-                el.scrollWidth - room(el.querySelector(list)) >
-                  el.clientWidth + 1
-              )
-            }
-            return cells.filter((cell) =>
-              [cell, ...cell.querySelectorAll("*")].some(isCut)
-            ).length
-          })
+              return cells.filter((cell) =>
+                [cell, ...cell.querySelectorAll("*")].some(isCut)
+              ).length
+            })
+        // The sidebar may be folding at this width: only what stays is cut.
+        let n = await count()
+        if (n) {
+          await page.waitForTimeout(500)
+          n = await count()
+        }
         if (n) cut.push(`${mode} ${width}: ${n}`)
       }
       return cut
@@ -302,7 +311,8 @@ test("/demo/items at 768px: in Select Mode a tag goes before the name beside it 
           cut: name.scrollWidth > name.clientWidth + 1,
           tag: Boolean(
             tag &&
-            tag.getBoundingClientRect().top < line.getBoundingClientRect().bottom
+            tag.getBoundingClientRect().top <
+              line.getBoundingClientRect().bottom
           ),
           top: Math.round(row.top),
           nameTop: Math.round(text.getBoundingClientRect().top - row.top),
