@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils"
  *
  * When the line is too narrow for both, the `secondary` text goes first, and
  * it goes whole: an id cut to "run-0..." or to a sliver says nothing. Only
- * then does the name truncate. `trailing` chips keep their size.
+ * then does the name truncate. `trailing` chips keep their size; a long `Tag`
+ * alone gives way too: it is cut before the name has less than about half the
+ * line.
  *
  * `wrap` lets the name wrap instead (a column with `wrap: "clamp-2"`): it gets
  * the whole width, and the `secondary` stands after it only where there is room.
@@ -29,7 +31,7 @@ export function NameLine({
   secondary?: React.ReactNode
   /** An icon before the name. */
   leading?: React.ReactNode
-  /** Chips after the name (Tag, StatusBadge): never truncated. */
+  /** Chips after the name: a StatusBadge is never cut, a Tag past half the line is. */
   trailing?: React.ReactNode
   /** Identifiers (slugs, service names) read in mono. */
   mono?: boolean
@@ -60,7 +62,9 @@ export function NameLine({
       data-slot="name-line"
       data-secondary={wraps ? "" : undefined}
       className={cn(
-        "cell-line",
+        // A tag starts at half the line, or at its own width where that is less,
+        // and takes what the name leaves: the name shrinks only down to the rest.
+        "cell-line [&>[data-slot=tag]]:max-w-max [&>[data-slot=tag]]:flex-[1_0_50%]",
         wraps && "flex-wrap content-center items-baseline gap-y-0 overflow-clip",
         className
       )}

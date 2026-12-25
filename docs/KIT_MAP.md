@@ -59,6 +59,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | The kit adds "Select" to that menu; the menu fades, and Escape returns focus to its button | `tests/row-menu-in-table.test.tsx`, `e2e/popups.spec.ts` |
 | A list that opens a detail page has no row menu; it is selectable exactly when the detail page has action buttons, and its bulk actions are those same actions | `tests/showcase/row-actions-rule.test.ts` (each list is named with its detail screen), `e2e/row-actions.spec.ts` |
 | No screen builds its own right-click menu in a cell | `tests/showcase/row-actions-rule.test.ts` |
+| A ticked column the table has no room for says "No room" in the Columns menu, live | `tests/column-visibility.test.tsx`, `e2e/no-room.spec.ts` |
 | "Select this page" adds the page, or narrows to it when it is all in; "Select all N" only where every row id is known, and while they load the chip spins and the actions wait | `tests/selection.test.tsx` |
 | A row lights up while its menu is open, and on touch only then: a tapped one does not stay lit | `e2e/table-rows.spec.ts` |
 | The order a list opens with (`defaultSort`, `initialSorting`) is not shown as set: a plain Sort pill, a quiet arrow, nothing in the address; clearing a sort goes back to it, and `?sort=none` is it | `tests/showcase/table-consistency-t1.test.tsx`, `tests/showcase/r2-c2-fixes.test.tsx` |
@@ -169,7 +170,7 @@ Files: `components/kit/facts.tsx`, `components/kit/fact-line.tsx`, `components/k
 | `Disclosure` reuses `DISCLOSURE_ROW` for mid-page secondary blocks only (no bottom-of-page or `<= 4`-key collapsed disclosures); `Accordion` uses full-bleed rows inside `<CardContent>` with `AccordionTrigger` (`items-center gap-3 border-0`, `0px` horizontal offset) and a trailing `size-7` chevron pill hover (no row wash), and single-item accordions unwrap | `tests/layouts-2.test.tsx`, `tests/layouts-3.test.tsx`, `e2e/detail-pages.spec.ts` |
 | Nothing in a card, surface or aside reaches past it | `e2e/layout.spec.ts` (`assertLayoutIntegrity`) |
 | A native tooltip never repeats text that is readable in full; it shows cut-off text, or says something else | `e2e/cell-geometry.spec.ts` (`auditRepeatedTitles`, every route), `tests/cut-text.test.tsx` |
-| In a name line the secondary text goes, whole, before the name is cut | `tests/name-line.test.tsx` (classes), `e2e/cell-geometry.spec.ts` (fit) |
+| In a name line the secondary text goes, whole, before the name is cut; a long tag is cut before the name has less than about half the line | `tests/name-line.test.tsx` (classes), `e2e/cell-geometry.spec.ts` (fit), `e2e/no-room.spec.ts` |
 | Time is never formatted during render | `tests/format.test.ts` (formatters only); otherwise unguarded |
 
 ### States and feedback

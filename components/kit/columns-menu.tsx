@@ -22,6 +22,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import type { ColumnVisibility } from "@/hooks/use-column-visibility"
@@ -126,11 +127,14 @@ export function ColumnsContextMenu({
   open,
   onClose,
   visibility,
+  noRoom,
 }: {
   /** Null closes it. */
   open: ColumnsMenuPoint | null
   onClose: () => void
   visibility: ColumnVisibility
+  /** Ticked columns the table is too narrow for: their rows say so. */
+  noRoom?: ReadonlySet<string>
 }) {
   const popup = useRef<HTMLDivElement>(null)
   // Where it was opened, kept while it animates closed.
@@ -188,19 +192,29 @@ export function ColumnsContextMenu({
         <DropdownMenuGroup>
           <DropdownMenuLabel>Show columns</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <ColumnItems visibility={visibility} role="checkbox" />
+          <ColumnItems
+            visibility={visibility}
+            noRoom={noRoom}
+            role="checkbox"
+          />
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
-/** One checkbox per column; toggling keeps the menu open. */
+/**
+ * One checkbox per column; toggling keeps the menu open. A tick means wanted:
+ * one that the table has no room for keeps it and says "No room". The words
+ * always take their place, so the menu is as wide with them as without.
+ */
 function ColumnItems({
   visibility,
+  noRoom,
   role,
 }: {
   visibility: ColumnVisibility
+  noRoom?: ReadonlySet<string>
   role?: "checkbox"
 }) {
   return visibility.columns.map((column) => (
@@ -214,6 +228,19 @@ function ColumnItems({
       onCheckedChange={(checked) => visibility.setVisible(column.id, checked)}
     >
       <CutText>{column.label}</CutText>
+      {noRoom ? (
+        <>
+          {" "}
+          <DropdownMenuShortcut
+            className={cn(
+              !(visibility.isVisible(column.id) && noRoom.has(column.id)) &&
+                "invisible"
+            )}
+          >
+            No room
+          </DropdownMenuShortcut>
+        </>
+      ) : null}
     </DropdownMenuCheckboxItem>
   ))
 }

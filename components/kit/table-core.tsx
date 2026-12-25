@@ -1992,6 +1992,7 @@ export function TableCore<T, R>({
           open={headerMenu}
           onClose={() => setHeaderMenu(null)}
           visibility={visibility}
+          noRoom={hiddenIds}
         />
       ) : null}
     </div>

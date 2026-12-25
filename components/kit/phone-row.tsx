@@ -65,7 +65,8 @@ export function PhoneRow({
               className={cn(
                 "min-w-0 font-medium",
                 mono && "font-mono",
-                wrap ? "line-clamp-2" : "truncate"
+                // A long key breaks: whole, it would be cut without dots.
+                wrap ? "line-clamp-2 wrap-anywhere" : "truncate"
               )}
             >
               {name}
