@@ -26,6 +26,14 @@ const failures = createValueStore<readonly (Failure & { id: string })[]>([])
 const GAP = 12
 const never = () => () => {}
 
+/** Each reason once, as sentences: a server's own words often have no full stop. */
+const inOneLine = (reasons: string[]) =>
+  [...new Set(reasons)]
+    .map((reason, i, all) =>
+      i < all.length - 1 && !/[.!?]$/.test(reason) ? `${reason}.` : reason
+    )
+    .join(" ")
+
 /**
  * `ErrorState stale`. On a page it floats over the foot of the page area, above
  * the bulk bar and the form bar, so nothing moves when it comes or goes. In a
@@ -135,7 +143,9 @@ function Strip({
   home?: HTMLElement | null
   className?: string
 }) {
-  const names = failed.filter((one) => !one.title).map((one) => one.what)
+  const names = [
+    ...new Set(failed.filter((one) => !one.title).map((one) => one.what)),
+  ]
   const heading = [
     ...failed.flatMap((one) => one.title ?? []),
     ...(names.length
@@ -165,7 +175,7 @@ function Strip({
         <p className="min-w-0 flex-1 text-sm leading-5 text-pretty break-words">
           <span className="font-medium text-danger-fg">{heading}:</span>{" "}
           <span className="text-foreground">
-            {[...new Set(failed.map((one) => one.text))].join(" ")}
+            {inOneLine(failed.map((one) => one.text))}
           </span>
           {references.length ? (
             <span

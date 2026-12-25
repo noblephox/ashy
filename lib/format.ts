@@ -91,10 +91,12 @@ export function formatNumber(
     digitsOf(parts) === digitsOf(format.formatToParts(0))
   return parts
     .filter((p) => !zero || p.type !== "minusSign")
-    .map((p) =>
+    .map((p, i, shown) =>
       p.type === "minusSign"
-        ? // The direction marks beside it (fa, ar) stay.
-          p.value.replace(/[-−]/, "−")
+        ? // The direction marks beside it (fa, ar) stay. No line ends between
+          // the minus and a currency sign (word joiner).
+          p.value.replace(/[-−]/, "−") +
+          (shown[i + 1]?.type === "currency" ? "\u2060" : "")
         : p.type === "group" && numbers.groupSeparator !== null
           ? numbers.groupSeparator
           : p.value
@@ -404,7 +406,9 @@ export function day(iso: Maybe<string>, now?: Maybe<string | number>): string {
  */
 export function slot(iso: Maybe<string>, now: Maybe<string | number>): string {
   if (!parse(iso)) return DASH
-  return iso && DAY_ONLY.test(iso) ? day(iso, now) : `${day(iso, now)} ${hhmm(iso)}`
+  return iso && DAY_ONLY.test(iso)
+    ? day(iso, now)
+    : `${day(iso, now)} ${hhmm(iso)}`
 }
 
 /**

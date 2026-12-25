@@ -58,6 +58,9 @@ describe("ErrorState", () => {
         "Could not refresh items and events: Down"
       )
       expect(document.getElementById("main")).toHaveTextContent("")
+      // Two reasons, in a server's own words: two sentences.
+      rerender(shell([part("items", 0, "Index is rebuilt"), part("events", 1)]))
+      expect(foot()).toHaveTextContent("events: Index is rebuilt. Down")
       fireEvent.click(screen.getByRole("button", { name: "Retry" }))
       for (const retry of retries) expect(retry).toHaveBeenCalledTimes(1)
       rerender(shell([part("events", 1, "Offline")]))

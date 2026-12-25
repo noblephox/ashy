@@ -256,7 +256,7 @@ export default function StatesPage() {
             },
             {
               rule: "Stale data stays, marked stale.",
-              why: "An error above the last good answer beats an empty page: the operator still sees the previous data, and knows it is old. Freshness says “update failed · 2m old” when its refresh failed.",
+              why: "An error beside the last good answer beats an empty page: the operator still sees the previous data, and knows it is old. Freshness says “update failed · 2m old” when its refresh failed.",
             },
             {
               rule: "An outage reads as an outage, not a crash.",

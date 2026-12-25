@@ -235,8 +235,8 @@ const selection = useRowSelection({ resetKey: \`\${params.q}|\${params.status}\`
               why: "useServerTable (or useLive with keepPreviousData, for a list that polls) keeps the rows and marks the table busy; they dim when the reader asked, never for a poll. A skeleton is for the first load only.",
             },
             {
-              rule: "An error sits above the last good data.",
-              why: "ErrorState with Retry keeps the previous answer visible below it so the operator is never blinded.",
+              rule: "An error leaves the last good data in place.",
+              why: "A stale ErrorState floats at the page's foot with Retry; the previous answer stays and does not move, so the operator is never blinded.",
             },
             {
               rule: "A filter change clears the selection.",
