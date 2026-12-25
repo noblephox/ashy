@@ -80,7 +80,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-description"
       className={cn(
-        "max-w-[68ch] text-(length:--card-note) leading-(--card-note-lh) text-pretty text-muted-foreground",
+        "max-w-[68ch] text-(length:--card-note) leading-(--card-note-lh) text-pretty [overflow-wrap:anywhere] text-muted-foreground",
         className
       )}
       {...props}

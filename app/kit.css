@@ -849,12 +849,15 @@ textarea:-webkit-autofill:focus {
   }
   /* Common scales and zooms where that is no whole number of device pixels: the
      border is cut to one and the ring's box is not, so the gap was wider on one
-     side. These are 2, 3 or 5 of them, and a hair more. */
+     side. These are 2 to 7 of them, and a hair more. */
   @media (resolution: 1.1dppx) {
     --fill-edge: 1.83px;
   }
   @media (resolution: 1.25dppx) {
     --fill-edge: 1.61px;
+  }
+  @media (resolution: 1.5dppx) {
+    --fill-edge: 2.01px;
   }
   @media (resolution: 1.75dppx) {
     --fill-edge: 1.72px;
@@ -867,6 +870,9 @@ textarea:-webkit-autofill:focus {
   }
   @media (resolution: 2.5dppx) {
     --fill-edge: 2.01px;
+  }
+  @media (resolution: 3dppx) {
+    --fill-edge: 2.34px;
   }
   &::before {
     content: "";

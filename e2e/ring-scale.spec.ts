@@ -1,7 +1,8 @@
 import { chromium, expect, test } from "@playwright/test"
+import sharp from "sharp"
 
 /** The device's own scale, not the emulated one: emulated, borders are not cut to device pixels. */
-for (const scale of [1, 1.1, 1.25, 1.75, 2, 2.2, 2.5])
+for (const scale of [1, 1.1, 1.25, 1.5, 1.75, 2, 2.2, 2.5, 3])
   test(`the hollow line of a filled button is as wide above as below at ${Math.round(scale * 100)}%`, async ({
     baseURL,
     isMobile,
@@ -71,3 +72,82 @@ for (const scale of [1, 1.1, 1.25, 1.75, 2, 2.2, 2.5])
       await browser.close()
     }
   })
+
+/**
+ * A filled button is painted exactly as tall as the outlined one beside it at
+ * the scales Windows laptops use. Playwright's deviceScaleFactor rounds borders
+ * as a 1x screen does, so the browser is started with the scale itself.
+ */
+for (const scale of [1.25, 1.5, 2, 3]) {
+  test(`a filled button is as tall as an outlined one at ${scale * 100}%`, async ({
+    baseURL,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "the scale is a Chromium switch")
+    test.skip(test.info().project.name !== "desktop", "once is enough")
+    const browser = await chromium.launch({
+      args: [`--force-device-scale-factor=${scale}`],
+    })
+    try {
+      const page = await (
+        await browser.newContext({
+          viewport: null,
+          deviceScaleFactor: undefined,
+          colorScheme: "dark",
+        })
+      ).newPage()
+      await page.goto(`${baseURL}/components/buttons`, {
+        waitUntil: "networkidle",
+      })
+      // The two side by side on whole pixels, without their words.
+      const box = await page.evaluate(() => {
+        const row = document.createElement("div")
+        row.style.cssText =
+          "position:fixed;left:40px;top:40px;z-index:999;padding:8px;display:flex;gap:8px;background:var(--background)"
+        for (const variant of ["default", "outline"]) {
+          const button = [
+            ...document.querySelectorAll<HTMLButtonElement>(
+              `#main [data-slot=button][data-variant=${variant}]`
+            ),
+          ]
+            .find((el) => el.offsetHeight === 32 && !el.disabled)!
+            .cloneNode(true) as HTMLElement
+          button.textContent = "wwwwww"
+          button.style.color = "transparent"
+          row.append(button)
+        }
+        document.body.append(row)
+        const r = row.getBoundingClientRect()
+        return {
+          x: r.x,
+          y: r.y,
+          h: r.height,
+          mids: [...row.children].map((el) => {
+            const b = el.getBoundingClientRect()
+            return b.x + b.width / 2
+          }),
+        }
+      })
+      await page.waitForTimeout(300)
+      const { data, info } = await sharp(await page.screenshot())
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+      const at = (x: number, y: number) =>
+        data[(y * info.width + x) * info.channels]!
+      const top = Math.ceil(box.y * scale)
+      const end = Math.floor((box.y + box.h) * scale)
+      const painted = box.mids.map((mid) => {
+        const x = Math.round(mid * scale)
+        const rows = Array.from(
+          { length: end - top },
+          (_, i) => top + i
+        ).filter((y) => Math.abs(at(x, y) - at(x, top)) > 12)
+        return [rows[0], rows.at(-1)]
+      })
+      expect(painted[0]).toEqual(painted[1])
+    } finally {
+      await browser.close()
+    }
+  })
+}
