@@ -429,7 +429,7 @@ function toApiError(caught: unknown, callerSignal?: AbortSignal | null) {
   if (isTimeoutError(caught)) {
     return new ApiError(408, "The request took too long.")
   }
-  return new ApiError(0, "Could not reach the server.")
+  return new ApiError(0, NO_CONNECTION)
 }
 
 /** BACKEND_URL + path, refusing anything that would leave BACKEND_URL. */
@@ -447,6 +447,12 @@ export function backendUrl(base: string, path: string): URL {
 
 // ── operator copy for a failure ───────────────────────────────────────────
 
+/** What an operator reads when the request never got through (status 0). In the
+ *  browser that is the way to the panel itself, not the backend: for a backend
+ *  that is down the panel answers 502. */
+export const NO_CONNECTION =
+  "No connection to the server. Check your network, then retry."
+
 /** What an operator reads when the backend is down or answers 5xx: the cause,
  *  since the title above it already says "Could not ...". */
 export const BACKEND_DOWN =
@@ -458,6 +464,7 @@ export const BACKEND_DOWN =
  * - a write that got no answer (ApiError.outcomeUnknown): OUTCOME_UNKNOWN;
  * - an ApiError the backend answered (a 404, a 409, a 422): its own words;
  *   a 401, 403 or 429 without any: what it means, never "403 Forbidden";
+ * - no connection to the panel (status 0): NO_CONNECTION;
  * - the backend unreachable, timing out or answering 5xx: BACKEND_DOWN;
  * - a Server Component's error (it carries a `digest`; in production its
  *   message is a generic one): BACKEND_DOWN, since a server render in a
@@ -472,7 +479,8 @@ export function describeError(error: unknown): string {
     if (error.outcomeUnknown) return OUTCOME_UNKNOWN
     if (error.status === 408)
       return "The backend took too long to answer. Retry, or check the backend."
-    if (error.status === 0 || error.status >= 500) return BACKEND_DOWN
+    if (error.status === 0) return NO_CONNECTION
+    if (error.status >= 500) return BACKEND_DOWN
     if (isSessionEnded(error)) return SESSION_ENDED
     if (error.status === 403 && !hasOwnWords(error))
       return "You do not have permission for this. Ask an admin for access."

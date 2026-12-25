@@ -257,7 +257,7 @@ export default function StatesPage() {
             },
             {
               rule: "An outage reads as an outage, not a crash.",
-              why: "“The backend is down or failing. Retry, or check the backend.” A framework’s message (“Minified React error #441”) is never shown; the digest is, as a reference.",
+              why: "“The backend is down or failing. Retry, or check the backend.” A reader who is offline gets “No connection to the server. Check your network, then retry.” A framework’s message (“Minified React error #441”) is never shown; the digest is, as a reference.",
             },
           ]}
         />

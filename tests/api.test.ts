@@ -12,6 +12,8 @@ import {
   errorReason,
   fieldErrors,
   formatDetail,
+  NO_CONNECTION,
+  OUTCOME_UNKNOWN,
   request,
   requestRaw,
 } from "@/lib/api"
@@ -50,14 +52,11 @@ describe("formatDetail", () => {
       "Invalid token"
     )
     expect(formatDetail({ error: "rate_limited" }, "x")).toBe("rate_limited")
+    expect(formatDetail({ error: { message: "Too many requests" } }, "x")).toBe(
+      "Too many requests"
+    )
     expect(
-      formatDetail({ error: { message: "Too many requests" } }, "x")
-    ).toBe("Too many requests")
-    expect(
-      formatDetail(
-        { title: "Conflict", detail: "Record already exists" },
-        "x"
-      )
+      formatDetail({ title: "Conflict", detail: "Record already exists" }, "x")
     ).toBe("Conflict: Record already exists")
     expect(formatDetail({ title: "Forbidden" }, "x")).toBe("Forbidden")
   })
@@ -271,6 +270,21 @@ describe("an answer without words", () => {
     expect(describeError(new ApiError(403, "Admins only."))).toBe(
       "Admins only."
     )
+  })
+
+  it("a request that never got through blames the connection, not the backend", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch")
+    })
+    const error = await request("/items").catch((caught) => caught)
+    expect(error).toMatchObject({ status: 0 })
+    expect(describeError(error)).toBe(NO_CONNECTION)
+    expect(errorReason(error, "x")).toBe(NO_CONNECTION)
+    expect(
+      describeError(new ApiError(502, "The backend is unreachable."))
+    ).toBe(BACKEND_DOWN)
+    const write = request("/items", { method: "POST" }).catch((e) => e)
+    expect(describeError(await write)).toBe(OUTCOME_UNKNOWN)
   })
 
   it("errorReason keeps real words and never shows a bare status", async () => {
