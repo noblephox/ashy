@@ -1075,6 +1075,16 @@ textarea:-webkit-autofill:focus {
 [data-slot="error-strip"] ~ * :is(a, button, input, [tabindex]) {
   scroll-margin-top: var(--stuck-strip);
 }
+/* On the page itself no strip of rows shows between it and the top bar. A card
+   or a dialog has a ground of its own. */
+[data-slot="page-body"] [data-slot="error-strip"]:not([data-slot="card"] *)::before {
+  content: "";
+  position: absolute;
+  inset-inline: -2px;
+  bottom: calc(100% + 1px);
+  height: 0.5rem;
+  background: var(--background);
+}
 /* Next scrolls the first part of a page into view when a link opens the same
    page with another address: that is the very top, page margin included. */
 [data-slot="page-body"] > :first-child {

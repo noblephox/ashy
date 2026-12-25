@@ -158,8 +158,6 @@ export function ErrorState({
           // Scrolled past, it stays under the top bar while what it is about is
           // in view: a page turn fails at the list's foot.
           "sticky top-2 z-20",
-          // No strip of rows between it and the bar. A card has a ground of its own.
-          "not-in-data-[slot=card]:before:absolute not-in-data-[slot=card]:before:-inset-x-0.5 not-in-data-[slot=card]:before:bottom-[calc(100%+1px)] not-in-data-[slot=card]:before:h-2 not-in-data-[slot=card]:before:bg-background",
           className
         )}
       >
