@@ -359,7 +359,7 @@ export default function TablesPage() {
               what: (
                 <>
                   A <code>stale</code> <code>ErrorState</code> with Retry: it
-                  floats at the page's foot, and the last good rows stay.
+                  floats at the page&apos;s foot, and the last good rows stay.
                 </>
               ),
             },

@@ -556,3 +556,41 @@ test("Select Mode measures nothing it does not need, and restyles only what slid
   // The page still makes room for the bar.
   expect(seen.room).toBeGreaterThanOrEqual(72)
 })
+
+test("the glide into and out of Select Mode waits for its first painted frame", async ({
+  page,
+}) => {
+  // Firefox takes the time that frame needs out of the glide's own, and the
+  // rows leapt. So every part of it is held at the start and let go a frame later.
+  await page.addInitScript(() => {
+    const seen: { held: boolean; animation: Animation }[] = []
+    Object.assign(window, { seen })
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args)
+      const one = { held: false, animation }
+      if (this.closest("[data-table-home]")) seen.push(one)
+      queueMicrotask(() => (one.held = animation.playState === "paused"))
+      return animation
+    }
+  })
+  await openList(page, "/demo/items")
+  const glide = () =>
+    page.evaluate(async () => {
+      const { seen } = window as unknown as {
+        seen: { held: boolean; animation: Animation }[]
+      }
+      await Promise.all(seen.map((one) => one.animation.finished))
+      const all = seen.splice(0)
+      return { parts: all.length > 0, held: all.every((one) => one.held) }
+    })
+  await page
+    .locator("#main button")
+    .filter({ hasText: /^Select$/, visible: true })
+    .evaluate((button: HTMLElement) => button.click())
+  await expect(page.locator("#shell-foot [data-slot=bulk-bar]")).toBeVisible()
+  expect(await glide()).toEqual({ parts: true, held: true })
+  await page.keyboard.press("Escape")
+  await expect(page.locator("#shell-foot [data-slot=bulk-bar]")).toHaveCount(0)
+  expect(await glide()).toEqual({ parts: true, held: true })
+})
