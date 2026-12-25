@@ -21,7 +21,7 @@ import {
  */
 export default function DemoExecutionDetailLoading() {
   return (
-    <PageSkeleton back meta={2} actions={2}>
+    <PageSkeleton back titleWidth="w-50" meta={2} actions={2}>
       <CardStack>
         <Facts
           items={[

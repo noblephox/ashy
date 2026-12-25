@@ -9,7 +9,7 @@ import { PageSkeleton, SkeletonCard } from "@/components/kit/states"
 
 export default function DemoItemDetailLoading() {
   return (
-    <PageSkeleton back meta={2} actions={3}>
+    <PageSkeleton back titleWidth="w-48" meta={2} actions={3}>
       <CardStack>
         <Facts
           items={[

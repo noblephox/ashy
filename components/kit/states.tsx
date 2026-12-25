@@ -588,6 +588,7 @@ const STRIP = "h-34.75 rounded-xl @[51rem]/page:h-17.25"
 export function PageSkeleton({
   header = true,
   back,
+  titleWidth = "w-56",
   meta = false,
   actions = false,
   freshness = false,
@@ -608,6 +609,8 @@ export function PageSkeleton({
   header?: boolean
   /** The "← Back to ..." link above the title (default: on for `detail`). */
   back?: boolean
+  /** With `meta`: how wide the title's bar is, as most of the page's names, so the badges drop under it on a phone when theirs do. */
+  titleWidth?: string
   /** How many badges stand beside the title (`PageHeader meta`; `true` is one). With more they drop under it on a phone. */
   meta?: boolean | number
   /** Action button(s) at the title row's right; 2+ wrap below the title on narrow pages like `PageHeader`. */
@@ -667,7 +670,7 @@ export function PageSkeleton({
             <div className={cn(TITLE_CELL, !meta && "[--title-basis:7rem]")}>
               <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <Skeleton
-                  className={cn("h-8 max-w-full min-w-0 w-56", !meta && "w-full max-w-56")}
+                  className={cn("h-8 max-w-full min-w-0", titleWidth, !meta && "w-full max-w-56")}
                 />
                 {meta ? (
                   // One calm bar on the badges' 32px line, as wide as that many.

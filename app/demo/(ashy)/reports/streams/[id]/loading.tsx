@@ -8,7 +8,7 @@ import { ChartCard } from "@/components/widgets/chart-card"
 
 export default function DemoReportStreamLoading() {
   return (
-    <PageSkeleton back meta={2} actions>
+    <PageSkeleton back titleWidth="w-62" meta={2} actions>
       <CardStack>
         <Facts
           items={[
