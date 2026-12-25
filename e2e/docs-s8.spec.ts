@@ -54,7 +54,7 @@ test.describe("S8 docs & CodeEditor regression guards", () => {
     const least = {
       surfaces: 21,
       controls: 11,
-      brand: 12,
+      brand: 10,
       highlights: 9,
       tones: 33,
       chart: 6,

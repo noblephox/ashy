@@ -106,6 +106,8 @@ The complaints are the owner's, the cures ours.
 5. **A hover fill has even room** around what it holds, left and right alike, icon included.
 6. **Hover does not touch the lines.** The separators above and below a lit row look the same as each other and
    as they did before.
+   A line inside something that lights up as a whole (a card) stands off the lit fill as it does at rest
+   *(fifth look)*.
 7. **A control inside a bar is quieter than the bar's actions.** How many are selected is a value with a
    menu: a quiet fill, neither bare text nor an outlined action *(fifth look)*.
 8. **A panel has the same room at its top as at its sides**, and a cross in its corner stands as far from the

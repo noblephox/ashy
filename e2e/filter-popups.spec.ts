@@ -307,11 +307,9 @@ for (const mode of ["dark", "light"] as const) {
     await expect.poll(async () => (await look()).fill).not.toBe(rest.fill)
     await page.waitForTimeout(250)
     const lit = await look()
-    // Hover leaves the line alone (VISION.md), and it still shows on the lit fill:
-    // at least two fifths of what sets it off at rest.
-    expect(lit.line).toBe(rest.line)
-    expect(rest.contrast).toBeGreaterThan(1.2)
-    expect(lit.contrast - 1).toBeGreaterThan((rest.contrast - 1) * 0.4)
+    // The line lies in the lit fill, so it stands off it as much as at rest.
+    expect(rest.contrast).toBeGreaterThan(1.3)
+    expect(lit.contrast).toBeGreaterThan(rest.contrast - 0.02)
   })
 }
 
