@@ -99,7 +99,9 @@ export function EmptyState({
  *   - nothing could load: the full box (title, the reason under it, Retry);
  *   - `stale` (a refresh failed and the last data is still on screen): a
  *     one-line 48px strip, "Could not refresh <what>: <the reason>" and
- *     Retry, so the data it sits over moves as little as possible.
+ *     Retry, so the data it sits over moves as little as possible. Scrolled
+ *     past, it stays under the top bar; for that its parent is the page or a
+ *     flex column (in a grid it cannot leave its own row).
  * `what` writes the title ("Could not load items" / "Could not refresh
  * items"); `title` replaces it.
  *
@@ -153,6 +155,11 @@ export function ErrorState({
         data-slot="error-strip"
         className={cn(
           "flex min-h-12 items-start gap-2 rounded-xl border border-danger-edge bg-danger-bg px-4 py-3",
+          // Scrolled past, it stays under the top bar while what it is about is
+          // in view: a page turn fails at the list's foot.
+          "sticky top-2 z-20",
+          // No strip of rows between it and the bar. A card has a ground of its own.
+          "not-in-data-[slot=card]:before:absolute not-in-data-[slot=card]:before:-inset-x-0.5 not-in-data-[slot=card]:before:bottom-[calc(100%+1px)] not-in-data-[slot=card]:before:h-2 not-in-data-[slot=card]:before:bg-background",
           className
         )}
       >

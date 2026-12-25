@@ -70,7 +70,8 @@ const ASIDE_WIDTH = {
  * window's lower edge. In the middle of a page it is a card among cards; the
  * page's own margin belongs to the page's top and has scrolled away.
  */
-export const STICKY_TOP = "@min-[56rem]/page:top-(--card-gap)"
+export const STICKY_TOP =
+  "@min-[56rem]/page:top-[calc(var(--card-gap)+var(--stuck-strip,0px))]"
 
 /**
  * A sticky aside is never taller than the page area (`--page-area-h`,
@@ -82,7 +83,7 @@ export const STICKY_TOP = "@min-[56rem]/page:top-(--card-gap)"
 const ASIDE_CAP = [
   // The grid stretches it to the table's foot, up to the cap. No percentage of
   // the grid here: WebKit keeps the height of before when the table gets short.
-  "@min-[56rem]/page:max-h-[calc(var(--page-area-h)-2*var(--card-gap))]",
+  "@min-[56rem]/page:max-h-[calc(var(--page-area-h)-2*var(--card-gap)-var(--stuck-strip,0px))]",
   "@min-[56rem]/page:[&>[data-slot=card-stack]]:contents",
   // Single-card sticky aside: card shrinks to fit cap, CardContent scrolls cleanly.
   "@min-[56rem]/page:not-has-[>:nth-child(2),>[data-slot=card-stack]>:nth-child(2),>*>[data-slot=card]~[data-slot=card]]:grid-rows-[minmax(0,1fr)]",

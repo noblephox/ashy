@@ -4,6 +4,7 @@ import { useRef } from "react"
 import { RefreshCwIcon } from "lucide-react"
 
 import { ActionButton } from "@/components/kit/action-button"
+import { holdPlaceWithout } from "@/components/kit/nav-trail"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { usePendingPhase } from "@/hooks/use-pending-phase"
 
@@ -128,6 +129,7 @@ export function ErrorControls(props: React.ComponentProps<"div">) {
     }
     return () => {
       // Still in the page here: React takes it out after this.
+      holdPlaceWithout(box)
       if (!box.contains(document.activeElement)) return
       const around: HTMLElement[] = []
       for (let el = box.parentElement; el; el = el.parentElement) {

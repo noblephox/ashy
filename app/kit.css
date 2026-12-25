@@ -1067,6 +1067,14 @@ textarea:-webkit-autofill:focus {
   overscroll-behavior: contain;
   scroll-padding-top: 1rem;
 }
+/* A refresh failed: its strip is stuck there (`ErrorState stale`). A side column
+   stands under it, and what the keyboard goes to under it is not hidden by it. */
+[data-slot="main-scroll"]:has([data-slot="error-strip"]) {
+  --stuck-strip: 3.625rem;
+}
+[data-slot="error-strip"] ~ * :is(a, button, input, [tabindex]) {
+  scroll-margin-top: var(--stuck-strip);
+}
 /* Next scrolls the first part of a page into view when a link opens the same
    page with another address: that is the very top, page margin included. */
 [data-slot="page-body"] > :first-child {
