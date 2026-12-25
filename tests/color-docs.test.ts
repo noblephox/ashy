@@ -13,6 +13,7 @@ import {
 import { contrast, hex } from "../scripts/palette/color.mjs"
 import {
   ACCENTS,
+  ACCENT_DARK,
   ACCENT_HOVER_STEP,
   CONTRAST,
   DANGER_BUTTON_EDGE,
@@ -97,6 +98,7 @@ describe("the colour guide", () => {
       for (const colour of [
         accentFill("light", accent.id).primary,
         accentFill("light", accent.id).hover,
+        accentFill("dark", accent.id).primary,
         accentFill("dark", accent.id).hover,
       ])
         expect(row, accent.label).toContain(hex(colour))
@@ -165,6 +167,9 @@ describe("the colour guide", () => {
     expect(GUIDE).toContain(`${DANGER_BUTTON_EDGE.dark}:1`)
     expect(GUIDE).toContain(`| ${STATUS_WASH.light} | ${STATUS_WASH.dark} |`)
     expect(GUIDE).toContain(`\`ACCENT_HOVER_STEP\` (${ACCENT_HOVER_STEP})`)
+    expect(GUIDE).toContain(
+      `\`ACCENT_DARK\` (${ACCENT_DARK.rest} under, ${ACCENT_DARK.hover} over)`
+    )
     expect(GUIDE).toContain(`Light: ${LADDER.light.join(" / ")}`)
     expect(GUIDE).toContain(`Dark: ${LADDER.dark.join(" / ")}`)
     // Dusk / Balanced / Periwinkle worked example stays synced with the generator.

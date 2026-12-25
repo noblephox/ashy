@@ -31,6 +31,7 @@ import {
   DIVIDER,
   INNER_LINE,
   ACCENT_STEP,
+  ACCENT_DARK,
   ACCENT_HOVER_STEP,
   PAIRING_ANGLES,
   ON_SURFACE,
@@ -141,8 +142,7 @@ const curves = new Map()
 
 /**
  * The accent curve at a step: Tailwind's 17 hues at that step, sorted by
- * hue, each with the step ACCENT_HOVER_STEP darker (Light hover) and lighter
- * (Dark hover).
+ * hue, each with the step ACCENT_HOVER_STEP darker (Light's hover).
  */
 function anchorsAt(step) {
   if (!curves.has(step))
@@ -151,10 +151,7 @@ function anchorsAt(step) {
       Object.values(TAILWIND)
         .map((s) => ({
           fill: tailwindAt(s, step),
-          hover: {
-            light: tailwindAt(s, step + ACCENT_HOVER_STEP),
-            dark: tailwindAt(s, step - ACCENT_HOVER_STEP),
-          },
+          hover: tailwindAt(s, step + ACCENT_HOVER_STEP),
         }))
         .sort((a, b) => a.fill[2] - b.fill[2])
     )
@@ -162,7 +159,7 @@ function anchorsAt(step) {
 }
 
 /**
- * Lightness and chroma at a degree on the curve, and each mode's hover
+ * Lightness and chroma at a degree on the curve, and Light's hover
  * offset: interpolated between the two Tailwind hues either side.
  */
 export function onCurve(deg, step = ACCENT_STEP) {
@@ -174,14 +171,13 @@ export function onCurve(deg, step = ACCENT_STEP) {
   const b = anchors[(i + 1) % anchors.length]
   const t = fwd(a.fill[2], deg) / (fwd(a.fill[2], b.fill[2]) || 1)
   const mix = (x, y) => x + (y - x) * t
-  const off = (m) => ({
-    l: mix(a.hover[m][0] - a.fill[0], b.hover[m][0] - b.fill[0]),
-    c: mix(a.hover[m][1] - a.fill[1], b.hover[m][1] - b.fill[1]),
-  })
   return {
     l: mix(a.fill[0], b.fill[0]),
     c: mix(a.fill[1], b.fill[1]),
-    hover: { light: off("light"), dark: off("dark") },
+    hover: {
+      l: mix(a.hover[0] - a.fill[0], b.hover[0] - b.fill[0]),
+      c: mix(a.hover[1] - a.fill[1], b.hover[1] - b.fill[1]),
+    },
   }
 }
 
@@ -194,18 +190,23 @@ export function accentMark(accentId) {
 
 /**
  * An accent's button fill, hover and ink in a mode (R16): the fill is its
- * degree on the curve (the same in both modes); the text near-white where
- * it clears 4.5:1, else near-black; the hover the curve's next step (darker
- * in Light, lighter in Dark) where the text still clears 4.5:1 on it, else
- * the fill moved 0.04 lightness away from the text.
+ * degree on the curve, in Dark ACCENT_DARK.rest under it; the text near-white
+ * where it clears 4.5:1, else near-black; the hover the curve's next darker
+ * step in Light and ACCENT_DARK.hover over the curve in Dark, where the text
+ * still clears 4.5:1 on it, else the fill moved 0.04 lightness away from the
+ * text.
  */
 export function accentFill(mode, accentId) {
   const a = accent(accentId)
   const k = onCurve(a.hue)
-  const primary = fit([k.l, k.c, a.hue])
+  const dark = mode === "dark"
+  const mark = accentMark(accentId)
+  const primary = dark ? at(a, mark[0] - ACCENT_DARK.rest, mark[1]) : mark
   const white = WHITE(a.hue)
   const ink = contrast(primary, white) >= 4.5 ? white : DARK_INK(a.hue)
-  const next = fit([k.l + k.hover[mode].l, k.c + k.hover[mode].c, a.hue])
+  const next = dark
+    ? at(a, mark[0] + ACCENT_DARK.hover, mark[1])
+    : fit([k.l + k.hover.l, k.c + k.hover.c, a.hue])
   const hover =
     contrast(next, ink) >= 4.5
       ? next
