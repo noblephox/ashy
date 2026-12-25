@@ -253,7 +253,7 @@ describe("one word for each level", () => {
   it("no demo screen has level words of its own", () => {
     const dir = path.resolve(
       import.meta.dirname,
-      "../app/demo/(ashy)/_components"
+      "../../app/demo/(ashy)/_components"
     )
     for (const file of readdirSync(dir)) {
       const text = readFileSync(path.join(dir, file), "utf8")

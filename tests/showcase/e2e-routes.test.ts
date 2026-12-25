@@ -3,14 +3,14 @@ import { join, relative, sep } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import { ALL_ROUTES, CONDITIONAL_ROUTES } from "../e2e/routes"
+import { ALL_ROUTES, CONDITIONAL_ROUTES } from "../../e2e/routes"
 
 const REGISTERED_ROUTES: readonly string[] = [
   ...ALL_ROUTES,
   ...CONDITIONAL_ROUTES,
 ]
 
-const APP = join(__dirname, "..", "app")
+const APP = join(process.cwd(), "app")
 
 function pages(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

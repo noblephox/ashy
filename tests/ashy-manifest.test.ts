@@ -88,6 +88,11 @@ describe("Ashy manifest & versioning CLI", () => {
       expect(diff.modified).toEqual(["components/kit/a.tsx"])
       expect(diff.missing).toEqual(["components/kit/b.tsx"])
       expect(diff.added).toEqual(["components/kit/c.tsx"])
+
+      // A panel has files of its own beside the kit's, and its own version
+      writeFileSync(path.join(tmp, ".ashy-version.json"), "{}")
+      expect(diffAgainstManifest(tmp, manifest).added).toEqual([])
+      expect(diffAgainstManifest(tmp, manifest).modified).toHaveLength(1)
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }

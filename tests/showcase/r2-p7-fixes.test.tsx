@@ -34,7 +34,7 @@ import { CHART_TONE, CHART_TONE_BG } from "@/components/widgets/chart-card"
 import { compact, NBSP } from "@/lib/format"
 import { textWidth } from "@/lib/text-width"
 
-const ROOT = join(__dirname, "..")
+const ROOT = process.cwd()
 
 function mockReducedMotion(matches: boolean) {
   Object.defineProperty(window, "matchMedia", {

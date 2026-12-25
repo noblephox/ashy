@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test"
  * Deleting many rows (docs/KIT_MAP.md, "Tables"): the confirm names them and
  * asks for nothing to type, and Undo brings back exactly what went. Nothing is
  * written: the test answers every write and the list, so other tests see all
- * rows. What the store itself restores is in `tests/demo-store.test.ts`.
+ * rows. What the store itself restores is in `tests/showcase/demo-store.test.ts`.
  */
 test.skip(({ isMobile }) => isMobile, "Select Mode by right-click")
 

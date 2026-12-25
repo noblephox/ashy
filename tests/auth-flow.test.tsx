@@ -37,7 +37,6 @@ vi.mock("next/headers", () => ({
 }))
 
 import { GET as apiProxyGet } from "@/app/api/[...path]/route"
-import { DemoLoginScreen } from "@/app/demo/login/demo-login-screen"
 import LoginPage from "@/app/login/page"
 import { AshyProvider } from "@/components/kit/ashy-context"
 import { LoginScreen } from "@/components/kit/login-screen"
@@ -631,7 +630,7 @@ describe("auth flow contract & UI", () => {
     container.remove()
   })
 
-  it("LoginScreen and DemoLoginScreen fall back when next points back to the current login pathname", async () => {
+  it("LoginScreen falls back when next points back to the current login pathname", async () => {
     mockPathname = "/login"
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     render(
@@ -651,19 +650,6 @@ describe("auth flow contract & UI", () => {
     await waitFor(() =>
       expect(onSubmit).toHaveBeenCalledWith({ username: "", password: "" }, "/")
     )
-
-    cleanup()
-    mockPathname = "/demo/login"
-    mockSearchParams = new URLSearchParams("next=/demo/login/?foo=1")
-    render(
-      <ThemeProvider initialMode="dark" initialTheme="ash">
-        <TooltipProvider>
-          <DemoLoginScreen />
-        </TooltipProvider>
-      </ThemeProvider>
-    )
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
-    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalledWith("/demo"))
   })
 
   it("OperatorBadge uses a circular avatar, collapsed rail gap-0/w-0, confirms Sign out, and restores focus on cancel", async () => {

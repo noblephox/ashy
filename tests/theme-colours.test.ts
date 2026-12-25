@@ -667,19 +667,6 @@ describe("theme colours", () => {
     expect(themes.match(/^  --destructive: /gm)?.length).toBe(2)
   })
 
-  it("Shiki docs.css maps syntax tokens onto --syntax-*, never status tokens", () => {
-    const docsCss = readFileSync(
-      join(process.cwd(), "app/(docs)/docs.css"),
-      "utf8"
-    )
-    expect(docsCss).not.toMatch(
-      /--shiki-[^;]*var\(--(ok|warn|info|danger)-fg\)/
-    )
-    expect(docsCss).toContain("--shiki-token-keyword: var(--syntax-keyword);")
-    expect(docsCss).toContain("--shiki-token-string: var(--syntax-string);")
-    expect(docsCss).toContain("--shiki-token-constant: var(--syntax-number);")
-  })
-
   it("Light night sidebar CSS emits literal --night-* vars without eager var() leaks", () => {
     const themes = readFileSync(join(process.cwd(), "app/themes.css"), "utf8")
     const nightDeclLines = themes.match(/^\s+--night-[\w-]+:.*$/gm) ?? []

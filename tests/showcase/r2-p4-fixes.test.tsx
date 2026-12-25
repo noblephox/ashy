@@ -130,7 +130,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { TreeList } from "@/components/widgets/tree-list"
 import { DEFAULT_THEME } from "@/lib/themes"
 
-const ROOT = join(__dirname, "..")
+const ROOT = process.cwd()
 
 describe("r2 P4 fixes (buttons and clickable chips)", () => {
   beforeEach(() => {

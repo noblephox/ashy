@@ -86,21 +86,53 @@ PROXY_SECRET=<shared-secret>`}
         title="Panel wiring (AshyProvider, OperatorBadge & /login)"
         description={
           <>
-            Read <code>getAuthConfig()</code> and <code>getOperatorName()</code>{" "}
-            in your layout. Passing <code>auth</code> into{" "}
-            <code>&lt;AshyProvider auth=&#123;auth&#125;&gt;</code> wires browser{" "}
-            <code>401</code> responses on <code>/api/*</code> to redirect to{" "}
-            <code>loginUrl</code> with a safe <code>?next=</code> return path.
-            Passing <code>logoutEndpoint</code> into{" "}
-            <code>&lt;OperatorBadge&gt;</code> turns the sidebar footer into a
-            hoverable account menu with Sign out (without{" "}
-            <code>logoutEndpoint</code> or <code>onLogout</code>, it stays a
-            plain display-only badge). Built-in <code>app/login/page.tsx</code>{" "}
+            Read <code>getAuthConfig()</code>, <code>getOperatorName()</code> and{" "}
+            <code>getAuthMethod()</code> in your layout. With{" "}
+            <code>auth</code> and the method, <code>&lt;AshyProvider&gt;</code>{" "}
+            turns a browser <code>401</code> on <code>/api/*</code> into a fresh
+            sign-in: <code>loginUrl</code> with a safe <code>?next=</code> in
+            proxy mode, one reload for an SSO session behind a gateway.{" "}
+            <code>signOutFor()</code> decides whether this request gets Sign
+            out; without it <code>&lt;OperatorBadge&gt;</code> stays a plain
+            display-only badge. Built-in <code>app/login/page.tsx</code>{" "}
             mounts <code>&lt;LoginScreen&gt;</code> automatically when{" "}
             <code>AUTH_MODE=proxy</code>.
           </>
         }
       >
+        <Code
+          code={`// app/(app)/layout.tsx
+const auth = getAuthConfig()
+const isPublic = auth.mode === "public"
+const operator = isPublic ? null : await getOperatorName()
+const method = isPublic ? null : await getAuthMethod()
+const signOut = signOutFor(auth, method)
+
+<AshyProvider now={new Date().toISOString()} auth={{ ...auth, method }}>
+  <AppShell
+    product={kitConfig.productName}
+    icon={kitConfig.icon}
+    logo={kitConfig.logo}
+    nav={NAV}
+    footer={
+      isPublic ? undefined : (
+        <OperatorBadge
+          name={operator}
+          logoutEndpoint={signOut?.logoutEndpoint}
+          allowCrossOrigin={signOut?.allowCrossOrigin}
+          loginUrl={signOut?.loginUrl}
+          afterLogout={signOut?.afterLogout}
+          logoutScope={signOut?.scope}
+          logoutProduct={kitConfig.productName}
+          confirmLogout={signOut?.confirmLogout}
+        />
+      )
+    }
+  >
+    {children}
+  </AppShell>
+</AshyProvider>`}
+        />
         <Source file="lib/auth.ts" />
         <Source file="components/kit/login-screen.tsx" />
         <Source file="components/kit/operator.tsx" />

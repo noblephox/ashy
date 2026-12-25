@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-import path from "node:path"
 import { useState } from "react"
 import {
   act,
@@ -575,21 +573,6 @@ describe("DateField & DateTimeField", () => {
     fireEvent.click(standaloneBtn)
     await waitFor(() => expect(standaloneBtn).toHaveAttribute("aria-expanded", "true"))
     expect(standaloneBtn.querySelector("svg")).toHaveClass("text-foreground")
-  })
-
-  it("P1-7: /components/selects docs match live date format, default clearable, and single-month layout", () => {
-    const src = readFileSync(
-      path.join(process.cwd(), "app/(docs)/components/selects/page.tsx"),
-      "utf8"
-    )
-    expect(src).toContain("18 Nov 2026")
-    expect(src).toContain("10–18 Nov")
-    expect(src).toContain("05 Dec 2026")
-    expect(src).toContain('clearable={"{false}"}')
-    expect(src).toContain("single-month")
-    expect(src).not.toContain("Nov 18, 2026")
-    expect(src).not.toContain("Dec 5, 2026")
-    expect(src).not.toContain("two months side-by-side")
   })
 
   it("P1-9 & P1-13: selected/range-endpoint day buttons out-specify ghost hover and selected today keeps primary edge", async () => {

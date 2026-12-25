@@ -98,21 +98,26 @@ export const ITEM_STATUS = defineStatuses({
     description:
       "Build one typed factory over Fetcher (lib/api.ts). Browser views call it with request() through same-origin /api; Server Components call it with backend() directly against BACKEND_URL.",
     code: `// lib/items-api.ts
-import { request, type Fetcher } from "@/lib/api"
+import { query, request, segment, type Fetcher } from "@/lib/api"
+
+type ItemsPage = { items: { id: string; name: string }[]; total: number }
 
 export function createItemsApi(fetcher: Fetcher) {
   return {
     list: (q: { q?: string; status?: string }, signal?: AbortSignal) =>
-      fetcher<ItemsPage>("/items", { query: q, signal }),
+      fetcher<ItemsPage>(\`/items\${query(q)}\`, { signal }),
     pause: (id: string) =>
-      fetcher<void>(\`/items/\${encodeURIComponent(id)}/pause\`, { method: "POST" }),
+      fetcher<void>(\`/items/\${segment(id)}/pause\`, { method: "POST" }),
   }
 }
 
 export const itemsApi = createItemsApi(request)
 
-// lib/items-server-api.ts ("server-only")
+// lib/items-server-api.ts
+import "server-only"
+import { createItemsApi } from "@/lib/items-api"
 import { backend } from "@/lib/server-api"
+
 export const serverItemsApi = createItemsApi(backend)`,
     lang: "tsx",
   },
@@ -120,7 +125,7 @@ export const serverItemsApi = createItemsApi(backend)`,
     id: "first-screen",
     title: "7. Build your first screen under app/(app)/",
     description:
-      "Create an app/(app)/ route group with AppShell in layout.tsx, plus loading.tsx, error.tsx, and not-found.tsx. Put list pages in (list)/ subgroups so detail navigation never flashes the list skeleton. Start from the Workspace demo routes under app/demo/(ashy)/ as a reference, and remove app/(docs)/ and app/demo/ once your own routes take over /.",
+      "Create an app/(app)/ route group with AppShell in layout.tsx, plus loading.tsx, error.tsx, and not-found.tsx. Put list pages in (list)/ subgroups so detail navigation never flashes the list skeleton. Start layout.tsx from docs/AUTH.md and take the Workspace demo under app/demo/(ashy)/ as a reference, importing nothing from it.",
     code: `app/(app)/
   layout.tsx                  <AshyProvider> + <AppShell>
   loading.tsx                 <PageSkeleton variant="title" />
@@ -136,8 +141,17 @@ export const serverItemsApi = createItemsApi(backend)`,
     lang: "bash",
   },
   {
+    id: "clean-up",
+    title: "8. Remove the showcase",
+    description:
+      "Once your own screens stand, delete the docs, the demo, the examples and their tests. Everything that needs them is in these folders; the tests left in tests/ are the kit's own and stay. Then point BACKEND_URL in the dev and serve:start scripts of package.json at your backend (docs/BUILDING_WITH_ASHY.md has the details).",
+    code: `rm -r "app/(docs)" app/demo app/mock-backend components/docs components/examples tests/showcase e2e
+node scripts/ashy.mjs init-downstream   # tracks the kit's releases from here on`,
+    lang: "bash",
+  },
+  {
     id: "verify",
-    title: "8. Verify and deploy behind your proxy",
+    title: "9. Verify and deploy behind your proxy",
     description:
       "Run typecheck, lint, unit tests, and a production build before deploying. The included Dockerfile and compose config expose /healthz and keep the container bound to localhost behind your proxy.",
     code: `npm run typecheck && npm run lint && npm test && npm run build

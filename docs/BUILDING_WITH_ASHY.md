@@ -28,14 +28,17 @@ This repository is a **self-contained GitHub template**. Start a new admin panel
    - Follow `createFleetApi` in `app/demo/_lib/fleet-api.ts`: write `createApi(fetcher: Fetcher)` once and call it over `request` (browser → `/api/*`) and `backend` (`lib/server-api.ts`, RSC → `BACKEND_URL`).
    - Define domain status badges once with `defineStatuses()` (see `app/demo/_lib/filters.ts`).
 6. **Build your routes under `app/(your-app)/`**:
-   - Copy `app/demo/(ashy)/layout.tsx`, `app/demo/(ashy)/loading.tsx`, `app/demo/(ashy)/error.tsx`, and `app/demo/(ashy)/not-found.tsx` as your starting shell.
+   - Start `layout.tsx` from the one in [docs/AUTH.md](./AUTH.md) §3: it is whole and needs nothing of the demo. Copy `app/demo/(ashy)/loading.tsx`, `app/demo/(ashy)/error.tsx`, and `app/demo/(ashy)/_components/not-found-screen.tsx` for your `not-found.tsx`, and point their `/demo` links at your overview. Import nothing from `app/demo/`: it goes.
    - Put section list pages in `(list)` route groups (`items/(list)/page.tsx` + `items/(list)/loading.tsx`) overview in `(overview)/`, and a detail page that has an Edit page in `[id]/(detail)/`, so navigating to a detail/edit page never flashes another page's skeleton.
-   - Once your real screens are wired up, clean out all template showcase/demo artifacts:
-     - Delete `app/(docs)/`, `app/demo/` (includes isolated `app/demo/_lib/`), `app/mock-backend/`, `components/docs/`, `components/examples/`.
-     - Delete demo/docs-coupled tests under `tests/` (any test file importing `@/app/demo/`, `@/app/(docs)/`, or `@/components/examples/`, plus `tests/e2e-routes.test.ts`, `tests/guides.test.ts` and `tests/neutrality.test.ts`) — **keep** `tests/screen-rules.test.ts` (kit-owned, demo-free screen guardrails), **`tests/setup.ts`** (referenced by `vitest.config.ts`), and pure kit tests — and replace the template Playwright specs (`e2e/routes.ts` and `e2e/*.spec.ts`, which target `/demo/*` and docs routes) with E2E tests for your own routes.
+   - `app/(docs)/page.tsx` holds `/`: your own start page takes that address once the docs are gone.
+   - Once your real screens are wired up, clean out the showcase. Everything that needs it stands in these folders, so nothing else has to be looked for:
+     ```bash
+     rm -r "app/(docs)" app/demo app/mock-backend components/docs components/examples tests/showcase e2e
+     ```
+     - The tests left in `tests/` are the kit's own (with `tests/setup.ts` and `tests/screen-rules.test.ts`, which checks your screens too): keep them. Write Playwright specs for your own routes in a new `e2e/`.
      - Keep `/studio` (`app/studio/`, `components/studio/`, `scripts/studio.mjs`): it is the kit's scratch page, not showcase.
      - Update `package.json` `dev` and `serve:start` scripts so `BACKEND_URL` points to your real backend (removing the `/mock-backend` fallback and `SHOWCASE_MOCK=1`), and remove `shiki` if unused.
-     - Snapshot your kit version with `node scripts/ashy.mjs init-downstream` (creates `.ashy-version.json` so `npm run ashy:check` tracks upstream kit releases).
+     - Snapshot your kit version with `node scripts/ashy.mjs init-downstream` (creates `.ashy-version.json` so `npm run ashy:check` tracks upstream kit releases, and `npm run kit:check` no longer asks that every kit part is used).
 7. **Embedding Ashy inside a monorepo / subdirectory (e.g. `panel/web/`)**:
    - Keep `.agents/skills/ashy/SKILL.md`, `docs/DESIGN_GUIDELINES.md`, `eslint.config.mjs`, `tests/screen-rules.test.ts`, and `.ashy-version.json` inside the panel directory.
    - Add a pointer in the monorepo's root `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` directing agents editing `panel/web/` to read `panel/web/.agents/skills/ashy/SKILL.md` and `panel/web/docs/DESIGN_GUIDELINES.md` (agents opened at the repo root only auto-discover root-level skills unless pointed down into the subdirectory).
@@ -137,7 +140,7 @@ npm run palette:check                        # Verify generated palette rules (R
 npm run typecheck                            # Strict TypeScript check
 npm run lint                                 # ESLint + design-rule checks
 npm test                                     # Vitest + Testing Library unit suite
-npm run kit:check                            # Verify docs/KIT_MAP.md completeness
+npm run kit:check                            # Verify docs/KIT_MAP.md completeness (in the kit also: every part is used)
 npm run studio:check                         # Verify /studio scratch page is empty
 npm run ashy:verify                          # Verify ashy.manifest.json hashes
 NEXT_DIST_DIR=.next-check npx next build     # Production build check

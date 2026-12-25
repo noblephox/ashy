@@ -632,7 +632,7 @@ describe("data-1: Data widgets and high-cardinality safety", () => {
 })
 
 describe("data-1: ESLint collection, scale, and table guardrails", () => {
-  const SCREEN_PATH = "app/demo/(ashy)/_components/data-1-guardrail-fixture.tsx"
+  const SCREEN_PATH = "app/(app)/_components/data-1-guardrail-fixture.tsx"
   let eslint: ESLint
 
   beforeAll(async () => {

@@ -9,8 +9,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }))
 
-import { CHECK_MODE_MAP } from "@/app/demo/_lib/fleet-entities"
-import { healthFigure, healthLevel, healthTone } from "@/app/demo/_lib/levels"
 import { AshyProvider } from "@/components/kit/ashy-context"
 import { AshyBreadcrumb, SetCrumb } from "@/components/kit/crumbs"
 import { Facts } from "@/components/kit/facts"
@@ -126,32 +124,6 @@ describe("definition values: plain text, mono only for identifiers", () => {
     expect(byText("3")?.className).not.toContain("font-mono")
     expect(byText("req_8f2a")?.className).toContain("font-mono")
     for (const dd of dds) expect(dd.className).not.toContain("font-mono")
-  })
-})
-
-describe("one rule for health figures and check modes", () => {
-  it("health: below 85 critical, below 95 warning, else plain", () => {
-    expect(healthLevel(84.9)).toBe("critical")
-    expect(healthLevel(92.1)).toBe("warn")
-    expect(healthLevel(95)).toBe("ok")
-    expect(healthTone(90.4)).toBe("warn")
-    expect(healthTone(99)).toBe("default")
-    const { container } = render(
-      <>
-        {healthFigure(80)}
-        {healthFigure(99)}
-      </>
-    )
-    const [bad, good] = container.children
-    expect(bad).toHaveClass("text-danger-label")
-    expect(bad).toHaveTextContent("80.0%, critical")
-    expect(good).not.toHaveClass("text-danger-label")
-    expect(good.textContent).toBe("99.0%")
-  })
-
-  it("check modes are settings: grey for every mode", () => {
-    for (const look of Object.values(CHECK_MODE_MAP))
-      expect(look.tone).toBe("neutral")
   })
 })
 

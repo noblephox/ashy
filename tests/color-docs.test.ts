@@ -224,18 +224,4 @@ describe("the colour guide", () => {
       expect(GUIDE).toContain(hex(colour))
     }
   }, 15_000)
-
-  it("tokens.ts resolves card-surface swatches and relative oklch(from ...) edges", async () => {
-    const { readTokens } = await import("../components/docs/tokens")
-    const tokens = await readTokens("ash")
-    const tableHover = tokens.get("table-hover")
-    const dangerEdge = tokens.get("danger-edge")
-    expect(tableHover?.light).toMatch(/^#[0-9a-f]{6}$/i)
-    expect(tableHover?.pageLight).toMatch(/^#[0-9a-f]{6}$/i)
-    // Card-surface --table-hover must resolve off #ffffff card, distinct from page-surface --table-hover.
-    expect(tableHover?.light).not.toBe(tableHover?.pageLight)
-    // Relative oklch(from ...) status edges must evaluate to hex + opacity rather than raw CSS syntax.
-    expect(dangerEdge?.light).toMatch(/^#[0-9a-f]{6} \(\d+%\)$/i)
-    expect(dangerEdge?.dark).toMatch(/^#[0-9a-f]{6} \(\d+%\)$/i)
-  })
 })

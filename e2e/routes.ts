@@ -1,6 +1,6 @@
 /**
  * Every route the app serves, once. Specs that sweep "all screens" (a11y,
- * cell geometry, visual diff) read this list, and tests/e2e-routes.test.ts
+ * cell geometry, visual diff) read this list, and tests/showcase/e2e-routes.test.ts
  * fails when an `app/**\/page.tsx` has no entry here: a new screen cannot skip
  * the guards. Dynamic segments carry a sample id from the mock backend.
  */

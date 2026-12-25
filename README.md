@@ -120,7 +120,7 @@ deploy/                  Standalone non-root Dockerfile & compose.yml
    - `PROXY_SECRET` — **required in production** (fails closed unless `ALLOW_UNAUTHENTICATED_PROXY=1` is set for isolated previews)
    - `AUTH_MODE` *(optional, default `"headers"`)* — `"public"`, `"headers"`, or `"proxy"` (plus `AUTH_SCOPE`, `AUTH_LOGIN_URL`, `AUTH_LOGIN_ENDPOINT`, `AUTH_LOGOUT_ENDPOINT` for `proxy` and SSO flows; see [docs/AUTH.md](./docs/AUTH.md))
 4. **Build your routes** under `app/(app)/` using `createApi(fetcher)` over `request` (browser) and `backend` (RSC), isolating list skeletons in `(list)/` route groups.
-5. **Clean out showcase files** once your screens are wired (`app/(docs)/`, `app/demo/`, `app/mock-backend/`, `components/docs/`, `components/examples/`, demo-only tests) and snapshot your kit version with `node scripts/ashy.mjs init-downstream`.
+5. **Clean out the showcase** once your screens are wired (`app/(docs)/`, `app/demo/`, `app/mock-backend/`, `components/docs/`, `components/examples/`, `tests/showcase/`, `e2e/`) and snapshot your kit version with `node scripts/ashy.mjs init-downstream`.
 
 Full step-by-step guide: [docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.md).
 

@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-import path from "node:path"
 import * as React from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -377,27 +375,6 @@ describe("r2/P5 regression guards", () => {
       inline: "nearest",
       block: "nearest",
     })
-  })
-
-  it("P5-5 & P5-6: feedback and navigation docs match rendered NotificationsBell, Tabs, autoCollapse, BreadcrumbLink, and ThemeToggle behavior", () => {
-    const feedbackDoc = readFileSync(
-      path.join(process.cwd(), "app/(docs)/components/feedback/page.tsx"),
-      "utf8"
-    )
-    expect(feedbackDoc).not.toContain("numeric badge on the trigger")
-    expect(feedbackDoc).not.toContain("an Open button to where the change is")
-    expect(feedbackDoc).toContain("unread dot on the trigger")
-
-    const navDoc = readFileSync(
-      path.join(process.cwd(), "app/(docs)/components/navigation/page.tsx"),
-      "utf8"
-    )
-    expect(navDoc).not.toContain("between md and lg")
-    expect(navDoc).toContain("between md and xl")
-    expect(navDoc).not.toContain("ghost-button links (a surface on")
-    expect(navDoc).toContain("muted links that brighten on")
-    expect(navDoc).not.toContain("compact light/dark")
-    expect(navDoc).toContain("Move focus inside horizontal Tabs")
   })
 
   it("P5-7: ThemeSwitcher trigger aria-label uses visible mode names (Light, Dark)", () => {

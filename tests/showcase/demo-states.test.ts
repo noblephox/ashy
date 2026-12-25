@@ -3,7 +3,7 @@ import path from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-const ROOT = path.resolve(__dirname, "..")
+const ROOT = process.cwd()
 const SCREENS = path.join(ROOT, "app/demo/(ashy)/_components")
 
 /**

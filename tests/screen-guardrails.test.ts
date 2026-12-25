@@ -1,7 +1,7 @@
 import { ESLint } from "eslint"
 import { beforeAll, describe, expect, it } from "vitest"
 
-const SCREEN_PATH = "app/demo/(ashy)/_components/guardrail-fixture.tsx"
+const SCREEN_PATH = "app/(app)/_components/guardrail-fixture.tsx"
 
 describe("ESLint screen guardrails", () => {
   let eslint: ESLint

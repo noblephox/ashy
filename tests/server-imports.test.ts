@@ -78,6 +78,6 @@ function constantsFromClientFiles() {
 
 it('no server module takes a constant from a "use client" file', () => {
   const { found, files } = constantsFromClientFiles()
-  expect(files).toBeGreaterThan(50)
+  expect(files).toBeGreaterThan(10)
   expect(found).toEqual([])
 }, 60_000)

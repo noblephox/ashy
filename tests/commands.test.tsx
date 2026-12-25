@@ -37,8 +37,9 @@ import {
 import { isPaletteShortcut, isTypingTarget } from "@/lib/shortcuts"
 
 beforeAll(() => {
-  // cmdk and Base UI reach for these; jsdom has neither.
+  // cmdk and Base UI reach for these; jsdom has none of them.
   Element.prototype.scrollIntoView ??= () => {}
+  Element.prototype.getAnimations ??= () => []
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}

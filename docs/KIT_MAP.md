@@ -52,15 +52,15 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | Inside a cell every token of a kind is one size (badge and tag 21px / 12px; chip and fold button 24px; row menu 28px) | `e2e/cell-geometry.spec.ts` (`auditCellTokens`, every route) |
 | Entering Select Mode does not move a name inside its row | `e2e/shell-bars.spec.ts` |
 | The bulk bar floats centred on the page area, 50px (8px on all four sides), its groups evenly spaced; when that is too wide the note about other pages goes whole, then the actions take a second row; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |
-| Deleting many rows confirms with the first ten names and how many more, nothing to type; Undo in the toast brings back exactly those rows, as they were and in their place, on the next page too; brought back only in part, it says so and tries again for the rest | `e2e/bulk-undo.spec.ts`, `tests/undo-toast.test.tsx`, `tests/demo-store.test.ts` |
-| A table with a row menu is selectable, with bulk actions, and opens the menu on right-click | `tests/row-actions-rule.test.ts` (every screen and example) |
+| Deleting many rows confirms with the first ten names and how many more, nothing to type; Undo in the toast brings back exactly those rows, as they were and in their place, on the next page too; brought back only in part, it says so and tries again for the rest | `e2e/bulk-undo.spec.ts`, `tests/undo-toast.test.tsx`, `tests/showcase/demo-store.test.ts` |
+| A table with a row menu is selectable, with bulk actions, and opens the menu on right-click | `tests/showcase/row-actions-rule.test.ts` (every screen and example) |
 | That menu opens at the pointer on a right-click and under its button from the keyboard; scrolling or resizing closes one at the pointer | `e2e/row-actions.spec.ts` |
 | The kit adds "Select" to that menu; the menu fades, and Escape returns focus to its button | `tests/row-menu-in-table.test.tsx`, `e2e/popups.spec.ts` |
-| A list that opens a detail page has no row menu; it is selectable exactly when the detail page has action buttons, and its bulk actions are those same actions | `tests/row-actions-rule.test.ts` (each list is named with its detail screen), `e2e/row-actions.spec.ts` |
-| No screen builds its own right-click menu in a cell | `tests/row-actions-rule.test.ts` |
+| A list that opens a detail page has no row menu; it is selectable exactly when the detail page has action buttons, and its bulk actions are those same actions | `tests/showcase/row-actions-rule.test.ts` (each list is named with its detail screen), `e2e/row-actions.spec.ts` |
+| No screen builds its own right-click menu in a cell | `tests/showcase/row-actions-rule.test.ts` |
 | "Select this page" adds the page, or narrows to it when it is all in; "Select all N" only where every row id is known, and while they load the chip spins and the actions wait | `tests/selection.test.tsx` |
 | A row lights up while its menu is open, and on touch only then: a tapped one does not stay lit | `e2e/table-rows.spec.ts` |
-| The order a list opens with (`defaultSort`, `initialSorting`) is not shown as set: a plain Sort pill, a quiet arrow, nothing in the address; clearing a sort goes back to it, and `?sort=none` is it | `tests/table-consistency-t1.test.tsx`, `tests/r2-c2-fixes.test.tsx` |
+| The order a list opens with (`defaultSort`, `initialSorting`) is not shown as set: a plain Sort pill, a quiet arrow, nothing in the address; clearing a sort goes back to it, and `?sort=none` is it | `tests/showcase/table-consistency-t1.test.tsx`, `tests/showcase/r2-c2-fixes.test.tsx` |
 | `CardList` is a table drawn as cards: 8px gaps, `TableStrip`, `TableFooter`, `Pager` and page sizes (`useRowsPerPage`) are the tables' own, sort and page live in the URL, a fact starts at the same place in every card (`factWidths`, measured like a column), and left/right move between cards without turning the page | `tests/card-list.test.tsx`, `e2e/filter-popups.spec.ts` |
 | Every data row and clickable card (`LinkCard`) lights up to unified `bg-table-hover` on hover; the hand shows over rows that open and over buttons/chips, while passive tags/badges keep the arrow cursor and click through to the host `RowLink` | `e2e/cell-geometry.spec.ts` (`auditRowCursors`, every route) |
 | No row changes height in any frame while the sidebar opens or closes | `e2e/table-resize.spec.ts` |
@@ -68,7 +68,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | Cell content is vertically centred; a row is 44px | `e2e/row-centring.spec.ts`, `e2e/tables-matrix.spec.ts` |
 | A phone turned or a window dragged over 640px changes table and phone rows in one commit: the first row in view stays the first, the top stays the top and the foot the foot, and turning back returns to the same row (`lib/list-turn.ts`) | `e2e/list-turn.spec.ts` (Chromium and WebKit) |
 | The footer stays put when the page changes | `tests/table-controls.test.tsx` |
-| A list keeps its search, filters, sort and page across a reload and Back (the URL), and its hidden columns and page size (cookies) | `e2e/reload-state.spec.ts` (every list screen), `tests/list-url-state.test.ts` (every screen file) |
+| A list keeps its search, filters, sort and page across a reload and Back (the URL), and its hidden columns and page size (cookies) | `e2e/reload-state.spec.ts` (every list screen), `tests/showcase/list-url-state.test.ts` (every screen file) |
 | The pager's scroll keeping gives way to any other scroll: it never pulls the page back. New rows leave the page where it is, in Safari too | `e2e/pager-anchor.spec.ts`, `e2e/shell-navigation.spec.ts` |
 | A table never scrolls on its own: long data is paged, the page is its only vertical scroller | `e2e/table-rules.spec.ts` (every route) |
 | `DataTable` hides `<thead>` when empty and marks the `activeRowId` row by `aria-current`, without a fill; `TableCore` gates a first load's skeleton at `150ms`/`400ms` with a quiet height-reserved footer; Select Mode sets `inert` on `<TableCell>` without remounting cell subtrees | `tests/kit-components.test.tsx`, `e2e/table-rules.spec.ts` |
@@ -91,7 +91,7 @@ Related: `lib/filter-engine.ts`, `lib/facets.ts`, `components/ui/button-group.ts
 | Picks in one filter mean any of them; there is no Any / All switch | `tests/multi-select-match.test.tsx` |
 | `FilterBar` counts and `QueryFilters` match through one engine (`filterRows`) | `tests/facets.test.ts`, `tests/query-filters.test.tsx` |
 | Structured `QueryFilters` chips preserve `Field | Operator | Value | ⋮`, coerce values cleanly across operators, support semantic negation, compute cross-facet counts, and serialize URI-safely | `tests/query-filters.test.tsx` |
-| On phones (`< sm`), the filter drawer separates its header with `border-b`, scrolls the fields in the middle, and pins `Reset` / `Done` to the bottom `DrawerFooter` | `tests/r2-f2-fixes.test.tsx`, `tests/s3-studio-picks.test.tsx` |
+| On phones (`< sm`), the filter drawer separates its header with `border-b`, scrolls the fields in the middle, and pins `Reset` / `Done` to the bottom `DrawerFooter` | `tests/showcase/r2-f2-fixes.test.tsx`, `tests/s3-studio-picks.test.tsx` |
 
 ### Selects
 Files: `components/kit/option-list.tsx`, `components/kit/select-field.tsx`, `components/kit/search-select.tsx`, `components/kit/multi-select.tsx`, `components/kit/segmented.tsx`
@@ -257,7 +257,7 @@ questions there with `components/studio/decisions.tsx`.
 
 ## Checks that cover every route
 
-`e2e/routes.ts` lists every route once; `tests/e2e-routes.test.ts` fails when a
+`e2e/routes.ts` lists every route once; `tests/showcase/e2e-routes.test.ts` fails when a
 page is missing from it. Specs that read it apply to a new screen the day it is
 added:
 

@@ -3,7 +3,7 @@ import { join, relative } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-const ROOT = join(__dirname, "..")
+const ROOT = process.cwd()
 
 const AGENT_INSTRUCTION_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"] as const
 

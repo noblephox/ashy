@@ -181,7 +181,12 @@ const selection = useRowSelection({ resetKey: \`\${params.q}|\${params.status}\`
   <ErrorState what="items" stale message={table.error} retrying={table.loading} onRetry={table.reload} />
 ) : null}
 <ListTable
+  label="Items"
+  columns={columns}
   rows={table.data.items}
+  getRowId={(item) => item.id}
+  empty={<NoMatches what="items" />}
+  filters={filterBar}
   loading={table.loading}
   sort={params.sort}
   defaultSort={ITEM_FILTER_DEFAULTS.sort}

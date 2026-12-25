@@ -129,23 +129,4 @@ describe("S3 studio picks guards", () => {
     expect(footer.className).toContain("border-t")
     expect(footer.className).toContain("mt-auto")
   })
-
-  it("5B: PolicyDetailScreen Effective checks gives Source priority 3 so Warning and Critical stay visible on tablets", () => {
-    const src = readFileSync(
-      join(
-        process.cwd(),
-        "app/demo/(ashy)/_components/policy-detail-screen.tsx"
-      ),
-      "utf8"
-    )
-    expect(src).toMatch(
-      /header:\s*"Source",\s*meta:\s*\{\s*priority:\s*3\b/
-    )
-    expect(src).toMatch(
-      /header:\s*"Warning"[\s\S]*?priority:\s*2\b/
-    )
-    expect(src).toMatch(
-      /header:\s*"Critical"[\s\S]*?priority:\s*2\b/
-    )
-  })
 })
