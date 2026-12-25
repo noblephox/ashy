@@ -7,11 +7,13 @@ import {
   DocSection,
   Example,
   NextLink,
+  PhoneRows,
   Rules,
 } from "@/components/docs/doc"
 import { FreshnessExample } from "@/components/examples/freshness"
 import { PageFreshness } from "@/components/examples/page-freshness"
 import { CutText } from "@/components/kit/cut-text"
+import { PhoneRow } from "@/components/kit/phone-row"
 import {
   Table,
   TableBody,
@@ -188,43 +190,56 @@ export default function DataPage() {
         description="Each formatter handles both normal values and missing inputs. Unknown is never printed as zero."
       >
         <div className="overflow-clip surface">
-          <Table aria-label="Formatter examples" className="sm:table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Call</TableHead>
-                <TableHead className="w-36 text-right sm:w-48">Value</TableHead>
-                <TableHead className="w-32 text-right sm:w-44">
-                  Missing / edge
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {SAMPLES.map(([call, value, missing]) => (
-                <TableRow key={call}>
-                  <TableCell>
-                    <CutText
-                      as="div"
-                      text={call}
-                      translate="no"
-                      className="font-mono text-xs"
-                    >
-                      {call}
-                    </CutText>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <CutText as="div" text={value}>
-                      {value}
-                    </CutText>
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    <CutText as="div" text={missing}>
-                      {missing}
-                    </CutText>
-                  </TableCell>
+          <PhoneRows label="Formatter examples">
+            {SAMPLES.map(([call, value, missing]) => (
+              <PhoneRow
+                key={call}
+                mono
+                name={call}
+                badge={value}
+                facts={[`Missing / edge: ${missing}`]}
+              />
+            ))}
+          </PhoneRows>
+          <div className="max-sm:hidden">
+            <Table aria-label="Formatter examples" className="table-fixed">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Call</TableHead>
+                  <TableHead className="w-48 text-right">Value</TableHead>
+                  <TableHead className="w-44 text-right">
+                    Missing / edge
+                  </TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {SAMPLES.map(([call, value, missing]) => (
+                  <TableRow key={call}>
+                    <TableCell>
+                      <CutText
+                        as="div"
+                        text={call}
+                        translate="no"
+                        className="font-mono text-xs"
+                      >
+                        {call}
+                      </CutText>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <CutText as="div" text={value}>
+                        {value}
+                      </CutText>
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      <CutText as="div" text={missing}>
+                        {missing}
+                      </CutText>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </div>
       </DocSection>
 

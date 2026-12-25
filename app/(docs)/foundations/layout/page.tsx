@@ -1,10 +1,11 @@
 import { Fragment } from "react"
 import type { Metadata } from "next"
 
-import { DocPage, DocSection, Rules } from "@/components/docs/doc"
+import { DocPage, DocSection, PhoneRows, Rules } from "@/components/docs/doc"
 import { PreviewButton } from "@/components/docs/preview-only"
 import { FormGrid } from "@/components/kit/form-layout"
 import { CardGrid, CardStack, MainAside } from "@/components/kit/layout"
+import { PhoneRow } from "@/components/kit/phone-row"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   Table,
@@ -98,7 +99,7 @@ const PADDING_TIERS = [
     token: "--pill-px",
     desktop: "8px (10px regular)",
     phone: "8px (10px regular)",
-    use: "Badge, StatusBadge, Delta, and Tag share --pill-px (dashed Tag uses 0px); step up to regular (10px) inside the 14 regular header, meta, and bar containers.",
+    use: "Badge, StatusBadge, Delta, and Tag share it (dashed Tag uses 0px); step up to regular (10px) inside the 14 regular header, meta, and bar containers.",
   },
 ]
 
@@ -122,6 +123,38 @@ function Size({ text }: { text: string }) {
       {size}
       {variant ? <span className="block">{variant}</span> : null}
     </>
+  )
+}
+
+/** The tiers on a phone: the two sizes first, then the token and its places. */
+function TierRows({
+  label,
+  tiers,
+}: {
+  label: string
+  tiers: typeof SPACING_TIERS
+}) {
+  return (
+    <PhoneRows label={label}>
+      {tiers.map((item) => (
+        <Fragment key={item.tier}>
+          <PhoneRow
+            name={item.tier}
+            facts={
+              item.desktop === item.phone
+                ? [`Desktop and phone ${item.desktop}`]
+                : [`Desktop ${item.desktop}`, `Phone ${item.phone}`]
+            }
+          />
+          <p className="text-xs text-muted-foreground">
+            <code className="font-mono text-foreground">
+              <TokenParts text={item.token} />
+            </code>
+            {item.use}
+          </p>
+        </Fragment>
+      ))}
+    </PhoneRows>
   )
 }
 
@@ -199,38 +232,41 @@ export default function LayoutPage() {
         description="Four spacing tiers govern the whole kit so hairlines, attached controls, card blocks, and page sections never blend into one another."
       >
         <div className="overflow-clip surface">
-          <Table aria-label="Spacing tiers">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tier</TableHead>
-                <TableHead>Token / Primitive</TableHead>
-                <TableHead className="text-right">Desktop</TableHead>
-                <TableHead className="text-right">Phone</TableHead>
-                <TableHead>Where it applies</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {SPACING_TIERS.map((item) => (
-                <TableRow key={item.tier} data-multiline="">
-                  <TableCell className="font-medium whitespace-nowrap">
-                    {item.tier}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <code className="font-mono text-xs">{item.token}</code>
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {item.desktop}
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    {item.phone}
-                  </TableCell>
-                  <TableCell className="min-w-56 whitespace-normal sm:max-lg:min-w-24 text-muted-foreground">
-                    {item.use}
-                  </TableCell>
+          <TierRows label="Spacing tiers" tiers={SPACING_TIERS} />
+          <div className="max-sm:hidden">
+            <Table aria-label="Spacing tiers">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tier</TableHead>
+                  <TableHead>Token / Primitive</TableHead>
+                  <TableHead className="text-right">Desktop</TableHead>
+                  <TableHead className="text-right">Phone</TableHead>
+                  <TableHead>Where it applies</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {SPACING_TIERS.map((item) => (
+                  <TableRow key={item.tier} data-multiline="">
+                    <TableCell className="font-medium whitespace-nowrap">
+                      {item.tier}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <code className="font-mono text-xs">{item.token}</code>
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      {item.desktop}
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      {item.phone}
+                    </TableCell>
+                    <TableCell className="min-w-24 whitespace-normal text-muted-foreground lg:min-w-56">
+                      {item.use}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </div>
 
         <CardStack>
@@ -296,40 +332,43 @@ export default function LayoutPage() {
         description="Six internal padding tiers pair with the 4-tier gap scale so pages, cards, divided strips, popovers, controls, and pills share one tokenized rhythm."
       >
         <div className="overflow-clip surface">
-          <Table aria-label="Internal padding tiers">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tier</TableHead>
-                <TableHead>Token / Classes</TableHead>
-                <TableHead className="text-right">Desktop</TableHead>
-                <TableHead className="text-right">Phone</TableHead>
-                <TableHead>Where it applies</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {PADDING_TIERS.map((item) => (
-                <TableRow key={item.tier} data-multiline="">
-                  <TableCell className="font-medium whitespace-nowrap sm:max-lg:whitespace-normal">
-                    {item.tier}
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    <code className="font-mono text-xs">
-                      <TokenParts text={item.token} />
-                    </code>
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    <Size text={item.desktop} />
-                  </TableCell>
-                  <TableCell className="text-right text-muted-foreground">
-                    <Size text={item.phone} />
-                  </TableCell>
-                  <TableCell className="min-w-56 whitespace-normal sm:max-lg:min-w-24 text-muted-foreground">
-                    {item.use}
-                  </TableCell>
+          <TierRows label="Internal padding tiers" tiers={PADDING_TIERS} />
+          <div className="max-sm:hidden">
+            <Table aria-label="Internal padding tiers">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tier</TableHead>
+                  <TableHead>Token / Classes</TableHead>
+                  <TableHead className="text-right">Desktop</TableHead>
+                  <TableHead className="text-right">Phone</TableHead>
+                  <TableHead>Where it applies</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {PADDING_TIERS.map((item) => (
+                  <TableRow key={item.tier} data-multiline="">
+                    <TableCell className="font-medium whitespace-nowrap max-lg:whitespace-normal">
+                      {item.tier}
+                    </TableCell>
+                    <TableCell className="whitespace-normal">
+                      <code className="font-mono text-xs">
+                        <TokenParts text={item.token} />
+                      </code>
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      <Size text={item.desktop} />
+                    </TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      <Size text={item.phone} />
+                    </TableCell>
+                    <TableCell className="min-w-24 whitespace-normal text-muted-foreground lg:min-w-56">
+                      {item.use}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </div>
 
         <Rules

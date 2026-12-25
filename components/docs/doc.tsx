@@ -277,6 +277,32 @@ export function StateList({
   )
 }
 
+/**
+ * A docs table on a phone: the rows the kit's tables build there, in the same
+ * surface as the table, which hides below `sm`. Each child is a `PhoneRow`,
+ * with a paragraph under it where a column holds a sentence.
+ */
+export function PhoneRows({
+  label,
+  children,
+}: {
+  label: string
+  children: React.ReactNode[]
+}) {
+  return (
+    <ul aria-label={label} className="divide-y sm:hidden">
+      {children.map((row, index) => (
+        <li
+          key={index}
+          className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-(--surface-pad) py-2.5 text-sm"
+        >
+          {row}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** Where a rule set lives in docs/DESIGN_GUIDELINES.md, under a Rules list. */
 export function DesignRef({ section }: { section: string }) {
   return (
