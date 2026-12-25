@@ -428,6 +428,9 @@ Cartesian gridlines use surface-aware `--border`.
 - **Always with a legend, label or value**, so a shade is never the only carrier. A mark that is a state and has neither
   word nor figure beside it (a day cell) wears the badge's icon (`ChartMarkIcon`) in `--chart-mark`, and so does its
   key; what is well has none.
+- **In Windows high contrast** (`forced-colors`, one block in `app/kit.css`) backgrounds are gone. A mark whose colour is the
+  message (a day, a heat cell, a status bar, a legend or theme swatch) keeps it, with a line in the system's text colour round it;
+  a bar in the one main ink takes that colour. What is chosen has a `Highlight` outline, today a dashed one.
 
 ### How every colour is made
 

@@ -530,21 +530,27 @@
 
 /* Windows high contrast drops fills and shadows, so lines say it: focus, the
    tracks, what is current, chosen or pressed. The part that fills a track, a
-   switch's knob and a radio's dot take the system's text colour. */
+   switch's knob and a radio's dot take the system's text colour. Where the
+   colour is the message (a day, a heat cell, a legend, a swatch) the mark keeps
+   it, with a line round it for a ground that is close to it. */
 @media (forced-colors: active) {
   :focus-visible {
     outline: 2px solid Highlight !important;
     outline-offset: 2px;
   }
-  :is([data-slot="switch"], [data-slot="slider-track"], [data-slot="progress-track"], [role="meter"]) {
+  :is([data-slot="switch"], .bg-track) {
     outline: 1px solid ButtonText;
+  }
+  :where([class*="bg-chart-"], [class*="bg-heat-"], [style*="background"]) {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
   }
   :is(
     [data-slot="switch-thumb"],
     [data-slot="slider-range"],
-    [data-slot="progress-indicator"],
-    [role="meter"] > *,
-    [data-slot="radio-group-indicator"] > *
+    [data-slot="radio-group-indicator"] > *,
+    .bg-chart-value
   ) {
     background-color: ButtonText;
   }
@@ -552,13 +558,19 @@
     [data-slot="sidebar-menu-button"][data-active],
     [data-slot="tabs-trigger"][data-active],
     button[role="radio"][aria-checked="true"],
-    button[aria-pressed="true"]
+    button[aria-pressed="true"],
+    [data-selected="true"] > button[data-day]
   ):not(:focus-visible) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
-  /* Its `outline-hidden` is a line here, round an empty area. */
-  [data-slot="toast-viewport"] {
+  /* Today is not a choice: the same line, broken. */
+  :not([data-selected="true"]) > button[data-today]:not(:focus-visible) {
+    outline: 2px dashed Highlight;
+    outline-offset: -2px;
+  }
+  /* Their `outline-hidden` is a line here, round an empty area and every label. */
+  :is([data-slot="toast-viewport"], [data-slot^="sidebar-"]) {
     outline: none;
   }
 }
