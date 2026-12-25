@@ -265,6 +265,10 @@ export function audit() {
               if (contrast(line, under) < 1.13)
                 fail("R21", where, `--divider on ${fill} only ${contrast(line, under).toFixed(3)} < 1.13`)
             }
+            // The line across a card stays as clear when the card lights up.
+            const inner = (under) => contrast(standsAs("--inner-line", cls, set, under), under)
+            if (inner(rowBg) < inner(set.card) - 0.02 || inner(set.card) <= contrast(as("--divider"), under))
+              fail("R21", where, `--inner-line ${inner(set.card).toFixed(3)} at rest, ${inner(rowBg).toFixed(3)} lit`)
             // The line between rows lies on what the rows lie on, never on a lit row.
             if (contrast(as("--row-divider"), under) < 1.13)
               fail("R21", where, `--row-divider only ${contrast(as("--row-divider"), under).toFixed(3)} < 1.13`)
@@ -661,6 +665,10 @@ export function audit() {
       const lineDistWorst = Math.min(...cardAndRows.map((c) => distance(x.line, c)))
       if (mode === "dark" && lineWorst < 3)
         fail("R17", where, `chart-${name} on card/row ${ratio(lineWorst)} < 3`)
+      // Light: Critical carries its 3:1 on a card, the others 2:1 beside their word or figure.
+      const least = name === "danger" ? 3 : 2
+      if (mode === "light" && Math.min(...all.map((c) => contrast(x.line, c))) < least)
+        fail("R17", where, `chart-${name} on a card < ${least}`)
       if (mode === "light" && (lineWorst < 1.65 || lineDistWorst < 0.14))
         fail("R17", where, `chart-${name} on card/row ${ratio(lineWorst)} (d=${lineDistWorst.toFixed(3)})`)
     }
@@ -677,11 +685,12 @@ export function audit() {
         if (distance(ls[i], ls[j]) < 0.08) fail("R17", mode, "two status lines too alike")
     for (const [name, x] of Object.entries(t))
       if (contrast(CHART_MARK, x.line) < 4.5) fail("R17", `${mode}/${name}`, `the sign on a chart mark ${ratio(contrast(CHART_MARK, x.line))} < 4.5`)
-    // In a chart, what is well is quieter than what is wrong, and red-blind and
-    // green-blind readers still part the two.
+    // In a chart, what is well has less colour than what is wrong (the fills are one
+    // soft family, so lightness no longer says it), and red-blind and green-blind
+    // readers still part the two.
     for (const calm of ["ok", "info"])
       for (const wrong of ["warn", "danger"]) {
-        if (distance(t[calm].line, balancedCard) > distance(t[wrong].line, balancedCard) - 0.03)
+        if (t[calm].line[1] > t[wrong].line[1] - 0.01)
           fail("R17", mode, `chart-${calm} is as loud as chart-${wrong}`)
         const apart = blindDistance(t[calm].line, t[wrong].line)
         if (apart < 0.065) fail("R17", mode, `chart-${calm} and chart-${wrong} ${apart.toFixed(3)} apart to a colour-blind reader`)

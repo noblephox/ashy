@@ -35,10 +35,10 @@ export const TONE_CLASS: Record<Tone, string> = {
 }
 
 export const TONE_DOT: Record<Tone, string> = {
-  ok: "bg-ok",
-  warn: "bg-warn",
-  danger: "bg-danger",
-  info: "bg-info",
+  ok: "bg-chart-ok",
+  warn: "bg-chart-warn",
+  danger: "bg-chart-danger",
+  info: "bg-chart-info",
   neutral: "bg-muted-foreground",
 }
 

@@ -20,7 +20,7 @@ import {
   LEVELS,
   STATUS_HUES,
   STATUS_LABEL,
-  STATUS_LINE_STEP,
+  STATUS_WASH_STEP,
   STATUS_STEP,
   STATUS_TEXT,
   STATUS_WASH,
@@ -155,12 +155,7 @@ describe("the colour guide", () => {
     )
     expect(GUIDE).toContain(`\`${STATUS_STEP.light}\` (\`STATUS_STEP.light\`)`)
     expect(GUIDE).toContain(`\`${STATUS_STEP.dark}\` (\`STATUS_STEP.dark\`)`)
-    expect(GUIDE).toContain(
-      `\`${STATUS_LINE_STEP.light}\` (\`STATUS_LINE_STEP.light\`)`
-    )
-    expect(GUIDE).toContain(
-      `\`${STATUS_LINE_STEP.dark}\` (\`STATUS_LINE_STEP.dark\`)`
-    )
+    expect(GUIDE).toContain(`\`${STATUS_WASH_STEP}\` (\`STATUS_WASH_STEP\`)`)
     expect(GUIDE).toContain(`**${STATUS_TEXT.light}:1**`)
     expect(GUIDE).toContain(`**${STATUS_TEXT.dark}:1**`)
     expect(GUIDE).toContain(`**${STATUS_LABEL.light.ratio}:1**`)

@@ -20,8 +20,8 @@ import {
   LEVELS,
   STATUS_HUES,
   STATUS_STEP,
-  STATUS_LINE_STEP,
-  STATUS_CHART,
+  STATUS_WASH_STEP,
+  STATUS_FILL,
   STATUS_TEXT,
   STATUS_TEXT_STEP,
   STATUS_WASH,
@@ -30,6 +30,7 @@ import {
   PILL,
   PILL_LINE,
   DIVIDER,
+  INNER_LINE,
   ACCENT_STEP,
   ACCENT_HOVER_STEP,
   PAIRING_ANGLES,
@@ -391,10 +392,8 @@ function solveStatuses(mode) {
   return Object.fromEntries(
     Object.entries(STATUS_HUES).map(([name, h]) => {
       const solid = curveAt(h, stepMap[name])
-      const full = curveAt(h, STATUS_LINE_STEP[mode])
-      const calm = STATUS_CHART[mode][name]
-      const line = calm ? curveAt(h, ...calm) : full
-      const pigment = mode === "light" ? full : solid
+      const line = fit(STATUS_FILL[mode][name])
+      const pigment = mode === "light" ? curveAt(h, STATUS_WASH_STEP) : solid
       let alpha = 0
       while (alpha < 0.5 && contrast(overlay(graphite, pigment, alpha), graphite) < STATUS_WASH[mode])
         alpha += 0.0025
@@ -590,8 +589,8 @@ function solveWash(cls, s) {
     "control-hover-a": stack(rest, w.hover),
     "quiet-control-hover-a": dark ? stack(rest, w.hover) : w.quietLit,
     "control-selected-a": stack(rest, w.selected),
-    // The rail of tabs is a label's step in Light, so white stands on it; a quiet one in Dark.
-    "rail-a": dark ? w.quiet : w.label,
+    // The rail of tabs is a label's step in Light, so white stands on it; a step over a quiet block in Dark.
+    "rail-a": dark ? w.rail : w.label,
     // One hover step on the rail: any stronger and the chosen tab hides its own outline.
     "segment-a": dark ? w.hover : 0,
     // Read-only fields and CodeBlock take the full quiet fill in every mode;
@@ -625,6 +624,7 @@ function solveWash(cls, s) {
     shared: {
       "--line-a": w.border,
       "--divider-a": w.border * DIVIDER,
+      "--inner-line-a": w.border * INNER_LINE,
       "--pill-line-a": w.border * PILL_LINE,
       "--control-a": rest,
       "--clean-a": dark ? 0 : 1,

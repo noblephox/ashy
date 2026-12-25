@@ -6,7 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 // Local edit: the segmented look lives here (the bottom layer); kit/segmented and
-// the theme switcher reuse it. A quiet rail without an outline; the chosen part is
+// the theme switcher reuse it. A rail without an outline; the chosen part is
 // as high as the rail and is the filter pill beside it: its outline, its corner,
 // white in Light, lit in Dark. Where the rail scrolls, it is cut at its edge.
 export const SEGMENTED_TRACK =

@@ -15,7 +15,7 @@ export function AvatarExample() {
         </Avatar>
         <Avatar>
           <AvatarFallback>EV</AvatarFallback>
-          <AvatarBadge className="bg-ok" role="img" aria-label="Online" />
+          <AvatarBadge className="bg-chart-ok" role="img" aria-label="Online" />
         </Avatar>
         <Avatar size="lg">
           <AvatarFallback>MK</AvatarFallback>

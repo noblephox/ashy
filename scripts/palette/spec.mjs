@@ -90,6 +90,7 @@ export const LADDER = {
      label     tags, neutral badges: clear even on hovered table rows
      selected  latched toggles, calendar ranges, and sidebar active/hover fills (`--sidebar-accent`)
      empty     unfilled part of meters, progress bars, sliders
+     rail      Dark: the track of tabs and segmented switches, a step over quiet; Light: a label's
    Highlights always take the base, never the accent, in every mode. */
 export const FILLS = {
   light: {
@@ -111,6 +112,7 @@ export const FILLS = {
     hover: [2.5, 1.5],
     selected: 3.45,
     empty: 3,
+    rail: 2.25,
     tooltip: [2.5, 1.2],
     label: [4.1, 1.6],
   },
@@ -164,6 +166,11 @@ export const PILL_LINE = 0.9
    the separator's strength. A table head's own rule stays a full `--border`. */
 export const DIVIDER = 0.66
 
+/* `--inner-line`: the line across something that lights up as a whole (a link
+   card), as a share of the separator's strength. The fill rises under it, so it
+   is see-through and a little stronger than a `--divider`. */
+export const INNER_LINE = 0.85
+
 /* The edge of a filled button: its own fill with this much white (Dark) or black
    (Light) in it. As one colour up to its last pixel it looks fat beside an
    outlined button. Ash: white in Dark, the outline in Light, where it is black. */
@@ -213,7 +220,7 @@ export const ON_SURFACE = {
   "--secondary-hover": ["--wash", "--again-a", "--secondary"],
   "--control-readonly": ["--wash", "--readonly-a", "--surface"],
   "--overlay-band": ["--overlay-band-ink", "--overlay-band-a", "--surface"],
-  // Tabs and Segmented: a quiet rail, and on it the chosen part, white in Light and
+  // Tabs and Segmented: a rail, and on it the chosen part, white in Light and
   // lit in Dark. Solid: what stands in one is laid on it.
   "--segment-track": ["--wash", "--rail-a", "--surface"],
   "--segment-ground": ["--card", "--clean-a", "--segment-track"],
@@ -229,6 +236,8 @@ export const ON_SURFACE = {
   "--surface-line": ["--line-ink", "--line-a", "--card"],
   // See-through, so it is as clear on a lit card or row as on one at rest.
   "--divider": ["--line-ink", "--divider-a", null],
+  // The line across a card that lights up as a whole: it lights up with it.
+  "--inner-line": ["--line-ink", "--inner-line-a", null],
   // The same line between rows that light up. Solid: it is a part of one of the
   // two rows, and see-through it would brighten with that one and not the other.
   "--row-divider": ["--line-ink", "--divider-a", "--surface"],
@@ -410,21 +419,22 @@ export const STATUS_HUES = { danger: 25, warn: 62, ok: 154, info: 258 }
 
 /* ── Statuses ────────────────────────────────────────────────────────────
    Generated per mode, identical for every base, level and accent:
-     solid  the curve at STATUS_STEP (dots, icons, borders, --destructive);
+     solid  the curve at STATUS_STEP (borders, washes, --destructive);
             in Light stepped deeper until it clears 3:1 on every card, and
             Critical always 0.08 darker than Warning
      text   the curve's chroma at the lightness that reads STATUS_TEXT on
             the card (the worst card of every base and level)
-     wash   Light: the line colour, Dark: the solid, laid over the card until
+     wash   Light: the curve at STATUS_WASH_STEP, Dark: the solid, laid over the card until
             it stands STATUS_WASH off it. Light's solid is too deep for a
             fill: it made the washes dull
-     line   a chart series that is a state: the curve at STATUS_LINE_STEP, with
-            healthy and info stepped back (STATUS_CHART)
+     line   everything filled with a state, dots included: STATUS_FILL
    Dark sits a little brighter (text 9:1, the solid a step lighter, the wash
    stronger): coloured text and fills read dimmer on dark at the same
    ratio. The one place the modes are deliberately not mirrored. */
 export const STATUS_STEP = { light: 550, dark: 350 }
 export const STATUS_TEXT = { light: 5.6, dark: 9 }
+/** The curve step Light's washes and edges are mixed from: the solid is too deep. */
+export const STATUS_WASH_STEP = 480
 /** The curve step a status text takes its chroma from. */
 export const STATUS_TEXT_STEP = { light: 650, dark: 250 }
 /* Status words and figures without a pill (--*-label). On a badge the text
@@ -455,23 +465,21 @@ export const STATUS_BOX_STEPS = {
      neutral  --chart-1..6: greys of the base, as contrast off the card,
               strongest first. --chart-value, one measure alone, is the first.
               The first four part clearly; past six, fold into "Other".
-     status   --chart-ok/warn/info/danger: the status hues at
-              STATUS_LINE_STEP, for a series or a part that is a state. Healthy
-              and info are the largest parts of a chart on a good day and ask
-              for nothing: they take STATUS_CHART, [curve step, share of its
-              chroma]. Dark's green is no deeper, or a red-blind reader could
-              not part Critical from it (R17). In Dark a warning gives up some of its
-              glow and Critical is the fullest colour, as in Light.
+     status   --chart-ok/warn/info/danger: everything filled with a
+              state, dots and legend squares included: STATUS_FILL, [lightness,
+              chroma, hue]. One soft, bright family. Healthy and info have the
+              least colour, Critical the most. Critical is the darkest and green
+              leans to teal, amber to yellow, so colour-blind readers part them
+              (R17). Light is held back by white: Critical 3:1, the rest 2:1.
    Charts always pair a series with a legend, label or value, so a shade is
    never the only carrier. */
 export const CHART_INK = {
   light: [7.5, 4.5, 3, 2.2, 1.75, 1.45],
   dark: [9.5, 5.6, 3.6, 2.5, 1.9, 1.55],
 }
-export const STATUS_LINE_STEP = { light: 480, dark: 400 }
-export const STATUS_CHART = {
-  light: { ok: [400, 0.6], info: [330, 0.8] },
-  dark: { ok: [550, 0.55], info: [500, 0.55], warn: [450, 0.8], danger: [450, 1] },
+export const STATUS_FILL = {
+  light: { ok: [0.765, 0.115, 160], warn: [0.78, 0.14, 69], danger: [0.685, 0.16, 21], info: [0.75, 0.105, 256] },
+  dark: { ok: [0.82, 0.1, 162], warn: [0.855, 0.115, 74], danger: [0.73, 0.14, 21], info: [0.77, 0.095, 256] },
 }
 /** The sign on a chart mark that has no word beside it (a day cell): one dark
  *  ink on every status, in both modes. */

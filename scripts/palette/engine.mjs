@@ -167,6 +167,8 @@ function neutrals(cls, i, base, card, t, look = FILLS[cls], maxC = Infinity) {
     nav: ink(k.nav[i]),
     /** The empty part of a meter: a fill on the surface ladder. */
     empty: rung(own.empty),
+    /** The track of tabs and segmented switches. */
+    rail: rung(own.rail ?? own.label),
     off: line((Array.isArray(OUTLINE.off) ? OUTLINE.off : OUTLINE.off[cls])[i], WEIGHT.off),
     offHover: line((Array.isArray(OUTLINE.offHover) ? OUTLINE.offHover : OUTLINE.offHover[cls])[i], WEIGHT.off),
     /** Data marks and heat: greys of the base, never the accent. */
@@ -257,6 +259,7 @@ export function washOf(mode, s) {
     quiet: share("quiet"),
     label: shareFor(labelInk, s.card, contrast(s.label, s.card)),
     empty: share("empty"),
+    rail: share("rail"),
     hover: share("hover"),
     /** A lit white control on a pale page / quiet block / page-laid quiet block / label: one hover step past it. */
     pageLit: shareFor(ink, s.card, contrast(overlay(s.page, ink, share("hover")), s.card)),

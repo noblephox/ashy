@@ -136,7 +136,7 @@ export function LinkCard({
         </div>
         {facts.length || children ? (
           // At the bottom, so the hairlines of a row of cards line up.
-          <div className="mt-auto grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-(--row-divider) px-(--strip-px) py-(--strip-py)">
+          <div className="mt-auto grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-(--inner-line) px-(--strip-px) py-(--strip-py)">
             {facts.length ? (
               // 2-col wrap only on very narrow cards (<18rem); 3-4 facts sit on one
               // content-sized row (`justify-between`), and one that does not fit goes

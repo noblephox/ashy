@@ -66,7 +66,7 @@ describe("r2 P7 fixes (charts and widgets)", () => {
     vi.restoreAllMocks()
   })
 
-  it("P7-1: CHART_TONE and levelColor map every status tone to its softer chart token in the TONE_DOT hues", () => {
+  it("P7-1: CHART_TONE and levelColor map every status tone to its chart token, and TONE_DOT fills from the same set", () => {
     expect(CHART_TONE).toEqual({
       ok: "var(--chart-ok)",
       warn: "var(--chart-warn)",
@@ -79,14 +79,14 @@ describe("r2 P7 fixes (charts and widgets)", () => {
     expect(levelColor("critical")).toBe("var(--chart-danger)")
     expect(levelColor("danger")).toBe("var(--chart-danger)")
     expect(TONE_DOT).toMatchObject({
-      ok: "bg-ok",
-      warn: "bg-warn",
-      danger: "bg-danger",
-      info: "bg-info",
+      ok: "bg-chart-ok",
+      warn: "bg-chart-warn",
+      danger: "bg-chart-danger",
+      info: "bg-chart-info",
     })
   })
 
-  it("P7-2: DayStrip uses the chart tones (CHART_TONE_BG), not the status dots, with no per-screen status maps", () => {
+  it("P7-2: DayStrip uses the chart tones (CHART_TONE_BG), with no per-screen status maps", () => {
     const { container } = render(
       <TooltipProvider>
         <DayStrip
@@ -107,7 +107,6 @@ describe("r2 P7 fixes (charts and widgets)", () => {
     expect(okBtn.className).not.toContain("bg-muted-foreground")
     expect(warnBtn.className).toContain(CHART_TONE_BG.warn)
     expect(dangerBtn.className).toContain(CHART_TONE_BG.danger)
-    expect(okBtn.className).not.toContain(TONE_DOT.ok)
     // Not by colour alone: the badge's icon in the cell and in the key; none when all is well.
     expect(okBtn.querySelector("svg")).toBeNull()
     expect(warnBtn.querySelector("svg.lucide-triangle-alert")).not.toBeNull()
