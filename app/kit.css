@@ -2259,6 +2259,7 @@ html[data-sidebar-auto-fold="1"]
 html[data-sidebar-auto-fold="1"]
   [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
   [data-slot="sidebar-group-label"] {
+  height: 0;
   opacity: 0;
   pointer-events: none;
 }

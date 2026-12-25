@@ -1,14 +1,15 @@
 import { chromium, expect, firefox, test, webkit } from "@playwright/test"
 
 /*
- * While the sidebar folds and unfolds, the brand, every nav icon and the
- * account picture keep their height on the screen and their size in every
- * frame, and what has to travel sideways goes one way.
+ * While the sidebar folds and unfolds, the brand and the account picture keep
+ * their height on the screen in every frame. The nav's groups close up as their
+ * headings go, so an icon travels up or down, one way only. Nothing changes its
+ * size, and what has to travel sideways goes one way, too.
  */
 test.skip(({ isMobile }) => isMobile, "the sidebar is a sheet on a phone")
 
 for (const engine of [chromium, webkit, firefox])
-  test(`nothing in the sidebar moves up or down while it folds: ${engine.name()}`, async ({
+  test(`the sidebar folds without a jump, its brand and account picture stay put: ${engine.name()}`, async ({
     baseURL,
   }) => {
     const browser = await engine.launch()
@@ -28,7 +29,7 @@ for (const engine of [chromium, webkit, firefox])
               ...document.querySelectorAll(
                 "[data-slot=sidebar-footer] [data-slot=avatar], [data-slot=sidebar-header] .size-8, [data-slot=sidebar-menu-button] > svg:first-child"
               ),
-            ]
+            ].sort((a, b) => +a.matches("svg") - +b.matches("svg"))
             const frames: number[][][] = []
             const read = () => {
               frames.push(
@@ -49,13 +50,21 @@ for (const engine of [chromium, webkit, firefox])
           if (by === "button")
             await page.locator("[data-slot=sidebar-trigger]").click()
           else await page.keyboard.press("Control+b")
-          // Recorded until the account picture has come to the other side and stays.
+          // Recorded until the account picture is on the other side, every
+          // heading above the last icon has given up its line (or taken it
+          // back), and all of it rests.
           await expect
             .poll(async () => {
-              const xs = (await seen()).map((frame) => frame[0][0])
+              const seenFrames = await seen()
+              const from = seenFrames[0]
+              const now = seenFrames.at(-1)!
+              const rest = JSON.stringify(now)
               return (
-                Math.abs(xs.at(-1)! - xs[0]) === 8 &&
-                xs.slice(-10).every((x) => x === xs.at(-1))
+                Math.abs(now[0][0] - from[0][0]) === 8 &&
+                Math.abs(now.at(-1)![1] - from.at(-1)![1]) > 64 &&
+                seenFrames
+                  .slice(-10)
+                  .every((frame) => JSON.stringify(frame) === rest)
               )
             })
             .toBe(true)
@@ -66,12 +75,17 @@ for (const engine of [chromium, webkit, firefox])
           const moved = first.flatMap((from, i) => {
             const path = frames.map((frame) => frame[i])
             const still = path.every((box) =>
-              [1, 2, 3].every((side) => Math.abs(box[side] - from[side]) < 0.1)
+              (i < 2 ? [1, 2, 3] : [2, 3]).every(
+                (side) => Math.abs(box[side] - from[side]) < 0.1
+              )
             )
-            const way = Math.sign(last[i][0] - from[0])
-            const straight = path.every(
-              ([x], at) => at === 0 || (x - path[at - 1][0]) * way > -0.1
-            )
+            const straight = [0, 1].every((axis) => {
+              const way = Math.sign(last[i][axis] - from[axis])
+              return path.every(
+                (box, at) =>
+                  at === 0 || (box[axis] - path[at - 1][axis]) * way > -0.1
+              )
+            })
             return still && straight ? [] : [`part ${i} at ${width} by ${by}`]
           })
           expect(moved).toEqual([])

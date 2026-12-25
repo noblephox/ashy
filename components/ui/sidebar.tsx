@@ -677,9 +677,9 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          // Local edit: its line stays in the icon rail, so no icon moves up or
-          // down while the sidebar folds.
-          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-muted-foreground ring-sidebar-ring outline-hidden transition-opacity delay-100 duration-100 ease-out group-has-data-[sidebar=group-action]/sidebar-group:pr-8 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+          // Local edit: its line closes in the icon rail, so the groups stand
+          // together there; the letters are gone before it does.
+          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-muted-foreground ring-sidebar-ring outline-hidden [transition:height_var(--transition-duration-200)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_var(--transition-duration-100)] group-has-data-[sidebar=group-action]/sidebar-group:pr-8 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:[transition:height_var(--transition-duration-200)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_0ms] focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
       },
