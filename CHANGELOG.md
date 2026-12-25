@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
 
 ### Changed
-- **The boxes of a calendar's days are smaller (`components/ui/calendar.tsx`)**: 32px (36px by touch) in the same grid, so picked days stand apart. The room around a box belongs to its day: a press or a pointer between two never misses.
+- **The boxes of a calendar's days are smaller (`components/ui/calendar.tsx`)**: 34px (38px by touch) in the same grid, so picked days stand apart. The room around a box belongs to its day: a press or a pointer between two never misses.
 - **One bright set for everything filled with a status (`STATUS_FILL` in `scripts/palette/spec.mjs`, `--chart-ok/warn/danger/info`)**: Donuts, bars, meters, chart lines, day cells, legend squares and, new, status dots (`TONE_DOT`). Dark's green was muddy and its red glaring. Badges and status text are as they were. **In your own code** fill with `bg-chart-*`, not `bg-ok` and its siblings; `STATUS_CHART` and `STATUS_LINE_STEP` are gone from the spec.
 - **The line in a lit card stays visible (`--inner-line`, `components/kit/link-card.tsx`)**: It is see-through and rises with the fill, and a little stronger at rest. The lines between table rows are as they were.
 - **The rail of tabs and `Segmented` is a step brighter in Dark (`FILLS.dark.rail`)**: So is the chosen part on it.
