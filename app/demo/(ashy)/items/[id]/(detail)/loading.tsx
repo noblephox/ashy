@@ -31,9 +31,9 @@ export default function DemoItemDetailLoading() {
             </>
           }
         >
-          <SkeletonCard className="h-49 @min-[28.5rem]/page:h-44 @min-[40rem]/page:h-47" />
+          <SkeletonCard className="h-49.5 @min-[28.5rem]/page:h-44.5 @min-[40rem]/page:h-47.5" />
           <SkeletonCard className="h-53.25 @min-[40rem]/page:h-56.25 @min-[56rem]/page:h-42" />
-          <SkeletonCard className="h-58.25 max-sm:pointer-coarse:h-60.5 sm:h-61.25 sm:pointer-coarse:h-63.5" />
+          <SkeletonCard className="h-58.25 sm:h-61.25 max-sm:pointer-coarse:h-60.5 sm:pointer-coarse:h-63.5" />
         </MainAside>
       </CardStack>
       <Section title="Recent activity" note={BLANK_LINE}>

@@ -676,7 +676,9 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-muted-foreground ring-sidebar-ring outline-hidden [transition:height_var(--transition-duration-200)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_var(--transition-duration-100)] group-has-data-[sidebar=group-action]/sidebar-group:pr-8 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:h-0 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:[transition:height_var(--transition-duration-200)_var(--ease-out),opacity_var(--transition-duration-100)_var(--ease-out)_0ms] focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
+          // Local edit: its line stays in the icon rail, so no icon moves up or
+          // down while the sidebar folds.
+          "flex h-8 shrink-0 items-center overflow-hidden rounded-md px-2 text-xs font-medium whitespace-nowrap text-muted-foreground ring-sidebar-ring outline-hidden transition-opacity delay-100 duration-100 ease-out group-has-data-[sidebar=group-action]/sidebar-group:pr-8 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:delay-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
           className
         ),
       },
@@ -764,7 +766,7 @@ const sidebarMenuButtonVariants = cva(
       variant: {
         default: "",
         outline:
-          "border border-input bg-control bg-clip-border not-disabled:not-aria-disabled:not-data-active:hover:bg-control-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo not-data-active:not-data-disclosure-toggle:aria-expanded:bg-control-hover not-data-active:not-data-disclosure-toggle:data-open:bg-control-hover data-active:not-focus-visible:border-control-set-line data-active:bg-control-on",
+          "border border-input bg-control bg-clip-border not-disabled:not-aria-disabled:not-data-active:hover:bg-control-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo not-data-active:not-data-disclosure-toggle:aria-expanded:bg-control-hover not-data-active:not-data-disclosure-toggle:data-open:bg-control-hover data-active:bg-control-on data-active:not-focus-visible:border-control-set-line",
       },
       size: {
         default: "h-8 text-sm",

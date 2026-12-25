@@ -137,7 +137,7 @@ for (const mode of MODES) {
             checkTabular(kpi, "kpi-caption")
           }
 
-          // A section's heading, note and actions share the block's edges.
+          // A section's heading is 4px in; the box of its note and its actions end on the block's edge.
           const sectionViolations: string[] = []
           for (const section of Array.from(
             main.querySelectorAll<HTMLElement>('[data-slot="section"]')
@@ -157,7 +157,7 @@ for (const mode of MODES) {
               header.children[1] &&
               header.children[1].getBoundingClientRect().top >=
                 title.getBoundingClientRect().bottom
-            if (Math.abs(start) > 0.5 || (!wrapped && Math.abs(end) > 0.5))
+            if (Math.abs(start - 4) > 0.5 || (!wrapped && Math.abs(end) > 0.5))
               sectionViolations.push(
                 `Section "${title.textContent?.trim().slice(0, 32)}": ${start}px in at the start, ${end}px at the end`
               )

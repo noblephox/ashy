@@ -257,7 +257,7 @@ describe("typo-1 FIX-01: Section heading edges and baseline note", () => {
     expect(headers[2].className).toContain("items-center")
   })
 
-  it("never moves a section heading in, and keeps shared --surface-pad and zero dead form-card or nested :has() in app/kit.css", () => {
+  it("sets no inset of a section heading in the stylesheet, and keeps shared --surface-pad and zero dead form-card or nested :has() in app/kit.css", () => {
     expect(KIT_CSS).not.toMatch(/section-header"\][^{]*\{\s*padding-inline/)
     expect(KIT_CSS).toContain("--strip-px: var(--surface-pad);")
     expect(KIT_CSS).not.toContain('data-slot="form-card"')

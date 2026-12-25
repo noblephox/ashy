@@ -25,10 +25,10 @@ export default function DemoGroupDetailLoading() {
         <MainAside
           width="md"
           aside={
-            <SkeletonCard className="h-44 @min-[23.25rem]/page:h-39 @min-[40rem]/page:h-42 @min-[56rem]/page:h-56.25 @min-[78rem]/page:h-42" />
+            <SkeletonCard className="h-45 @min-[23.25rem]/page:h-40 @min-[40rem]/page:h-43 @min-[56rem]/page:h-56.75 @min-[78rem]/page:h-43" />
           }
         >
-          <SkeletonCard className="h-129.5 @min-[25.5rem]/page:h-93.75 @min-[26.5rem]/page:h-88.75 @min-[31.5rem]/page:h-74.5 @min-[40rem]/page:h-77.5 @min-[47rem]/page:h-63.25 @min-[56rem]/page:h-77.5 @min-[69rem]/page:h-63.25" />
+          <SkeletonCard className="h-132 @min-[25.5rem]/page:h-96.25 @min-[26.5rem]/page:h-91.25 @min-[31.5rem]/page:h-76.5 @min-[40rem]/page:h-79.5 @min-[47rem]/page:h-64.75 @min-[56rem]/page:h-79.5 @min-[69rem]/page:h-64.75" />
         </MainAside>
       </CardStack>
       <Section title="Matched streams" note={BLANK_LINE}>

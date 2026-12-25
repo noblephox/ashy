@@ -1,6 +1,7 @@
 import { Stat, StatGrid } from "@/components/kit/stat"
 import { Skeleton } from "@/components/ui/skeleton"
 import { KpiStrip, KpiStripItem } from "@/components/widgets/kpi-strip"
+import { cn } from "@/lib/utils"
 
 /** Holds a caption's line while its text loads. */
 export const BLANK_LINE = " "
@@ -13,12 +14,24 @@ export type LoadingFigure = {
   note?: string
 }
 
-/** A bar as wide and as tall as the text it stands in for. */
-export function LoadingText({ children }: { children: React.ReactNode }) {
+/** A bar as wide and as tall as the text it stands in for, or as the `chip`
+ *  round it, which gets a chip's room under the label. */
+export function LoadingText({
+  chip = false,
+  children,
+}: {
+  chip?: boolean
+  children: React.ReactNode
+}) {
   return (
-    <span className="relative inline-block">
+    <span
+      data-boxed={chip ? "" : undefined}
+      className={cn("relative inline-block", chip && "px-5")}
+    >
       <span className="invisible tabular-nums">{children}</span>
-      <Skeleton className="absolute inset-x-0 inset-y-1" />
+      <Skeleton
+        className={cn("absolute inset-x-0", chip ? "inset-y-0" : "inset-y-1")}
+      />
     </span>
   )
 }

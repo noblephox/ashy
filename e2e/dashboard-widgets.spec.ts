@@ -173,8 +173,7 @@ test("a card's control is level with its title, and moves no title out of its ro
     for (const { offLine, titleTop, small } of gaps) {
       expect(Math.abs(offLine), route).toBeLessThanOrEqual(1.5)
       // The title goes down with a full-size control only.
-      if (small)
-        expect(Math.abs(titleTop), route).toBeLessThanOrEqual(0.5)
+      if (small) expect(Math.abs(titleTop), route).toBeLessThanOrEqual(0.5)
     }
   }
 })
@@ -702,12 +701,18 @@ const corner = (page: Page, surface: string) =>
       )
       const line = title.getClientRects()[0]
       return {
-        uneven:
-          Math.abs(cross.top - box.top - (box.right - cross.right)) > 0.6,
+        uneven: Math.abs(cross.top - box.top - (box.right - cross.right)) > 0.6,
         offTheLine:
-          Math.abs(
-            (cross.top + cross.bottom - line.top - line.bottom) / 2
-          ) > 1,
+          Math.abs((cross.top + cross.bottom - line.top - line.bottom) / 2) > 1,
+        // As large as the title's letters.
+        size:
+          [...el.querySelectorAll("button")]
+            .at(-1)!
+            .querySelector("svg")!
+            .getBoundingClientRect().height ===
+          parseFloat(
+            getComputedStyle(title.startContainer as Element).fontSize
+          ),
         // Letters begin 5px into their 20px line.
         room: Math.abs(line.top + 4 - box.top - (line.left - box.left)) <= 3,
       }
@@ -721,7 +726,7 @@ test("the cross of a panel in a card, and of a toast, stands evenly in its corne
     const target = page.locator(name).first()
     return isMobile ? target.tap() : target.click()
   }
-  const even = { uneven: false, offTheLine: false, room: true }
+  const even = { uneven: false, offTheLine: false, size: true, room: true }
   await page.goto("/demo/schedules", { waitUntil: "networkidle" })
   await press('[data-heat="4:6"]')
   await expect(page.locator("[data-slot=chart-detail]")).toBeVisible()

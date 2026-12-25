@@ -119,7 +119,9 @@ export function PageHeader({
         // A title without badges may take two lines before the actions go
         // below it, but never breaks a word for them.
         actionButtons && !meta && typeof title === "string"
-          ? ({ "--title-basis": `${twoLines(title, mono)}rem` } as React.CSSProperties)
+          ? ({
+              "--title-basis": `${twoLines(title, mono)}rem`,
+            } as React.CSSProperties)
           : undefined
       }
       className={TITLE_CELL}
@@ -139,7 +141,7 @@ export function PageHeader({
         {meta ? (
           <div
             data-slot="page-meta"
-            className="flex max-w-full min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 *:max-w-full *:min-w-0 [&>*>[data-slot=tag]]:shrink has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:min-h-8 has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:items-center has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:self-start"
+            className="flex max-w-full min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 *:max-w-full *:min-w-0 has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:min-h-8 has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:items-center has-[[data-slot=badge],[data-slot=status-badge],[data-slot=tag],[data-slot=button],[data-slot=entity-chip]]:self-start [&>*>[data-slot=tag]]:shrink"
           >
             {meta}
           </div>
@@ -237,7 +239,9 @@ function StaticBack({ back }: { back: { href: string; label: string } }) {
 /** The room (rem) a title needs for two lines of about the same length, its longest word whole. */
 function twoLines(title: string, mono: boolean) {
   const look = { size: mono ? 20 : 24, medium: true, mono }
-  const word = Math.max(...title.split(" ").map((part) => textWidth(part, look)))
+  const word = Math.max(
+    ...title.split(" ").map((part) => textWidth(part, look))
+  )
   return Math.ceil(Math.max(word, textWidth(title, look) * 0.6)) / 16
 }
 
@@ -269,9 +273,10 @@ function withBreaks(text: string): React.ReactNode {
 }
 
 /**
- * A titled block inside a page, for content that doesn't need a Card. The
- * heading, its note and its actions share the edges of what they stand over,
- * 8px above it: the gap between filters and their table.
+ * A titled block inside a page, for content that doesn't need a Card. It stands
+ * 8px above its block, the gap between filters and their table. Its actions
+ * share the block's edge; bare text (heading, description, note) is 4px in,
+ * where the block's rounded corner has straightened.
  */
 export function Section({
   id,
@@ -323,7 +328,7 @@ export function Section({
       >
         <div
           className={cn(
-            "grid min-w-0 gap-0.5",
+            "grid min-w-0 gap-0.5 px-1",
             description ? "flex-[1_1_12rem]" : "flex-auto"
           )}
         >
@@ -346,7 +351,7 @@ export function Section({
               description && "-my-1"
             )}
           >
-            <span className="text-xs leading-4 text-muted-foreground tabular-nums">
+            <span className="px-1 text-xs leading-4 text-muted-foreground tabular-nums">
               {note}
             </span>
             <div className="flex min-h-8 max-w-full min-w-0 flex-wrap items-center gap-2">
@@ -354,7 +359,7 @@ export function Section({
             </div>
           </div>
         ) : note ? (
-          <span className="text-xs leading-4 text-muted-foreground tabular-nums sm:shrink-0">
+          <span className="px-1 text-xs leading-4 text-muted-foreground tabular-nums sm:shrink-0">
             {note}
           </span>
         ) : actions ? (

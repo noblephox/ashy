@@ -299,7 +299,8 @@ function ToastClose({
       )}
       {...props}
     >
-      {children ?? <XIcon aria-hidden="true" />}
+      {/* Local edit: as large as the title's letters (14px). */}
+      {children ?? <XIcon className="size-3.5" aria-hidden="true" />}
     </ToastPrimitive.Close>
   )
 }

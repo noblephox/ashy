@@ -38,7 +38,7 @@ export default function DemoExecutionDetailLoading() {
         <MainAside
           label="Execution metrics"
           aside={
-            <SkeletonCard className="h-57.5 sm:h-60.5 @min-[56rem]/page:h-89" />
+            <SkeletonCard className="h-58 sm:h-61 @min-[56rem]/page:h-89.5" />
           }
         >
           <SkeletonCard className="h-97.75 @min-[29.5rem]/page:h-86.75 @min-[40rem]/page:h-84.75 @min-[56rem]/page:h-89" />

@@ -494,16 +494,13 @@ export function TableFooter({
             hasAnyLeft &&
               !hasVisibleLeft &&
               "@max-[620px]/foot:pointer-fine:not-focus-within:not-has-[[aria-expanded=true]]:sr-only",
-            hasAnyLeft &&
-              !summary &&
-              hideColumnsOnMobile &&
-              "max-sm:hidden"
+            hasAnyLeft && !summary && hideColumnsOnMobile && "max-sm:hidden"
           )}
         >
           {summary ? (
             <span
               data-slot="table-summary"
-              className="pl-(--strip-px) text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:pl-4"
+              className="pl-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
             >
               {summary}
             </span>

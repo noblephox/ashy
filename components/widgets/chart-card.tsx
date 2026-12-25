@@ -185,7 +185,7 @@ export function ChartDetail({
       }}
       // 16px round what is drawn. The cross is a dialog's (32px): its square is
       // 8px from both edges, and the cross itself ends where the rows end.
-      className="grid min-w-0 animate-in grid-cols-[minmax(0,1fr)] gap-1 rounded-lg bg-muted px-4 pt-2 pb-3 has-[>:only-child]:pb-2 duration-150 ease-out fade-in-0 motion-reduce:animate-none"
+      className="grid min-w-0 animate-in grid-cols-[minmax(0,1fr)] gap-1 rounded-lg bg-muted px-4 pt-2 pb-3 duration-150 ease-out fade-in-0 has-[>:only-child]:pb-2 motion-reduce:animate-none"
     >
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 py-1.5 text-sm leading-5 font-medium tabular-nums">
@@ -204,7 +204,8 @@ export function ChartDetail({
           onClick={onClose}
           className="-mr-2"
         >
-          <XIcon aria-hidden />
+          {/* As large as the title's letters (14px), as every corner cross. */}
+          <XIcon className="size-3.5" aria-hidden />
         </Button>
       </div>
       {children}

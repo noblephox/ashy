@@ -476,9 +476,7 @@ describe("layouts-4 padding architecture and invariants", () => {
       '[data-slot="sheet-header"]'
     )!
     expect(sheetHeader.className).toContain("py-3")
-    expect(sheetHeader.className).toContain(
-      "pr-(--close-room)"
-    )
+    expect(sheetHeader.className).toContain("pr-(--close-room)")
     expect(sheetHeader.className).not.toMatch(/(?:^|\s)pr-12(?:\s|$)/)
 
     const alertHeader = document.querySelector<HTMLElement>(
@@ -598,11 +596,13 @@ describe("layouts-4 padding architecture and invariants", () => {
       "has-[>[data-slot=item]]:p-0"
     )
     expect(lists[1]).toHaveAttribute("data-density", "compact")
-    expect(lists[1].querySelector("li")!.className).toContain("px-(--surface-pad)")
+    expect(lists[1].querySelector("li")!.className).toContain(
+      "px-(--surface-pad)"
+    )
     expect(lists[1].querySelector("li")!.className).toContain("py-2.5")
   })
 
-  it("Section: the heading is flush with what it stands over, 8px above it", () => {
+  it("Section: bare text is 4px in from what it stands over, 8px above it", () => {
     const { container } = render(
       <Section title="Framed" note="4 items">
         <Card>
@@ -613,6 +613,11 @@ describe("layouts-4 padding architecture and invariants", () => {
     const section = container.querySelector('[data-slot="section"]')!
     const header = container.querySelector('[data-slot="section-header"]')!
     expect(section.className.split(/\s+/)).toContain("gap-2")
+    // Not the row itself: a button in it stands on the block's edge.
     expect(header.className).not.toMatch(/\bp[lrx]-/)
+    expect(header.querySelector("h2")!.parentElement!.className).toContain(
+      "px-1"
+    )
+    expect(header.lastElementChild!.className).toContain("px-1")
   })
 })

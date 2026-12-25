@@ -54,7 +54,7 @@ export function DocSection({
       id={id}
       className="grid scroll-mt-4 grid-cols-[minmax(0,1fr)] gap-5 [&>*]:min-w-0"
     >
-      <div className="grid gap-0.5">
+      <div className="grid gap-0.5 px-1">
         {/* The anchor is an icon button beside the title, never the title
             itself (no clickable text). */}
         <div className="group/anchor flex items-center gap-1">
@@ -190,7 +190,7 @@ export function UseWhen({
           <CheckIcon className="size-4 text-ok-icon" aria-hidden />
           Use it for
         </h3>
-        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] list-disc gap-1.5 pl-5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
+        <ul className="grid min-w-0 list-disc grid-cols-[minmax(0,1fr)] gap-1.5 pl-5 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
           {use.map((item, index) => (
             <li key={index}>{item}</li>
           ))}
@@ -266,7 +266,10 @@ export function StateList({
   return (
     <dl className="surface-divided sm:grid-cols-2">
       {items.map((item) => (
-        <div key={item.state} className="grid content-start gap-1 bg-card p-(--surface-pad)">
+        <div
+          key={item.state}
+          className="grid content-start gap-1 bg-card p-(--surface-pad)"
+        >
           <dt className="text-sm font-medium">{item.state}</dt>
           <dd className="text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
             {item.what}

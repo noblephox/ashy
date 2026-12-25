@@ -211,9 +211,7 @@ test("a value with a copy button stands level with the value beside it", async (
   await page.goto("/demo/items/item-001", { waitUntil: "networkidle" })
   // How far each value's text stands under its label, whatever is beside it.
   const drops = await page.evaluate(() =>
-    Array.from(
-      document.querySelectorAll('#main [data-slot="definition"] > dd')
-    )
+    Array.from(document.querySelectorAll('#main [data-slot="definition"] > dd'))
       .flatMap((dd) => {
         const walk = document.createTreeWalker(dd, NodeFilter.SHOW_TEXT)
         const words = walk.nextNode()
@@ -267,7 +265,8 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
   expect(rawH2Box).not.toBeNull()
   expect(rawFactsBox).not.toBeNull()
   expect(copyJsonBox).not.toBeNull()
-  expect(Math.abs(rawH2Box!.x - rawFactsBox!.x)).toBeLessThanOrEqual(2)
+  // The title 4px in, the button on the edge.
+  expect(rawH2Box!.x - rawFactsBox!.x).toBeCloseTo(4, 0)
   expect(
     Math.abs(
       copyJsonBox!.x +
@@ -289,7 +288,7 @@ test("execution detail: 8-cell Facts renders 1x8 on desktop, folds to 2x4 at 900
   ])
   expect(shardH2Box).not.toBeNull()
   expect(firstThBox).not.toBeNull()
-  expect(Math.abs(shardH2Box!.x - firstThBox!.x)).toBeLessThanOrEqual(2)
+  expect(shardH2Box!.x - firstThBox!.x).toBeCloseTo(4, 0)
 
   const rowCounts = async () =>
     page
@@ -359,7 +358,7 @@ test("item detail: Sample rate inline meter keeps >= 60px bar width and Recent a
   ])
   expect(recentH2Box).not.toBeNull()
   expect(cardBox).not.toBeNull()
-  expect(Math.abs(recentH2Box!.x - cardBox!.x)).toBeLessThanOrEqual(2)
+  expect(recentH2Box!.x - cardBox!.x).toBeCloseTo(4, 0)
 })
 
 test("detail rails stay non-sticky and keep owner names & job IDs on 1 line", async ({
@@ -466,7 +465,9 @@ test("each event in an item's Recent activity shows its level as an icon and nam
   for (const mark of await marks.all())
     await expect(mark.locator("svg")).toBeVisible()
   expect(
-    await feed.locator('[data-slot="activity-title"] .sr-only').allTextContents()
+    await feed
+      .locator('[data-slot="activity-title"] .sr-only')
+      .allTextContents()
   ).toEqual(["Warning: ", "Warning: ", "Info: ", "Normal: "])
 })
 
@@ -520,23 +521,27 @@ test("a strip of facts folds before a label or a chip in it is cut", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "a sweep of desktop widths")
-  await page.goto("/demo/policies/pol-eu-payments", { waitUntil: "networkidle" })
+  await page.goto("/demo/policies/pol-eu-payments", {
+    waitUntil: "networkidle",
+  })
   const strip = page.locator('[data-slot="facts-list"]').first()
   const cut: string[] = []
   for (let width = 640; width <= 1440; width += 20) {
     await page.setViewportSize({ width, height: 900 })
     await page.waitForTimeout(80)
-    const texts = await strip.locator("*").evaluateAll((all) =>
-      all
-        .filter(
-          (el) =>
-            el.clientWidth > 0 &&
-            !el.closest("[data-fold-probe]") &&
-            getComputedStyle(el).textOverflow !== "clip" &&
-            el.scrollWidth > el.clientWidth + 1
-        )
-        .map((el) => el.textContent)
-    )
+    const texts = await strip
+      .locator("*")
+      .evaluateAll((all) =>
+        all
+          .filter(
+            (el) =>
+              el.clientWidth > 0 &&
+              !el.closest("[data-fold-probe]") &&
+              getComputedStyle(el).textOverflow !== "clip" &&
+              el.scrollWidth > el.clientWidth + 1
+          )
+          .map((el) => el.textContent)
+      )
     if (texts.length) cut.push(`${width}: ${texts.join(", ")}`)
   }
   expect(cut).toEqual([])

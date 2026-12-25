@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils"
  * ONE shape for every field and definition list (Facts, Metadata, detail cards,
  * dialogs).
  *   label: `kicker` (11px capitals), one 16px line
- *   gap:   5px (`gap-1.25`)
+ *   gap:   5px (`gap-1.25`); 7px over a chip, tag, badge or avatar, whose
+ *          outline would stand closer to the label than text does (app/kit.css)
  *   value: `text-sm`, a 20px line (`min-h-5 leading-5`). A 24px part (tag,
  *          chip, badge, inline meter, avatar, copy button) is centred on it
  *          (`CENTRED_PARTS`), so the values of a row line up whatever they
@@ -62,6 +63,7 @@ export function DefinitionList({
     <div className={cn("@container min-w-0", className)}>
       <dl
         data-slot="definition-list"
+        data-columns={columns}
         data-badge-size="regular"
         className={cn(
           // Between two columns: what a strip has there, a cell's end, its line
@@ -76,10 +78,8 @@ export function DefinitionList({
           // Those two columns keep the strip's gap at every width.
           columns >= 3 &&
             "@max-[56rem]/page:@[18rem]:not-has-data-[slot=entity-chip]:gap-x-[calc(2*var(--surface-pad)+1px)]",
-          columns >= 3 &&
-            "@[28rem]:grid-cols-3 @[28rem]:@max-[34rem]:gap-x-6",
-          columns >= 4 &&
-            "@[42rem]:grid-cols-4 @[42rem]:@max-[45rem]:gap-x-6"
+          columns >= 3 && "@[28rem]:grid-cols-3 @[28rem]:@max-[34rem]:gap-x-6",
+          columns >= 4 && "@[42rem]:grid-cols-4 @[42rem]:@max-[45rem]:gap-x-6"
         )}
       >
         {children}

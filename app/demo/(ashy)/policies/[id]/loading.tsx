@@ -13,7 +13,7 @@ export default function DemoPolicyDetailLoading() {
         items={[
           {
             label: "Parent policy",
-            value: <LoadingText>EU Core SLA</LoadingText>,
+            value: <LoadingText chip>EU Core SLA</LoadingText>,
           },
           { label: "Inheritance depth", value: <LoadingText>1</LoadingText> },
           { label: "Own overrides", value: <LoadingText>3 of 12</LoadingText> },
@@ -24,7 +24,7 @@ export default function DemoPolicyDetailLoading() {
           {
             label: "Attached groups",
             wide: true,
-            value: <LoadingText>EU Tier-1 Payments</LoadingText>,
+            value: <LoadingText chip>EU Tier-1 Payments</LoadingText>,
           },
         ]}
       />

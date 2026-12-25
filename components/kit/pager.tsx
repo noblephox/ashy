@@ -545,7 +545,7 @@ export function Pager({
       <span
         ref={navRef}
         data-slot="table-summary"
-        className="pl-(--strip-px) text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:pl-4"
+        className="pl-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
       >
         {summary}
       </span>

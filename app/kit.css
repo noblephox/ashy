@@ -2206,7 +2206,6 @@ html[data-sidebar-auto-fold="1"]
 html[data-sidebar-auto-fold="1"]
   [data-slot="sidebar-wrapper"][data-auto-collapse="icon"]
   [data-slot="sidebar-group-label"] {
-  height: 0;
   opacity: 0;
   pointer-events: none;
 }
@@ -2737,6 +2736,29 @@ html[data-sidebar-auto-fold="1"]
   row-gap: 0.0625rem;
   padding-top: calc(var(--strip-py) + 0.1875rem);
   padding-bottom: calc(var(--strip-py) + 0.0625rem);
+}
+/* A chip's outline stands 9px under the label's letters: four more pixels than a
+   line of text gets, and no more, or the plain values beside it drift off their
+   labels. The whole strip takes them, so its values stay on one line. */
+:is([data-slot="facts"], [data-slot="stat-grid"], [data-slot="kpi-strip"])
+  > .surface-divided:has([data-slot="figure-line"] > :first-child :is([data-slot="entity-chip"], [data-slot="badge"], [data-slot="tag"], [data-slot="avatar"], [data-boxed]))
+  > * {
+  row-gap: 0.3125rem;
+}
+/* The same 9px over a chip in a list of definitions: its own pair in one column,
+   all of them where pairs share a row (from the widths DefinitionList has columns). */
+[data-slot="definition"]:has(dd :is([data-slot="entity-chip"], [data-slot="badge"], [data-slot="tag"], [data-slot="avatar"], [data-boxed])) {
+  row-gap: 0.4375rem;
+}
+@container (min-width: 22rem) {
+  [data-slot="definition-list"]:not([data-columns="1"]):has(dd :is([data-slot="entity-chip"], [data-slot="badge"], [data-slot="tag"], [data-slot="avatar"], [data-boxed])) > [data-slot="definition"] {
+    row-gap: 0.4375rem;
+  }
+}
+@container (min-width: 18rem) {
+  [data-slot="definition-list"]:not([data-columns="1"], :has([data-slot="entity-chip"])):has(dd :is([data-slot="entity-chip"], [data-slot="badge"], [data-slot="tag"], [data-slot="avatar"], [data-boxed])) > [data-slot="definition"] {
+    row-gap: 0.4375rem;
+  }
 }
 @container (min-width: 48rem) {
   :is([data-slot="facts"], [data-slot="stat-grid"], [data-slot="kpi-strip"]) > .surface-divided:not([data-wide]) {

@@ -87,8 +87,8 @@ export default function DetailPagePattern() {
             <code>Alert</code>. Show event history as an{" "}
             <code>ActivityFeed</code> in a full-width <code>Section</code> below{" "}
             <code>MainAside</code>. A <code>Section</code> heading and its{" "}
-            <code>note</code> share the edges of that card and stand 8px above
-            it.
+            <code>note</code> stand 4px in from the edges of that card and 8px
+            above it.
           </>
         }
       >
