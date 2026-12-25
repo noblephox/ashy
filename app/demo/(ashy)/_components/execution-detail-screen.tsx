@@ -527,6 +527,7 @@ export function ExecutionDetailScreen({
           urlState
           sortOptions={SHARD_SORT_OPTIONS}
           columnsKey={EXECUTION_SHARDS_TABLE_KEY}
+          selectionNoun={{ one: "partition", other: "partitions" }}
           density="compact"
           pageSize={10}
           showPageSize={false}

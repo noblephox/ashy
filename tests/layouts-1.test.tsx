@@ -228,4 +228,16 @@ describe("layouts-1 structural fixes", () => {
     const dl = outer.querySelector("dl")!
     expect(dl.className).not.toContain("custom-dl-wrapper")
   })
+
+  it("a value too long for a phone's column breaks after its @, _ or -, a short one never", () => {
+    const parts = (value: string) => {
+      const { container } = render(
+        <Definition label="Value">{value}</Definition>
+      )
+      return container.querySelector("dd")!.innerHTML.split("<wbr>")
+    }
+    expect(parts("billing@example.com")).toEqual(["billing@", "example.com"])
+    expect(parts("settlement_core_1")).toEqual(["settlement_", "core_", "1"])
+    expect(parts("settlement_core1")).toEqual(["settlement_core1"])
+  })
 })

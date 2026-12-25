@@ -91,11 +91,12 @@ export function DefinitionList({
 /**
  * A plain-text value wraps after `@ . _ -` first, never mid-word;
  * `break-words` is only the last resort for one unbroken run. Short atomic
- * tokens (IDs, slugs, versions <= 20 chars with no whitespace) stay intact.
+ * tokens (IDs, slugs, versions <= 16 chars with no whitespace) stay intact: that
+ * many fit one of a phone's two columns.
  * An email keeps its domain whole: "billing@" / "example.com".
  */
 export function withBreaks(text: string) {
-  if (text.length <= 20 && !/\s/.test(text)) return text
+  if (text.length <= 16 && !/\s/.test(text)) return text
   const at = text.lastIndexOf("@")
   const local = at > 0 ? text.slice(0, at + 1) : text
   const parts = [
