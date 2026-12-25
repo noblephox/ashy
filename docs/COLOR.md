@@ -312,7 +312,7 @@ From the degree, every accent gets the same treatment:
   default.
 - **Tuning the whole set** is one knob, `ACCENT_STEP`: lower is lighter and softer, higher is
   deeper. Tuning one accent means moving its degree, never its lightness or chroma.
-- **A filled button has a hollow line in it** (`fill-ring`, `app/kit.css`): `1px` of the fill, `1px` that shows whatever
+- **A filled button has a hollow line in it** (`fill-ring`, `app/kit.css`): `1.5px` of the fill, `1.5px` that shows whatever
   the button stands on, then the fill. It needs no colour of its own, so it is right on every ground and in every accent. Other filled marks (badges, ticked
   boxes and radios, the switch track, calendar days, dots) have a transparent border and the fill runs under it. Never a line in the full fill colour (lint bans `border-primary`, `ring-primary`,
   `inset-ring-primary`). `--primary-edge` is
@@ -379,7 +379,7 @@ neutral or show a status (see Charts).
 | `--*-label` (bare KPI/delta/meter/phone-row values without a pill; `--on-card-*-label`, `--on-page-*-label`, `--on-quiet-*-label`) | `STATUS_LABEL` — Light: **4.5:1** AA at `0.24` chroma with shifted clean hues (`danger 22°`, `warn 48°`, `ok 152°`, `info 256°`), solved separately for card/row, page, and quiet blocks (`--on-quiet-*-label`); Dark: **8.2:1** at `1.3×` the text-step chroma | **4.5:1** | **8.2:1** |
 | `--*-icon` (a status icon beside a plain word: `StatusText`, filter options, a copy's tick; `--on-card-*-icon`, `--on-page-*-icon`, `--on-quiet-*-icon`) | Light: `STATUS_LABEL.light`'s clean hues & `0.24` chroma at the solid's lightness, deeper where 3:1 asks (solved per card/row, page, and quiet grounds `--on-quiet-*-icon`). Dark: the label. **Copy ticks (`CopyButton` / `CodeBlockCopyButton`) use green `text-ok-icon` ONLY on neutral buttons over neutral surfaces; on colored/status buttons (`default`, `destructive`, `outline-danger`, `ghost-danger`) and inside status frames (`bg-*-bg`) the tick inherits `text-current` (matching button ink — near-black/white on primary, `--danger-fg` on danger buttons and frames) so green never clashes on colored backgrounds.** | **3:1** | the label |
 | `--*-bg` (wash) | Light: the curve at `480` (`STATUS_WASH_STEP`), Dark: the solid (`STATUS_STEP`), laid over `--status-ground` until it stands `STATUS_WASH` off the card. Light's is mixed over white card (`--clean-a: 100%`) so a lit row or tinted page cannot dirty a badge; Dark's wash is laid in place | 1.18 | 1.26 |
-| `--chart-*` (**the one set for everything filled with a status**: donuts, bars, meters, day cells, chart lines, legend squares and status dots, `TONE_DOT`) | `STATUS_FILL`: a soft, bright family set by lightness, chroma and hue, a few degrees off the text's hues so the four part for colour-blind readers. Always paired with legends/labels/values | on a card: danger ≥ 3:1, the others ≥ 2:1 | ≥ 3:1 (today 6.5 to 10.6) |
+| `--chart-*` (**the one set for everything filled with a status**: donuts, bars, meters, day cells, chart lines, legend squares and status dots, `TONE_DOT`) | `STATUS_FILL`: a bright family, softer in Light and fuller in Dark, set by lightness, chroma and hue, a few degrees off the text's hues so the four part for colour-blind readers. Always paired with legends/labels/values | on a card: danger ≥ 3:1, the others ≥ 2:1 | ≥ 3:1 (today 5.3 to 10.0) |
 
 - **Curve-derived per mode**: Light and Dark share the same four degrees (`STATUS_HUES`) on the Tailwind curve; Dark sits brighter (`STATUS_TEXT` 9:1, `STATUS_STEP` 350, `STATUS_WASH` 1.26) because coloured text and fills read dimmer on dark at the same ratio.
 - **Critical is always darker than Warning**: Critical sits ≥ 0.08 lightness below Warning and > 0.15 apart in OKLab in both modes, so the two part for colour-blind readers too.
@@ -399,8 +399,8 @@ neutral or show a status (see Charts).
   `--syntax-string`, `--syntax-number`, `--syntax-fn`, search `--search-match*`, in `app/kit.css`), so a keyword
   never reads as info or a number as a warning.
 - Today: Light danger `#ed0027` (text `#b9001c`, label `#e20033`, chart `#ec6b6e`, button edge `#ff7c74`), warn `#da7e00` (text `#884c00`, label `#ba5200`, chart `#f1a547`), ok `#00a95d`
-  (text `#006938`, label `#008241`, chart `#6ac999`), info `#0076fc` (text `#0056bd`, label `#006edd`, chart `#81b0f0`). Dark danger `#ff5f5b` (text `#fcb6b0`, label `#ffb3ac`, chart `#f38181`, button edge `#c24240`), warn
-  `#ffa54c` (text `#f5bc8b`, label `#ffb777`, chart `#fcc477`), ok `#50e890` (text `#86dea4`, label `#62dd91`, chart `#86d9b0`), info `#7ab0ff` (text `#a8c9fb`, label `#a3c8ff`, chart `#8cb7f0`).
+  (text `#006938`, label `#008241`, chart `#6ac999`), info `#0076fc` (text `#0056bd`, label `#006edd`, chart `#81b0f0`). Dark danger `#ff5f5b` (text `#fcb6b0`, label `#ffb3ac`, chart `#fe6369`, button edge `#c24240`), warn
+  `#ffa54c` (text `#f5bc8b`, label `#ffb777`, chart `#ffb545`), ok `#50e890` (text `#86dea4`, label `#62dd91`, chart `#5bd5a0`), info `#7ab0ff` (text `#a8c9fb`, label `#a3c8ff`, chart `#73adfa`).
 
 ### Charts: neutral, or a status
 

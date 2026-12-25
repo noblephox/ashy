@@ -16,7 +16,7 @@ const tokens = (cls: string) => cls.split(/\s+/)
 describe("control family", () => {
   it("a filled button has a hollow line, an outlined one its fill under the edge (fifth look 1 and 2)", () => {
     const filled = tokens(cn(buttonVariants({ variant: "default" })))
-    for (const token of ["fill-ring", "border-2", "bg-clip-padding"])
+    for (const token of ["fill-ring", "border-(length:--fill-edge)", "bg-clip-padding"])
       expect(filled).toContain(token)
     expect(filled).not.toContain("border")
     // Beside a clipped fill the ground shows as a dark line in the corners.

@@ -6022,7 +6022,7 @@
   --danger-lit-a: 12.7%;
   --danger-on-a: 20.3%;
   --danger-box-input: oklch(0.54 0.0615 25); /* #8f615d */
-  --chart-danger: oklch(0.73 0.14 21); /* #f38181 */
+  --chart-danger: oklch(0.7 0.189 21); /* #fe6369 */
   --danger-edge: oklch(from oklch(0.694 0.1959 25) l c h / 35%);
   --danger: oklch(0.694 0.1959 25); /* #ff5f5b */
   --danger-line: oklch(from oklch(0.694 0.1959 25) l c h / 100%);
@@ -6045,7 +6045,7 @@
   --warn-lit-a: 9.1%;
   --warn-on-a: 17.3%;
   --warn-box-input: oklch(0.54 0.0685 62); /* #8c6644 */
-  --chart-warn: oklch(0.855 0.115 74); /* #fcc477 */
+  --chart-warn: oklch(0.825 0.15 74); /* #ffb545 */
   --warn-edge: oklch(from oklch(0.795 0.1477 62) l c h / 35%);
   --ok: oklch(0.829 0.1778 154); /* #50e890 */
   --ok-fg: oklch(0.83 0.1188 154); /* #86dea4 */
@@ -6063,7 +6063,7 @@
   --ok-lit-a: 8.0%;
   --ok-on-a: 16.3%;
   --ok-box-input: oklch(0.528 0.0891 154); /* #3d7a53 */
-  --chart-ok: oklch(0.82 0.1 162); /* #86d9b0 */
+  --chart-ok: oklch(0.79 0.135 162); /* #5bd5a0 */
   --ok-edge: oklch(from oklch(0.829 0.1778 154) l c h / 35%);
   --info: oklch(0.752 0.1281 258); /* #7ab0ff */
   --info-fg: oklch(0.83 0.0792 258); /* #a8c9fb */
@@ -6081,7 +6081,7 @@
   --info-lit-a: 9.8%;
   --info-on-a: 17.9%;
   --info-box-input: oklch(0.536 0.0594 258); /* #586f90 */
-  --chart-info: oklch(0.77 0.095 256); /* #8cb7f0 */
+  --chart-info: oklch(0.74 0.128 256); /* #73adfa */
   --info-edge: oklch(from oklch(0.752 0.1281 258) l c h / 35%);
 }
 

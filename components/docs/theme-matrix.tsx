@@ -66,7 +66,7 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
         <div className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="fill-ring relative inline-flex h-6 items-center rounded-md border-2 border-transparent bg-primary bg-clip-padding px-2 text-xs font-medium text-primary-foreground"
+            className="fill-ring relative inline-flex h-6 items-center rounded-md border-(length:--fill-edge) border-transparent bg-primary bg-clip-padding px-2 text-xs font-medium text-primary-foreground"
           >
             Primary
           </span>

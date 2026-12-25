@@ -837,16 +837,24 @@ textarea:-webkit-autofill:focus {
    The control must be positioned (Button is `relative`). Neighbours keep
    8px apart (or 40px pitch) so two hit areas never overlap; guarded by
    e2e/touch-targets.spec.ts. */
-/* A filled button's edge: 1px of the fill, a 1px gap that shows whatever the
-   button stands on, then the fill. The element is `relative border-2` with a clear
-   border and its fill clipped to the padding box, so the fill's corners run
-   along the ring's; the ring is drawn on the border box and takes its corners. */
+/* A filled button's edge: 1.5px of the fill, a 1.5px gap that shows whatever the
+   button stands on, then the fill. The element is `relative` with a clear border
+   (`border-(length:--fill-edge)`) and its fill clipped to the padding box, so the
+   fill's corners run along the ring's; the ring is drawn on the border box and
+   takes its corners. A screen of whole pixels gets 1px and 1px: it would draw
+   1.5 as 1 beside a gap of 2. */
 @utility fill-ring {
+  --fill-line: 1.5px;
+  --fill-edge: 3px;
+  @media (max-resolution: 1.49dppx) {
+    --fill-line: 1px;
+    --fill-edge: 2px;
+  }
   &::before {
     content: "";
     position: absolute;
-    inset: -2px;
-    border: 1px solid var(--primary);
+    inset: calc(var(--fill-edge) * -1);
+    border: var(--fill-line) solid var(--primary);
     border-radius: inherit;
     pointer-events: none;
     transition: border-color var(--transition-duration-150) var(--ease-out);
