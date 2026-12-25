@@ -1,11 +1,15 @@
 "use client"
 
-import { useMemo, useRef } from "react"
+import { useMemo, useRef, useState } from "react"
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field"
 import { MinusIcon, PlusIcon } from "lucide-react"
 
+import { useFormFieldCheck, useFormFieldReset } from "@/components/kit/form-state"
+import { FieldError } from "@/components/ui/field"
 import { useIsomorphicLayoutEffect } from "@/hooks/use-isomorphic-layout-effect"
 import { ashyMeta } from "@/lib/ashy-meta"
+import { formatNumber } from "@/lib/format"
+import { groupSign, readNumber } from "@/lib/read-number"
 import { TOUCH_FIELD } from "@/lib/touch-field"
 import { cn } from "@/lib/utils"
 
@@ -38,10 +42,32 @@ export interface NumberFieldProps {
   className?: string
 }
 
+/** What was typed since the field last printed its value. */
+type Draft = {
+  /** The text in the box. */
+  text: string
+  /** What Base UI is told instead: the same number in its own spelling. */
+  read: string
+  /** Why the text is not taken, if it is not. */
+  problem: string | null
+}
+
+/** The part of `next` that `before` did not have. */
+function inserted(before: string, next: string): string {
+  const most = Math.min(before.length, next.length)
+  let start = 0
+  while (start < most && before[start] === next[start]) start++
+  let end = 0
+  while (end < most - start && before.at(-1 - end) === next.at(-1 - end)) end++
+  return next.slice(start, next.length - end)
+}
+
 /**
  * Numeric input built on Base UI `NumberField` with theme-matched stepper
  * controls, keyboard arrow stepping (Shift = largeStep, Alt = smallStep), and
  * min/max clamping — replacing raw `<input type="number">` OS steppers.
+ * Typed and pasted text is read alike (`lib/read-number.ts`): "2 500 ms",
+ * "−3", "0,5". What is not a number leaves the value as it was and says so.
  * As wide as its longest accepted number needs (`min` / `max` + `unit`, 160px
  * at least). A form (`FieldRow`, `FieldGroup`) sets its width (`--field-w`), so
  * it ends where its neighbours do; a phone gives it the full width.
@@ -116,6 +142,139 @@ export function NumberField({
     [integerOnly, format]
   )
 
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [refused, setRefused] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  /** The text before the first edit: what a refused one goes back to. */
+  const startRef = useRef<string | null>(null)
+  /** The group signs in the box are the field's own, not typed. */
+  const ownGroupsRef = useRef(true)
+  const caretRef = useRef<number | null>(null)
+  useIsomorphicLayoutEffect(() => {
+    if (caretRef.current === null) return
+    inputRef.current?.setSelectionRange(caretRef.current, caretRef.current)
+    caretRef.current = null
+  })
+
+  const settle = () => {
+    setDraft(null)
+    startRef.current = null
+    ownGroupsRef.current = true
+  }
+  const readText = (text: string, ownGroups = false) =>
+    readNumber(text, {
+      locale: ashyMeta.numbers.locale,
+      format: resolvedFormat,
+      unit,
+      ownGroups,
+    })
+  /** What is wrong with a text, given what was read from it. */
+  const problemOf = (text: string, read: string | null, kept: string) => {
+    const still = kept ? `; ${kept} is still set` : ""
+    if (read === null) {
+      const line = text.replace(/\s+/g, " ").trim()
+      return `"${line.length > 24 ? `${line.slice(0, 24)}...` : line}" is not a number${still}`
+    }
+    return read.startsWith("-") && min !== undefined && min >= 0
+      ? `Must be ${formatNumber(min)} or more${still}`
+      : null
+  }
+  const refuse = (problem: string) => {
+    setRefused(problem)
+    settle()
+  }
+  useFormFieldCheck(() => {
+    if (!draft?.problem) return null
+    refuse(draft.problem)
+    return draft.problem
+  })
+  useFormFieldReset(() => {
+    setRefused(null)
+    settle()
+  })
+
+  /** Base UI's input, told what the text means instead of the text. */
+  const renderInput = (props: React.ComponentProps<"input">) => {
+    const printed = String(props.value ?? "")
+    const shown = draft && draft.read === printed ? draft.text : printed
+    const sign = groupSign(ashyMeta.numbers.locale)
+    const take = (
+      text: string,
+      ownGroups: boolean,
+      nativeEvent: Event
+    ) => {
+      const start = (startRef.current ??= printed)
+      ownGroupsRef.current = ownGroups
+      const empty = text.trim() === ""
+      const figure = empty ? "" : readText(text, ownGroups)
+      const problem = empty ? null : problemOf(text, figure, start)
+      // Until it can be read, the value is the one before the edit.
+      const read = problem || figure === null ? start : figure
+      setRefused(null)
+      setDraft({ text, read, problem })
+      props.onChange?.({
+        nativeEvent,
+        currentTarget: { value: read },
+        target: { value: read },
+      } as React.ChangeEvent<HTMLInputElement>)
+    }
+    return (
+      <input
+        {...props}
+        value={shown}
+        onChange={(event) => {
+          const text = event.currentTarget.value
+          const typed = inserted(shown, text)
+          take(
+            text,
+            ownGroupsRef.current && !typed.includes(sign),
+            event.nativeEvent
+          )
+        }}
+        onPaste={(event) => {
+          if (event.defaultPrevented || readOnly || disabled) return
+          event.preventDefault()
+          const pasted = event.clipboardData.getData("text/plain")
+          if (!pasted.trim()) return
+          const { selectionStart, selectionEnd } = event.currentTarget
+          const from = selectionStart ?? shown.length
+          const before = shown.slice(0, from)
+          const after = shown.slice(selectionEnd ?? from)
+          // Read by itself first: "2 500" put behind a "1" is 12500.
+          const piece = readText(pasted) ?? pasted.trim()
+          const text = before + piece + after
+          const ownGroups = ownGroupsRef.current && !piece.includes(sign)
+          const problem = problemOf(
+            before || after ? text : pasted,
+            readText(text, ownGroups),
+            shown
+          )
+          if (problem) {
+            setRefused(problem)
+            return
+          }
+          caretRef.current = from + piece.length
+          // The paste itself was stopped, so it counts as typing.
+          take(text, ownGroups, new Event("input"))
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && draft?.problem) {
+            // The form is not sent with a number nobody typed.
+            event.preventDefault()
+            refuse(draft.problem)
+            return
+          }
+          props.onKeyDown?.(event)
+        }}
+        onBlur={(event) => {
+          if (draft?.problem) setRefused(draft.problem)
+          settle()
+          props.onBlur?.(event)
+        }}
+      />
+    )
+  }
+
   const autoMinWidth = useMemo(() => {
     const candidates = [min, max, value, defaultValue].filter(
       (n): n is number => typeof n === "number" && Number.isFinite(n)
@@ -153,7 +312,13 @@ export function NumberField({
       name={name}
       value={value}
       defaultValue={defaultValue}
-      onValueChange={(next) => onValueChange?.(next)}
+      onValueChange={(next, details) => {
+        if (!details.reason.startsWith("input-")) {
+          setRefused(null)
+          settle()
+        }
+        onValueChange?.(next)
+      }}
       min={min}
       max={max}
       step={effectiveStep}
@@ -199,6 +364,8 @@ export function NumberField({
         </NumberFieldPrimitive.Decrement>
 
         <NumberFieldPrimitive.Input
+          ref={inputRef}
+          render={renderInput}
           data-slot="number-field-input"
           placeholder={placeholder}
           aria-invalid={invalid || undefined}
@@ -231,6 +398,11 @@ export function NumberField({
           <PlusIcon className="size-3.5" aria-hidden />
         </NumberFieldPrimitive.Increment>
       </NumberFieldPrimitive.Group>
+      {refused ? (
+        <FieldError className="mt-1.5">
+          {refused}
+        </FieldError>
+      ) : null}
     </NumberFieldPrimitive.Root>
   )
 }

@@ -1,0 +1,180 @@
+import { useState } from "react"
+import { fireEvent, render, screen } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+
+import { NumberField } from "@/components/kit/number-field"
+import { QueryFilters } from "@/components/kit/query-filters"
+import type { FilterRule } from "@/lib/filter-engine"
+import { formatNumber } from "@/lib/format"
+import { readNumber } from "@/lib/read-number"
+
+const NBSP = "\u00a0"
+const NARROW = "\u202f"
+const THIN = "\u2009"
+
+/** What is typed or pasted, and the number it is (null: refused). */
+const CASES: [text: string, value: number | null][] = [
+  ["2500", 2500],
+  ["2 500", 2500],
+  [`2${NBSP}500`, 2500],
+  [`2${NARROW}500`, 2500],
+  [`2${THIN}500`, 2500],
+  ["1 234 567", 1234567],
+  ["  2500 ", 2500],
+  ["2500\r\n", 2500],
+  ["2 500 ms", 2500],
+  ["2,500ms", 2500],
+  ["2500 MS", 2500],
+  ["+2500", 2500],
+  ["-300", -300],
+  ["\u2212300", -300],
+  ["\u2212 2 500 ms", -2500],
+  ["1,395", 1395],
+  ["1,234,567", 1234567],
+  ["1,395.5", 1395.5],
+  ["0.5", 0.5],
+  [".5", 0.5],
+  ["0,5", 0.5],
+  ["12,50", 12.5],
+  ["2500,75", 2500.75],
+  ["0,125", 0.125],
+  ["1 234,567", 1234.567],
+  ["1.500,75", 1500.75],
+  ["1.500.000", 1500000],
+  ["2'500", 2500],
+  ["007", 7],
+  ["12 34", null],
+  ["1,2,3", null],
+  ["1,395,5", null],
+  ["1.2.3", null],
+  ["1-2", null],
+  ["1e3", null],
+  ["2.5k", null],
+  ["3 s", null],
+  ["$900", null],
+  ["42%", null],
+  ["10:30", null],
+  ["abc", null],
+  ["-", null],
+]
+
+const valueOf = (read: string | null) => (read === null ? null : Number(read))
+
+describe("readNumber", () => {
+  it.each(CASES)("%j", (text, value) => {
+    expect(valueOf(readNumber(text, { locale: "en-US", unit: "ms" }))).toBe(value)
+  })
+
+  it("reads what a locale prints, and takes the field's own groups wherever they stand", () => {
+    for (const locale of ["en-US", "en-IN", "de-DE", "de-CH", "fr-FR", "sv-SE"])
+      for (const value of [0.5, 1395, 12345678, -1234567.25]) {
+        const read = readNumber(formatNumber(value, {}, { locale, groupSeparator: null }), { locale })
+        expect(read?.replace(",", "."), `${locale} ${value}`).toBe(String(value))
+      }
+    expect(readNumber("1,395", { locale: "de-DE" })).toBe("1,395")
+    expect(readNumber("25,00", { locale: "en-US", ownGroups: true })).toBe("2500")
+    expect(readNumber("2 870", { locale: "en-US" })).toBe("2870")
+  })
+})
+
+const field = () => screen.getByRole<HTMLInputElement>("textbox")
+const paste = (input: HTMLInputElement, text: string) => {
+  input.focus()
+  input.setSelectionRange(0, input.value.length)
+  fireEvent.paste(input, { clipboardData: { getData: () => text } })
+}
+const type = (input: HTMLInputElement, text: string) => {
+  input.focus()
+  fireEvent.change(input, { target: { value: "" } })
+  for (let end = 1; end <= text.length; end++)
+    fireEvent.change(input, { target: { value: text.slice(0, end) } })
+}
+
+describe("NumberField", () => {
+  for (const [how, enter] of [["pasted", paste], ["typed", type]] as const)
+    it.each(CASES)(`${how} %j`, (text, value) => {
+      const onValueChange = vi.fn()
+      render(
+        <NumberField aria-label="Timeout" unit="ms" defaultValue={42} onValueChange={onValueChange} />
+      )
+      enter(field(), text)
+      fireEvent.blur(field())
+      expect(field().value).toBe(new Intl.NumberFormat("en-US").format(value ?? 42))
+      if (value === null) {
+        expect(screen.getByRole("alert")).toHaveTextContent("is not a number; 42 is still set")
+        if (how === "pasted") expect(onValueChange).not.toHaveBeenCalled()
+        else expect(onValueChange).toHaveBeenLastCalledWith(42)
+      } else {
+        expect(screen.queryByRole("alert")).toBeNull()
+        expect(onValueChange).toHaveBeenLastCalledWith(value)
+      }
+    })
+
+  it("keeps its own group signs as such while digits are edited", () => {
+    render(<NumberField aria-label="Records" defaultValue={25000} />)
+    expect(field().value).toBe("25,000")
+    fireEvent.change(field(), { target: { value: "25,00" } })
+    fireEvent.blur(field())
+    expect(field().value).toBe("2,500")
+    fireEvent.change(field(), { target: { value: "2,5007" } })
+    fireEvent.blur(field())
+    expect(field().value).toBe("25,007")
+  })
+
+  it("pastes at the cursor, and refuses a negative where none fits", () => {
+    render(<NumberField aria-label="Timeout" defaultValue={12} min={0} />)
+    field().focus()
+    field().setSelectionRange(2, 2)
+    fireEvent.paste(field(), { clipboardData: { getData: () => "2 500" } })
+    expect(field().selectionStart).toBe(6)
+    fireEvent.blur(field())
+    expect(field().value).toBe("122,500")
+    paste(field(), "\u22125")
+    expect(field().value).toBe("122,500")
+    expect(screen.getByRole("alert")).toHaveTextContent("Must be 0 or more; 122,500 is still set")
+    // The next edit takes the message away.
+    fireEvent.change(field(), { target: { value: "7" } })
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("steps from what was typed, and Enter sends no text that is not a number", () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault())
+    render(
+      <form onSubmit={onSubmit}>
+        <NumberField aria-label="Rate" defaultValue={3} />
+      </form>
+    )
+    type(field(), "0,5")
+    fireEvent.keyDown(field(), { key: "ArrowUp" })
+    expect(field().value).toBe("1.5")
+    type(field(), "1,2,3")
+    expect(fireEvent.keyDown(field(), { key: "Enter" })).toBe(false)
+    expect(field().value).toBe("1.5")
+    expect(screen.getByRole("alert")).toHaveTextContent('"1,2,3" is not a number; 1.5 is still set')
+  })
+})
+
+it("a filter's number reads the same text", () => {
+  let latest: FilterRule[] = []
+  function Harness() {
+    const [rules, setRules] = useState<FilterRule[]>([
+      { id: "r1", field: "rate", operator: "gt", values: [] },
+    ])
+    latest = rules
+    return (
+      <QueryFilters
+        fields={[{ id: "rate", label: "Rate", kind: "number", unit: "%" }]}
+        rules={rules}
+        onChange={setRules}
+      />
+    )
+  }
+  render(<Harness />)
+  fireEvent.click(screen.getByRole("button", { name: /^Rate value:/ }))
+  const input = document.querySelector<HTMLInputElement>("[data-slot=number-field-input]")!
+  paste(input, "abc")
+  expect(screen.getByRole("alert")).toHaveTextContent('"abc" is not a number')
+  paste(input, "5\u202f000,5 %")
+  fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+  expect(latest[0].values).toEqual(["5000.5"])
+})

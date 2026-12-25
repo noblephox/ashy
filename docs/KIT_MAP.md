@@ -242,6 +242,7 @@ Cross-cutting typography primitives, utilities, and CSS rules (`docs/DESIGN_GUID
 | `components/ui/label.tsx` | Unified `text-sm leading-5 font-medium select-none` form label baseline shared with `FieldLabel`, `FieldTitle`, and `FieldLegend variant="label"` | `tests/layouts-2.test.tsx` |
 | `components/ui/slider.tsx` | Exports canonical `SliderValue` readout (`shrink-0 text-sm text-muted-foreground tabular-nums max-sm:text-base pointer-coarse:text-base`) paired beside slider tracks (`w-11 text-right`) | `e2e/form-fields.spec.ts` |
 | `lib/format.ts` | Locale-safe number/date/duration formatting (`DASH` `—`, Unicode minus `−`) plus shared `isNumericValue()` guard (digits present, no word-hyphen) preventing widened hyphens on slugs in mixed string/number slots | `tests/format.test.ts` |
+| `lib/read-number.ts` | Reads a typed or pasted number (`readNumber`), the counterpart of `lib/format.ts`; used by `NumberField` |
 | `lib/touch-field.ts` | `TOUCH_INPUT_TEXT` (`max-sm:text-base pointer-coarse:text-base`) guarantees `16px` text on every editable `<input>`/`<textarea>` even outside `<Field>` (preventing iOS Safari zoom), while `TOUCH_FIELD`/`TOUCH_SELECT` scope `40px` height to `in-data-[slot=field]` and action buttons stay `14px` | `e2e/touch-targets.spec.ts`, `e2e/form-fields.spec.ts` |
 
 ## Studio

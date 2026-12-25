@@ -512,3 +512,33 @@ test("a switch stands right before its label, on its line, and the space between
     await expect(control).not.toHaveAttribute("aria-checked", was!)
   }
 })
+
+test("a pasted number is the number that was copied", async ({ page }) => {
+  await page.goto("/demo/items/item-001/edit")
+  await page.waitForLoadState("networkidle")
+  const timeout = page.locator("#item-timeout")
+  const before = await timeout.inputValue()
+  const paste = async (text: string) => {
+    await timeout.click()
+    await timeout.press("ControlOrMeta+a")
+    await timeout.evaluate((input, copied) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData("text/plain", copied)
+      input.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        })
+      )
+    }, text)
+  }
+  // Refused: the field keeps its number and says why.
+  await paste("12 34")
+  await expect(timeout).toHaveValue(before)
+  await expect(page.getByText(/^"12 34" is not a number/)).toBeVisible()
+  await paste("2\u202f500 ms\n")
+  await timeout.press("Tab")
+  await expect(timeout).toHaveValue("2,500")
+  await expect(page.getByText(/is not a number/)).toHaveCount(0)
+})
