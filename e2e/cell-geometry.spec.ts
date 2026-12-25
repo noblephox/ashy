@@ -8,6 +8,7 @@ import {
   auditRepeatedTitles,
   auditRowCursors,
   settle,
+  waitForHydration,
 } from "./audit"
 import { ALL_ROUTES } from "./routes"
 
@@ -81,6 +82,7 @@ test("the audit sees a chip 3px wider than its folded list, not the list's room 
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto("/demo/executions", { waitUntil: "networkidle" })
+  await waitForHydration(page.locator("#main tbody").first())
   await settle(page)
   expect(await auditCells(page)).toEqual([])
   const wide = page

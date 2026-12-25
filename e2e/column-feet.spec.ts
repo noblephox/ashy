@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
+import { waitForHydration } from "./audit"
+
 /**
  * Cards in columns side by side end on one line (MainAside, FormGrid,
  * SplitRow, CardGrid): the last card of the shorter column grows to the foot
@@ -96,6 +98,8 @@ test("the message of an empty table stands in the middle of its card, stretched 
     ["/demo/items?q=zzzz", 112],
   ] as const) {
     await page.goto(route, { waitUntil: "networkidle" })
+    // Until then it stands twice in the page, for a phone and for a desktop.
+    await waitForHydration(page.locator("#main"))
     const text = page.getByText(/^No .* match these filters\.$/)
     await expect(text).toBeVisible()
     const at = await text.evaluate((el) => {

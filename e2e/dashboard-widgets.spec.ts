@@ -234,6 +234,11 @@ test("a chart or a ranked list fills a card stretched to its neighbour, and lets
   ]) {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(route, { waitUntil: "networkidle" })
+    // Five checks are as tall as the neighbour: a short list has to stretch.
+    await page.addStyleTag({
+      content:
+        "[data-slot=ranked-list] [role=row]:nth-child(n + 3) { display: none }",
+    })
     const card = page.locator("[data-widget=chart-card]", { hasText: title })
     const under = () =>
       card.evaluate(
