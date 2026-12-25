@@ -17,3 +17,11 @@ test("the audit log counts one group and one run as one", async () => {
   const said = store.listSystemAudit({ sort: "-at" }).items.map((row: { summary: string }) => row.summary)
   expect(said.filter((text: string) => /\b1 (alert groups|executions)\b/.test(text))).toEqual([])
 })
+
+test("Resume on many items leaves those that were not paused", async () => {
+  const store = await load("app/demo/_lib/store.ts")
+  store.resetDemoStore()
+  const res = store.bulkActionItems(["item-001", "item-010", "item-007"], "resume", "Elena Vance")
+  expect(res.succeeded).toEqual(["item-007"])
+  expect(store.getItem("item-010").status).toBe("failed")
+})

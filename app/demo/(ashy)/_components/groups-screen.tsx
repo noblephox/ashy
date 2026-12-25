@@ -7,7 +7,7 @@ import {
   GROUPS_TABLE_KEY,
   GROUP_STATUS_MAP,
 } from "@/app/demo/_lib/fleet-entities"
-import { healthTone } from "@/app/demo/_lib/levels"
+import { healthTone, incidentTone } from "@/app/demo/_lib/levels"
 import {
   FLEET_REGIONS,
   GROUP_STATUSES,
@@ -208,7 +208,7 @@ export function GroupsScreen({ initial: groups }: { initial: AlertGroup[] }) {
               {
                 label: "Incidents",
                 value: formatNumber(group.openIncidents),
-                tone: group.openIncidents > 0 ? "danger" : "muted",
+                tone: incidentTone(group),
               },
               {
                 label: "Streams",

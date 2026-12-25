@@ -18,7 +18,7 @@ import {
   GROUP_STATUS_MAP,
 } from "@/app/demo/_lib/fleet-entities"
 import type { AlertGroup, ReportStream } from "@/app/demo/_lib/fleet-types"
-import { healthFigure, healthTone } from "@/app/demo/_lib/levels"
+import { healthFigure, healthTone, incidentTone } from "@/app/demo/_lib/levels"
 import { CappedList } from "@/components/kit/capped-list"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { Definition, DefinitionList } from "@/components/kit/definition"
@@ -202,7 +202,7 @@ export function GroupDetailScreen({
             {
               label: "Incidents",
               value: group.openIncidents,
-              tone: group.openIncidents > 0 ? "danger" : "muted",
+              tone: incidentTone(group),
             },
             {
               label: "Updated",

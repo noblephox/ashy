@@ -699,7 +699,40 @@ function syncGroupFigures(
     const members = streams.filter((s) => s.groupId === group.id)
     group.matchedStreams = members.length
     group.openIncidents = members.filter((s) => s.level !== "ok").length
+    group.criticalIncidents = members.filter(
+      (s) => s.level === "critical"
+    ).length
     group.healthPct = average(members.map((s) => s.healthPct))
+  }
+}
+
+/** The error rate from which a group's policy calls a stream critical. */
+function errorLimit(
+  policies: readonly FleetPolicy[],
+  policyId: string | undefined
+): number {
+  const entries = policies.find((p) => p.id === policyId)?.entries
+  return (
+    entries?.find((e) => e.checkSlug === "error_rate")?.criticalThreshold ??
+    DEFAULT_THRESHOLDS.error_rate.crit
+  )
+}
+
+/** The error rates below are drawn for BasePolicy; under another limit they scale with it. */
+function rateUnder(limit: number, rate: number): number {
+  return Math.round(rate * (limit / DEFAULT_THRESHOLDS.error_rate.crit) * 100) / 100
+}
+
+/** A stream with the limit its group's policy sets now: policies change. */
+function withItsLimit(stream: ReportStream): ReportStream {
+  const { groups, policies } = getStore()
+  const threshold = errorLimit(
+    policies,
+    groups.find((g) => g.id === stream.groupId)?.policyId
+  )
+  return {
+    ...stream,
+    trend: stream.trend.map((point) => ({ ...point, threshold })),
   }
 }
 
@@ -790,6 +823,7 @@ function buildInitialFleetState(): FleetState {
     // From the group's streams, once they exist (`syncGroupFigures`).
     matchedStreams: 0,
     openIncidents: 0,
+    criticalIncidents: 0,
     healthPct: 100,
     updatedAt: isoOffset(18 + i * 74),
     reEvalJob: {
@@ -990,13 +1024,16 @@ function buildInitialFleetState(): FleetState {
       }
     })
 
+    const limit = errorLimit(policies, grp.policyId)
     const records24h = Math.round(45_000 + rand() * 290_000)
-    const errorRate24h =
+    const errorRate24h = rateUnder(
+      limit,
       level === "critical"
-        ? Math.round((5.8 + rand() * 6) * 100) / 100
+        ? 5.8 + rand() * 6
         : level === "warn"
-          ? Math.round((2.1 + rand() * 1.8) * 100) / 100
-          : Math.round(rand() * 0.5 * 100) / 100
+          ? 2.1 + rand() * 1.8
+          : rand() * 0.5
+    )
     const p95Ms = Math.round(140 + rand() * (level === "critical" ? 560 : 210))
 
     // The last day of the trend is the last 24 hours: the same three figures.
@@ -1004,7 +1041,7 @@ function buildInitialFleetState(): FleetState {
       const daysAgo = 13 - d
       const base = {
         day: dateOffset(daysAgo),
-        threshold: 5.0,
+        threshold: limit,
       }
       if (daysAgo === 0)
         return {
@@ -1024,7 +1061,7 @@ function buildInitialFleetState(): FleetState {
         ),
         errorRate: spike
           ? Math.round(errorRate24h * 88) / 100
-          : Math.round((0.4 + rand() * 1.4) * 100) / 100,
+          : rateUnder(limit, 0.4 + rand() * 1.4),
         latencyMs: spike
           ? Math.round(p95Ms * 0.92)
           : Math.round(Math.min(p95Ms, 320) * (0.8 + rand() * 0.25)),
@@ -1515,6 +1552,7 @@ export function createGroup(
     // No stream has been matched to a new group yet.
     matchedStreams: 0,
     openIncidents: 0,
+    criticalIncidents: 0,
     healthPct: 100,
     updatedAt: demoNow(),
     reEvalJob: {
@@ -1827,7 +1865,9 @@ export function getGroupReport(groupId: string): {
   const store = getStore()
   const group = store.groups.find((g) => g.id === groupId)
   if (!group) return null
-  const streams = store.streams.filter((s) => s.groupId === groupId)
+  const streams = store.streams
+    .filter((s) => s.groupId === groupId)
+    .map(withItsLimit)
   return {
     group,
     streams,
@@ -1836,7 +1876,8 @@ export function getGroupReport(groupId: string): {
 }
 
 export function getStreamReport(streamId: string): ReportStream | undefined {
-  return getStore().streams.find((s) => s.id === streamId)
+  const stream = getStore().streams.find((s) => s.id === streamId)
+  return stream && withItsLimit(stream)
 }
 
 export function resetStreamBaseline(
@@ -1853,7 +1894,11 @@ export function resetStreamBaseline(
   if (stream.level === "critical") {
     stream.level = "warn"
     stream.healthPct = Math.max(stream.healthPct, 90.4)
-    stream.errorRate24h = Math.min(stream.errorRate24h, 3.9)
+    const group = store.groups.find((g) => g.id === stream.groupId)
+    stream.errorRate24h = Math.min(
+      stream.errorRate24h,
+      rateUnder(errorLimit(store.policies, group?.policyId), 3.9)
+    )
     syncGroupFigures(store.groups, store.streams)
   }
   const latestTrend = stream.trend.at(-1)
@@ -1872,7 +1917,7 @@ export function resetStreamBaseline(
     resourceId: stream.id,
     summary: `Reset rolling baseline for ${stream.name} to ${stream.baselineVersion}`,
   })
-  return stream
+  return withItsLimit(stream)
 }
 
 export function listSchedules(params?: {

@@ -467,7 +467,7 @@ test("each event in an item's Recent activity shows its level as an icon and nam
     await expect(mark.locator("svg")).toBeVisible()
   expect(
     await feed.locator('[data-slot="activity-title"] .sr-only').allTextContents()
-  ).toEqual(["Warning: ", "Info: ", "Normal: "])
+  ).toEqual(["Warning: ", "Warning: ", "Info: ", "Normal: "])
 })
 
 test("an item's newest event is never cut on a phone: it takes a second line", async ({

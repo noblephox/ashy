@@ -764,6 +764,24 @@ function noticeActivity(
   })
 }
 
+/** What the log knows of an item after its newest event is its newest event. */
+function addNewerEvents(items: WorkspaceItem[], activity: AuditEntry[]) {
+  // Oldest first, so the newest ends up on top.
+  for (const entry of [...activity].reverse()) {
+    if (entry.targetKind !== "item") continue
+    const item = items.find((each) => each.id === entry.targetId)
+    if (!item || entry.at <= item.updatedAt) continue
+    item.updatedAt = entry.at
+    item.events.unshift({
+      id: `ev-${entry.id}`,
+      at: entry.at,
+      kind: entry.severity,
+      summary: entry.summary,
+      actor: entry.actor,
+    })
+  }
+}
+
 const DEFAULT_SETTINGS: DemoSettings = {
   workspaceName: "Workspace",
   refreshIntervalSec: 30,
@@ -944,6 +962,7 @@ function getStore(): DemoStoreState {
       ...noticeActivity(notifications, items),
       ...seedActivity(items, rules),
     ].sort((a, b) => b.at.localeCompare(a.at))
+    addNewerEvents(items, activity)
     g[STORE_KEY] = {
       items,
       rules,
@@ -1569,6 +1588,11 @@ export function bulkActionItems(
     }
     if (action === "pause" && existing?.status === "paused") {
       failed.push({ id, reason: "Already paused." })
+      continue
+    }
+    // Resume ends a pause; it mends nothing that failed.
+    if (action === "resume" && existing?.status !== "paused") {
+      failed.push({ id, reason: "Not paused." })
       continue
     }
     const res = transitionItem(id, action, actor)

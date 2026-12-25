@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 
 import {
   getGroupReport,
+  getPolicy,
   getReportsHub,
   getStreamReport,
   listExecutions,
@@ -18,8 +19,11 @@ import {
 import { LEVELS, levelOptions, levelRank } from "@/app/demo/_lib/levels"
 import {
   DEMO_NOW,
+  bulkActionItems,
   getItem,
+  getOverview,
   listActivity,
+  listItems,
   resetDemoStore,
 } from "@/app/demo/_lib/store"
 
@@ -51,6 +55,7 @@ function expectGroupsAgree() {
       group.id
     ).toEqual([at("ok"), at("warn"), at("critical")])
     expect(group.openIncidents, group.id).toBe(at("warn") + at("critical"))
+    expect(group.criticalIncidents, group.id).toBe(at("critical"))
     expect(days.at(-1)!.critical, group.id).toBe(
       streams.reduce((sum, s) => sum + s.days.at(-1)!.critical, 0)
     )
@@ -88,6 +93,90 @@ describe("demo data agrees with itself", () => {
           s.level === "critical"
         )
       }
+    }
+  })
+
+  it("a stream's limits are its group's policy's", () => {
+    const check = () => {
+      for (const group of listGroups()) {
+        const entry = getPolicy(group.policyId)!.entries.find(
+          (e) => e.checkSlug === "error_rate"
+        )!
+        for (const s of getGroupReport(group.id)!.streams) {
+          expect(getStreamReport(s.id)!.trend.at(-1)!.threshold, s.id).toBe(
+            entry.criticalThreshold
+          )
+          const level =
+            s.errorRate24h >= entry.criticalThreshold
+              ? "critical"
+              : s.errorRate24h >= entry.warnThreshold
+                ? "warn"
+                : "ok"
+          expect(level, s.id).toBe(s.level)
+          // No day before yesterday was critical by this check.
+          for (const point of s.trend.slice(0, -2))
+            expect(point.errorRate, s.id).toBeLessThan(point.threshold)
+        }
+      }
+    }
+    check()
+    for (const s of listGroups().flatMap((g) => getGroupReport(g.id)!.streams))
+      if (s.level === "critical") resetStreamBaseline(s.id, "Elena Vance")
+    check()
+  })
+
+  it("the sums of Overview, Reports, groups and streams agree", () => {
+    const check = () => {
+      const { items } = listItems({ pageSize: 200 })
+      const of = (status: string) =>
+        items.filter((i) => i.status === status).length
+      const { totals, byCategory, attentionTotal } = getOverview()
+      expect(totals.all).toBe(items.length)
+      expect([
+        totals.active,
+        totals.degraded,
+        totals.paused,
+        totals.failed,
+      ]).toEqual([of("active"), of("degraded"), of("paused"), of("failed")])
+      expect(totals.attention).toBe(of("failed") + of("degraded"))
+      expect(attentionTotal ?? totals.attention).toBe(totals.attention)
+      expect(byCategory.reduce((sum, c) => sum + c.count, 0)).toBe(totals.all)
+
+      const hub = getReportsHub()
+      const groups = listGroups()
+      const streams = groups.flatMap((g) => getGroupReport(g.id)!.streams)
+      const sum = (key: "openIncidents" | "criticalIncidents") =>
+        groups.reduce((all, g) => all + g[key], 0)
+      expect(streams).toHaveLength(hub.totals.streams)
+      expect(sum("openIncidents")).toBe(hub.totals.critical + hub.totals.warn)
+      expect(sum("criticalIncidents")).toBe(hub.totals.critical)
+      // What fired is what the calendars show.
+      for (const s of streams) {
+        const fired = (level: string) =>
+          s.topChecks
+            .filter((c) => c.level === level)
+            .reduce((all, c) => all + c.count, 0)
+        expect([fired("critical"), fired("warn")], s.id).toEqual([
+          s.days.reduce((all, d) => all + d.critical, 0),
+          s.days.reduce((all, d) => all + d.warn, 0),
+        ])
+      }
+      expectGroupsAgree()
+    }
+    check()
+    const { attention, paused } = getOverview().totals
+    const ids = listItems({ pageSize: 200 }).items.map((i) => i.id)
+    expect(bulkActionItems(ids, "resume").succeeded).toHaveLength(paused)
+    expect(getOverview().totals.attention).toBe(attention)
+    check()
+  })
+
+  it("an item knows what Activity says of it", () => {
+    for (const entry of listActivity({ pageSize: 200 }).entries) {
+      if (entry.targetKind !== "item") continue
+      const item = getItem(entry.targetId)!
+      expect(item.updatedAt >= entry.at, entry.summary).toBe(true)
+      expect(item.events[0].at, item.name).toBe(item.updatedAt)
     }
   })
 

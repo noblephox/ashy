@@ -16,7 +16,7 @@ export default function DemoReportStreamLoading() {
             { label: "24h records", value: <LoadingText>156,561</LoadingText> },
             {
               label: "24h error rate",
-              value: <LoadingText>11.75%</LoadingText>,
+              value: <LoadingText>2.35%</LoadingText>,
             },
             { label: "p95 latency", value: <LoadingText>270 ms</LoadingText> },
           ]}

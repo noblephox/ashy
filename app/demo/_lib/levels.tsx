@@ -121,6 +121,15 @@ export function healthFigure(pct: number) {
   )
 }
 
+/** An incident count's tone, from the group's worst stream. */
+export function incidentTone(group: {
+  openIncidents: number
+  criticalIncidents: number
+}): "danger" | "warn" | "muted" {
+  if (group.criticalIncidents > 0) return "danger"
+  return group.openIncidents > 0 ? "warn" : "muted"
+}
+
 /** From how many percent a load or an error rate is worth a look: the one set for meters and figures. */
 export const LOAD_WARN = {
   cpu: 75,

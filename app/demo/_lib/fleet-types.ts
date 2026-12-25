@@ -160,7 +160,9 @@ export type AlertGroup = {
   excludedServices: string[]
   expiresAt: string | null
   matchedStreams: number
+  /** Its streams that are not normal, and how many of them are critical. */
   openIncidents: number
+  criticalIncidents: number
   healthPct: number
   updatedAt: string
   reEvalJob: {

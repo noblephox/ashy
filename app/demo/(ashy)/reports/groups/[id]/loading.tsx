@@ -23,12 +23,12 @@ export default function DemoReportGroupLoading() {
             {
               label: "Critical",
               value: <LoadingText>1</LoadingText>,
-              hint: blank("Up to 11.75% errors"),
+              hint: blank("Up to 2.35% errors"),
             },
             {
               label: "Warning",
               value: <LoadingText>2</LoadingText>,
-              hint: blank("Up to 3.56% errors"),
+              hint: blank("Up to 0.71% errors"),
             },
             {
               label: "Group health",
