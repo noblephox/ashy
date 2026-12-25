@@ -576,14 +576,51 @@ describe("columns as wide as what they hold", () => {
     expect(at(936).get("owner")).toBe(140)
   })
 
-  it("cuts one long owner at MAX_FIT_PX so the name keeps its room", () => {
+  it("cuts one long owner at MAX_FIT_PX while another column needs the room", () => {
     // One 50-char owner measured 384px: it took the room the name needed.
     const outlier = COLUMNS.map((col) =>
       col.id === "owner" ? { ...col, cellPx: 384 } : col
     )
-    const at = widthsAt(outlier, 1000)
-    expect(at.get("owner")).toBe(MAX_FIT_PX)
-    expect(at.get("name")).toBeGreaterThanOrEqual(220)
+    // Whole: 220 + 104 + 240 + 280 + 92 = 936. Until then the owner has 240.
+    for (const container of [736, 836, 936])
+      expect(widthsAt(outlier, container).get("owner")).toBe(MAX_FIT_PX)
+    expect(widthsAt(outlier, 836).get("name")).toBeLessThan(220)
+    expect(widthsAt(outlier, 936).get("name")).toBeCloseTo(220, 0)
+  })
+
+  it("gives spare room to a name cut at MAX_FIT_PX first, up to its widest cell, then to the flexible columns", () => {
+    const outlier = COLUMNS.map((col) =>
+      col.id === "owner" ? { ...col, cellPx: 384 } : col
+    )
+    const at = (container: number, select = 0) =>
+      widthsAt(outlier, container, select)
+    expect(at(1000).get("owner")).toBeCloseTo(304, 0)
+    expect(at(1000).get("name")).toBeCloseTo(220, 0)
+    expect(at(1000, 40).get("owner")).toBeCloseTo(264, 0)
+    expect(at(1080).get("owner")).toBeCloseTo(384, 0)
+    expect(at(1280).get("owner")).toBeCloseTo(384, 0)
+    expect(at(1280).get("name")).toBeCloseTo(320, 0)
+    for (const container of [736, 936, 1000, 1080, 1280])
+      for (const select of [0, 40]) {
+        const widths = [...at(container, select).values()]
+        expect(widths.reduce((sum, w) => sum + w, select)).toBeCloseTo(
+          container,
+          0
+        )
+      }
+    // It drops no column sooner.
+    const short = COLUMNS.map((col) =>
+      col.id === "owner" ? { ...col, cellPx: MAX_FIT_PX } : col
+    )
+    for (let width = 300; width <= 1300; width += 20)
+      expect(resolveTableColumnBudget(outlier, width).hiddenIds).toEqual(
+        resolveTableColumnBudget(short, width).hiddenIds
+      )
+    // Where a flexible column's need is not known, no room is spare.
+    const unread = outlier.map((col) =>
+      col.id === "groups" ? { ...col, cellPx: undefined } : col
+    )
+    expect(widthsAt(unread, 1280).get("owner")).toBe(MAX_FIT_PX)
   })
 
   it("lets long text in a flexible column change widths, never which columns show", () => {

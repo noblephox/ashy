@@ -295,9 +295,10 @@ export const MAX_HEAD_PX = 176
 /** Past this a column's longest text is a paragraph, not a name to show whole. */
 const MAX_CELL_PX = 640
 /**
- * The most an identifier, a chip or a name (`fit` + truncate) gets. One long
- * owner or target is an outlier: it is cut at this, so the flexible name
- * column keeps its room instead of every row's name wrapping.
+ * The most an identifier, a chip or a name (`fit` + truncate) gets while
+ * another column needs the room. One long owner or target is an outlier: it is
+ * cut at this, so the flexible name column keeps its room instead of every
+ * row's name wrapping. Past it a column grows only out of spare room.
  */
 export const MAX_FIT_PX = 240
 /** A cell's side padding (`px-3`), and what the table's first and last columns add (`pl-4`, `pr-4`). */
@@ -331,7 +332,7 @@ export type ColumnBudgetItem = {
    *  need can't be known. */
   blind?: boolean
   /** The widest that has to show whole and can: an identifier or a chip (`keptWidth`), in a
-   *  `fit` column any cell. One past `MAX_FIT_PX` is cut anyway, so it asks for nothing. */
+   *  `fit` column any cell. One past `MAX_FIT_PX` gets only spare room, so it asks for nothing. */
   keepPx?: number
 }
 
@@ -397,7 +398,7 @@ type SizedColumn = {
   isLegacyResponsive: boolean
   /**
    * - `fixed`: one width, whatever the table's (`floorPx`);
-   * - `fit`: may be cut: from `floorPx` to `needPx`, no further;
+   * - `fit`: may be cut: from `floorPx` to `needPx`, with room to spare to `fullPx`;
    * - `flex`: takes the room left, from `floorPx` up.
    */
   kind: "fixed" | "fit" | "flex"
@@ -413,8 +414,10 @@ type SizedColumn = {
   known: boolean
   /** What it gives way to when no column is left to go; then the table scrolls. */
   minPx: number
-  /** The width at which nothing in it is cut. */
+  /** The width at which nothing in it is cut (a `fit` one: at most `MAX_FIT_PX`). */
   needPx: number
+  /** The width of its widest cell, where that is more than `needPx`. */
+  fullPx: number
   /** `needPx` comes from the cells, not just the floor. */
   needKnown: boolean
   grow: number
@@ -521,6 +524,7 @@ function sizeColumns(
       known: true,
       minPx,
       needPx,
+      fullPx: kind === "fit" ? Math.max(needPx, cellPx ?? 0) : needPx,
       needKnown: cellPx !== undefined,
       grow: columnGrow(col),
     }
@@ -660,8 +664,9 @@ const part = (value: number, of: number) => {
  * 1. fixed columns take their width;
  * 2. every other column takes its floor;
  * 3. what is left goes first to the names that would be cut (`fit`), up to
- *    what they need (at most `MAX_FIT_PX`), then to the flexible columns, each by what it still
- *    needs, and what nobody needs to the flexible columns by `grow`;
+ *    what they need (at most `MAX_FIT_PX`), then to the flexible columns, each
+ *    by what it still needs, then to the names cut at `MAX_FIT_PX`, up to their
+ *    widest cell, and what nobody needs to the flexible columns by `grow`;
  * 4. with no column left to drop, what is missing comes off the columns that
  *    can be cut, by how far each can go (`minPx`), and what the checkbox
  *    takes past that off the flexible ones. So does what a column has grown
@@ -681,7 +686,7 @@ function widthsOf(
   const flex = active.filter((col) => col.kind === "flex")
   const blind = sharesBlindly(active)
   const fit = active.filter(
-    (col) => col.kind === "fit" && !blind && col.needPx > col.floorPx
+    (col) => col.kind === "fit" && !blind && col.fullPx > col.floorPx
   )
   const growSum = flex.reduce((total, col) => total + col.grow, 0)
   const floors = active.reduce(
@@ -692,6 +697,10 @@ function widthsOf(
   const room = `${tableWidth} - ${px(floors)} - var(--select-col)`
   const fitNeed = fit.reduce((sum, col) => sum + col.needPx - col.floorPx, 0)
   const flexNeed = flex.reduce((sum, col) => sum + col.needPx - col.floorPx, 0)
+  // Room is spare only when it is known what the flexible columns need.
+  const extra = (col: SizedColumn) =>
+    flex.every((other) => other.needKnown) ? col.fullPx - col.needPx : 0
+  const extraSum = fit.reduce((sum, col) => sum + extra(col), 0)
   const isLast = !active.some(isDroppable)
   const give = (col: SizedColumn) =>
     isLast && !(blind && col.kind === "flex") ? col.floorPx - col.minPx : 0
@@ -724,13 +733,20 @@ function widthsOf(
           (more > 0
             ? ` + clamp(0px, ${left}, ${px(flexNeed)})${part(more, flexNeed)}`
             : "") +
-          ` + max(0px, ${left} - ${px(flexNeed)})${part(col.grow, growSum)})`
+          ` + max(0px, ${left} - ${px(flexNeed + extraSum)})${part(col.grow, growSum)})`
       )
     } else if (fit.includes(col)) {
       const more = col.needPx - col.floorPx
       widths.set(
         col.id,
-        `calc(${px(col.floorPx)}${less(col)} + clamp(0px, ${room}, ${px(fitNeed)})${part(more, fitNeed)})`
+        `calc(${px(col.floorPx)}${less(col)}` +
+          (more > 0
+            ? ` + clamp(0px, ${room}, ${px(fitNeed)})${part(more, fitNeed)}`
+            : "") +
+          (extra(col) > 0
+            ? ` + clamp(0px, ${room} - ${px(fitNeed + flexNeed)}, ${px(extraSum)})${part(extra(col), extraSum)}`
+            : "") +
+          ")"
       )
     } else if (give(col) > 0) {
       widths.set(col.id, `calc(${px(col.floorPx)}${less(col)})`)

@@ -86,6 +86,7 @@ The restyle built in two production panels, merged back into the kit: calmer car
 
 ### Fixed
 - **The date filter by touch (`components/kit/filter-context.tsx`)**: Its icon, word and arrow stand on the pill's middle, level with the pills beside it; they were 1px lower.
+- **An id or address is not cut beside empty room (`components/kit/table-columns.ts`)**: A `fit` column stops at 240px only while another column needs the room. What is spare then goes to it first, up to its widest cell, and only then to the name.
 - **A chart's days stand at one step (`components/widgets/series-chart.tsx`)**: Every day is named, or every second, every third, whichever fits, counted back from the newest. The axis left out the last day but one, or changed its step on the way.
 - **An event of Live stream opens over the list on phones and tablets (demo, `live-stream-screen.tsx`)**: In a dialog with its own address, as on Activity, and closing it returns to the row. It scrolled the page to an inspector under the 20 rows.
 - **A focused table shows its ring on a desktop (`components/kit/table-core.tsx`)**: Where a control in it vanishes (Retry, the bulk bar, a dialog) the table takes the keyboard's focus, and nothing showed it. The ring lies inside the card's rounded edge, as on a phone.
