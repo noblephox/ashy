@@ -72,6 +72,7 @@ Loaded in `app/layout.tsx` via `next/font/google` with `subsets: ["latin", "cyri
 | Utility / Token | Definition | When to use |
 |---|---|---|
 | `surface` | `rounded-xl bg-card text-card-foreground ring-1 ring-card-edge` | Standalone framed panels, tables, lists |
+| `surface-alone` | `surface`, but nothing inside a `td`, `.surface` or `Card` | A message that brings its own card where its list has none (`EmptyState`) |
 | `surface-divided` | `grid gap-px overflow-clip rounded-xl bg-surface-line ring-1 ring-card-edge` | Hairline-divided strips (`StatGrid`, `Facts`, `KpiStrip`) |
 | `shadow-popup` + `border-popup-line` | Control-grade outline (`--popup-line`, solved against `--popover` across Crisp / Balanced / Soft) + quiet omnidirectional shadow (`--popup-shadow`) lifts overlays cleanly over Light and Dark cards | All floating overlays: dialogs, alert dialogs, sheets, drawers, popovers, menus, selects, comboboxes, tooltips (`border-tooltip-edge`), bulk bar, floating sidebar (`border-sidebar-float-edge`), chart tooltips |
 | `shadow-toast` | Tight low-spread shadow (`--toast-shadow`) | Toasts floating over tables |
@@ -375,7 +376,7 @@ Four kinds of thing, each one size inside a table (checked on every route by `e2
 Every data-driven screen must handle all 5 states (`components/kit/states.tsx`):
 1. **First load**: `PageSkeleton` or table skeleton rows (`loading` with empty rows).
 2. **Background refresh**: keep existing rows visible, mark table `aria-busy`, indicate spinning state in `Freshness`.
-3. **Empty**: `EmptyState` with Lucide `icon`, `title`, `description`, and primary `action`. In a small panel one sentence says it (`NotificationsBell`: "Nothing yet."), with no note beside the title and no button that has nothing to act on; the head keeps its height, and a failed load never claims that there is nothing.
+3. **Empty**: `EmptyState` with Lucide `icon`, `title`, `description`, and primary `action`. It stands on the filled card of its list, and draws that card itself where there is none (`NoMatches` too); only a page that is nothing but the message (`titleAs="h1"`, a 404) has no card. A dashed frame marks a drop zone or the place of a chart's plot without data, nothing else. In a small panel one sentence says it (`NotificationsBell`: "Nothing yet."), with no note beside the title and no button that has nothing to act on; the head keeps its height, and a failed load never claims that there is nothing.
 4. **No filter matches**: `NoMatches` paired with clear-filters affordance.
 5. **Failure**: `ErrorState` with `describeError(err)` and `onRetry` (using `startTransition(() => { router.refresh(); reset() })` in `error.tsx`). One failure reads the same on every surface: never a bare status ("503 Service Unavailable", "403 Forbidden"), and a request that could not leave blames the connection, not the backend ("No connection to the server. Check your network, then retry."; `NO_CONNECTION`). `ConfirmDialog` and `usePoll` show the backend's own words when it sent some, else the same sentence (`errorReason` in `lib/api.ts`).
 

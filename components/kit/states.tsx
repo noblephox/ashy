@@ -35,7 +35,11 @@ import { cn } from "@/lib/utils"
  *   raw backend output        ErrorBlock
  */
 
-/** Nothing here yet: say what would be here and offer the next action. */
+/**
+ * Nothing here yet: say what would be here and offer the next action. In a
+ * card or a table it stands on theirs; anywhere else it draws the same filled
+ * card, as NoMatches does, so every empty list looks the same.
+ */
 export function EmptyState({
   icon: Icon,
   title,
@@ -55,7 +59,9 @@ export function EmptyState({
   return (
     <Empty
       className={cn(
-        "in-data-[slot=card-content]:p-0 in-data-[slot=card]:in-data-[slot=card-content]:p-0 in-[td,.surface,[data-slot=card]]:border-0 in-[td,.surface,[data-slot=card]]:not-in-data-[slot=card-content]:p-4",
+        // Alone on its page (a 404) it is the page, not a card on it.
+        Title !== "h1" && "surface-alone",
+        "p-4 in-data-[slot=card-content]:p-0",
         className
       )}
     >

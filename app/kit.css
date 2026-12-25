@@ -766,6 +766,14 @@ textarea:-webkit-autofill:focus {
   @apply rounded-xl bg-card text-card-foreground shadow-surface ring-1 ring-card-edge;
 }
 
+/* A surface only where there is none yet: an empty list brings its own card,
+   in a card or a table it stands on theirs. */
+@utility surface-alone {
+  &:not(:where(td, .surface, [data-slot="card"]) *) {
+    @apply surface;
+  }
+}
+
 /* A surface split into cells by 1px hairlines (stat strips, definition lists). */
 @utility surface-divided {
   @apply grid gap-px overflow-clip rounded-xl bg-surface-line text-card-foreground shadow-surface ring-1 ring-card-edge;

@@ -714,7 +714,7 @@ describe("theme colours", () => {
   it("surfaceBlocks propagates child surfaces for cards, popovers, quiet blocks, CodeMirror, chips, status boxes and active tabs", () => {
     const themes = readFileSync(join(process.cwd(), "app/themes.css"), "utf8")
     expect(themes).toContain(
-      ":is(.bg-card, .surface, .surface-divided > *) > *"
+      ":is(.bg-card, .surface, .surface-divided > *, .surface-alone:not("
     )
     expect(themes).toContain(
       ":is(.bg-popover, .bg-floating-bar, .cm-tooltip) > *"
@@ -731,9 +731,7 @@ describe("theme colours", () => {
     expect(themes).not.toContain("--pill-bg: var(--seg-track-bg);")
     expect(themes).toContain("--input: var(--danger-box-input);")
     expect(themes).toContain("--primary-edge: var(--foreground);")
-    expect(themes).not.toContain(
-      ":is(.bg-card, .surface, .surface-divided > *).row-host"
-    )
+    expect(themes).not.toMatch(/:is\(\.bg-card, \.surface,[^\n]*\)\.row-host/)
   })
 
   it("popup edges, sidebar action hover, and destructive button borders are wired cleanly in themes.css and kit.css", () => {

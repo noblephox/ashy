@@ -16,7 +16,9 @@ afterEach(() => {
 const table = (empty: React.ReactNode) => (
   <ListTable
     label="Rows"
-    columns={[{ id: "id", header: "ID", cell: (row: { id: string }) => row.id }]}
+    columns={[
+      { id: "id", header: "ID", cell: (row: { id: string }) => row.id },
+    ]}
     rows={[]}
     getRowId={(row) => row.id}
     mobileRow={(row) => row.id}
@@ -41,8 +43,25 @@ it("a phone list says 'no match' in the box every other list has (112px)", () =>
   expect(home).toHaveClass("min-h-28")
 })
 
+it("an empty state draws a list's filled card itself, and none on a page of its own (404)", () => {
+  const box = (titleAs?: "h1") =>
+    render(
+      <EmptyState
+        icon={PlusIcon}
+        title="Nothing"
+        description="d"
+        titleAs={titleAs}
+      />
+    ).container.querySelector('[data-slot="empty"]')
+  expect(box()).toHaveClass("surface-alone")
+  expect(box()).not.toHaveClass("border-dashed")
+  expect(box("h1")).not.toHaveClass("surface-alone")
+})
+
 it("the title of an empty box has its own colour, whatever stands around it", () => {
-  render(table(<EmptyState icon={PlusIcon} title="No rows yet" description="d" />))
+  render(
+    table(<EmptyState icon={PlusIcon} title="No rows yet" description="d" />)
+  )
   for (const heading of screen.getAllByText("No rows yet"))
     expect(heading.closest('[data-slot="empty-title"]')).toHaveClass(
       "text-foreground"

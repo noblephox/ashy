@@ -6568,7 +6568,7 @@
   --info-icon: var(--on-page-info-icon);
 }
 
-:where(:is(.bg-card, .surface, .surface-divided > *) > *) {
+:where(:is(.bg-card, .surface, .surface-divided > *, .surface-alone:not(:where(td, .surface, [data-slot="card"]) *)) > *) {
   --surface: var(--card);
   --input: var(--surface-input);
   --wash: var(--on-card-wash);
@@ -7432,7 +7432,7 @@
 
 @supports (color: color-mix(in srgb, red, red)) {
 :where(:is(.bg-background, .bg-shell-bar) > *),
-:where(:is(.bg-card, .surface, .surface-divided > *) > *),
+:where(:is(.bg-card, .surface, .surface-divided > *, .surface-alone:not(:where(td, .surface, [data-slot="card"]) *)) > *),
 :where(:is(.dark .surface:has([data-slot="table-container"], [data-table-home]), .dark [data-slot="table-container"]:not([data-slot="card"] *), .dark [data-slot="skeleton-table"]) > *),
 :where(:is(.bg-popover, .bg-floating-bar, .cm-tooltip) > *),
 :where(:is(.bg-sidebar) > *),

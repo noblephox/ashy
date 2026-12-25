@@ -256,7 +256,12 @@ export const ON_SURFACE = {
                     field as its sibling (a clear button): CSS cannot see that */
 export const SURFACES = {
   "--background": [".bg-background", ".bg-shell-bar"],
-  "--card": [".bg-card", ".surface", ".surface-divided > *"],
+  "--card": [
+    ".bg-card",
+    ".surface",
+    ".surface-divided > *",
+    '.surface-alone:not(:where(td, .surface, [data-slot="card"]) *)',
+  ],
   "--table": [
     '.dark .surface:has([data-slot="table-container"], [data-table-home])',
     '.dark [data-slot="table-container"]:not([data-slot="card"] *)',
