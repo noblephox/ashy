@@ -32,6 +32,7 @@ import {
 } from "@/app/demo/_lib/levels"
 import { DEMO_NOW } from "@/app/demo/_lib/store"
 import { BulkButton, tableHome } from "@/components/kit/bulk-bar"
+import { bulkEach, bulkResult } from "@/components/kit/bulk-result"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
@@ -452,11 +453,18 @@ export function ReportGroupScreen({ report }: { report: GroupReportPayload }) {
         destructive={false}
         onConfirm={async () => {
           const ids = confirmReset?.ids ?? []
-          await Promise.all(ids.map((id) => fleetApi.resetStreamBaseline(id)))
-          toast.add({
-            title: `Reset baseline for ${plural(ids.length, "stream")}`,
-            type: "success",
-          })
+          const { done, refused, reason } = await bulkEach(
+            ids,
+            fleetApi.resetStreamBaseline
+          )
+          if (done.size === 0) throw refused
+          toast.add(
+            bulkResult(
+              { did: "Reset baseline for", todo: "reset baseline for" },
+              "stream",
+              { done: done.size, total: ids.length, reason }
+            )
+          )
           router.refresh()
         }}
       />

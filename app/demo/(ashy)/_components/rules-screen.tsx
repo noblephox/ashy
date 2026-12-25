@@ -13,7 +13,6 @@ import {
 } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
-import { bulkResult, toastBulkDeleted } from "@/app/demo/_lib/bulk-result"
 import { demoEntities } from "@/app/demo/_lib/entities"
 import { RULE_STATUS } from "@/app/demo/_lib/filters"
 import {
@@ -25,6 +24,12 @@ import {
 } from "@/app/demo/_lib/store"
 import { ActionButton } from "@/components/kit/action-button"
 import { BulkButton, tableHome, useBulkRunner } from "@/components/kit/bulk-bar"
+import {
+  bulkEach,
+  bulkFailed,
+  bulkResult,
+  toastBulkDeleted,
+} from "@/components/kit/bulk-result"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { CopyButton } from "@/components/kit/copy-button"
 import { DataTable, type Columns } from "@/components/kit/data-table"
@@ -149,20 +154,10 @@ const newRule = (targetItems: SearchSelectOption[]): RuleDraft => ({
   autoEscalate: false,
 })
 
-/** Restores deleted rules, past a refused one. */
-async function restoreRules(ids: readonly string[]) {
-  const back: RoutingRule[] = []
-  const failed: { reason: string }[] = []
-  for (const id of ids) {
-    try {
-      back.push(await demoApi.restoreRule(id))
-    } catch (err) {
-      failed.push({ reason: describeError(err) })
-      // No answer at all: the next one would wait as long.
-      if (err instanceof ApiError && err.outcomeUnknown) break
-    }
-  }
-  return { back, failed }
+const BULK = {
+  enable: { did: "Enabled", todo: "enable" },
+  mute: { did: "Muted", todo: "mute" },
+  delete: { did: "Deleted", todo: "delete" },
 }
 
 /** What the search looks at: the columns a rule is known by. */
@@ -358,14 +353,18 @@ export function RulesScreen({
   /** Undoes a delete: the rules are back in the list where they stood in it. */
   const undoDelete = useCallback(
     async (ids: readonly string[], before: readonly RoutingRule[]) => {
-      const { back, failed } = await restoreRules(ids)
+      const { done, reason } = await bulkEach(ids, demoApi.restoreRule)
+      const back = [...done.values()]
       const order = before.map(({ id }) => id)
       setRules((now) => {
         const next = now.filter(({ id }) => !back.some((r) => r.id === id))
         for (const rule of back) putInPlace(next, rule, order)
         return next
       })
-      return { succeeded: back.map(({ id }) => id), failed }
+      return {
+        succeeded: [...done.keys()],
+        failed: reason === undefined ? [] : [{ reason }],
+      }
     },
     []
   )
@@ -377,37 +376,25 @@ export function RulesScreen({
       const failed =
         action === "delete"
           ? undefined
-          : `Could not ${action} ${plural(ids.length, "rule")}`
+          : bulkFailed(BULK[action], "rule", ids.length)
       await bulk.run(
         action,
         async () => {
-          // One by one, past a refused one; null is a deleted rule.
-          const done = new Map<string, RoutingRule | null>()
-          let refused: unknown
-          for (const id of ids) {
-            try {
-              if (action === "delete") {
+          // null is a deleted rule.
+          const { done, refused, reason } =
+            await bulkEach<RoutingRule | null>(ids, async (id) => {
+              if (action !== "delete")
+                return demoApi.updateRule(id, {
+                  status: action === "enable" ? "enabled" : "muted",
+                })
+              try {
                 await demoApi.deleteRule(id)
-                done.set(id, null)
-              } else {
-                const status = action === "enable" ? "enabled" : "muted"
-                done.set(id, await demoApi.updateRule(id, { status }))
+              } catch (err) {
+                // Already gone is what was asked for.
+                if (!(err instanceof ApiError && err.status === 404)) throw err
               }
-            } catch (err) {
-              const api = err instanceof ApiError ? err : null
-              if (action === "delete" && api?.status === 404) {
-                // Already gone, which is what was asked for.
-                done.set(id, null)
-                continue
-              }
-              refused ??= err
-              // No answer at all: the next one would wait as long.
-              if (api?.outcomeUnknown) {
-                refused = err
-                break
-              }
-            }
-          }
+              return null
+            })
           if (done.size === 0) throw refused
           setRules((prev) =>
             prev.flatMap((r) => {
@@ -416,7 +403,6 @@ export function RulesScreen({
             })
           )
           const total = ids.length
-          const reason = refused ? describeError(refused) : undefined
           if (action === "delete") {
             toastBulkDeleted("rule", {
               deleted: [...done.keys()].map((id) => ({
@@ -429,7 +415,11 @@ export function RulesScreen({
             })
           } else {
             toast.add(
-              bulkResult(action, "rule", { done: done.size, total, reason })
+              bulkResult(BULK[action], "rule", {
+                done: done.size,
+                total,
+                reason,
+              })
             )
           }
         },

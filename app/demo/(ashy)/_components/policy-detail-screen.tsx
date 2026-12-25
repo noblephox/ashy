@@ -17,6 +17,7 @@ import type {
 } from "@/app/demo/_lib/fleet-types"
 import { ActionButton } from "@/components/kit/action-button"
 import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
+import { bulkEach, bulkFailed, bulkResult } from "@/components/kit/bulk-result"
 import { CopyButton } from "@/components/kit/copy-button"
 import { SetCrumb } from "@/components/kit/crumbs"
 import { DataTable, type Columns } from "@/components/kit/data-table"
@@ -57,7 +58,6 @@ import {
 import { toast } from "@/components/ui/toast"
 import { useActionBusy } from "@/hooks/use-pending-phase"
 import { useRowSelection } from "@/hooks/use-row-selection"
-import { describeError } from "@/lib/api"
 import { DASH, formatNumber, num, plural, ratio, withUnit } from "@/lib/format"
 import { DEFAULT_SORT, sortOption } from "@/lib/sort-options"
 
@@ -185,36 +185,41 @@ export function PolicyDetailScreen({ initial }: { initial: FleetPolicy }) {
   const setModeFor = useCallback(
     async (slugs: readonly string[], mode: CheckMode) => {
       if (!slugs.length) return
-      await bulk.run(mode, async () => {
-        const bySlug = new Map(policy.entries.map((e) => [e.checkSlug, e]))
-        let updated: FleetPolicy | null = null
-        try {
-          for (const slug of slugs) {
-            const entry = bySlug.get(slug)
-            if (!entry) continue
-            updated = await fleetApi.updatePolicyEntry(policy.id, slug, {
-              mode,
-              warnThreshold: entry.warnThreshold,
-              criticalThreshold: entry.criticalThreshold,
+      const verb = {
+        did: "Set",
+        todo: "set",
+        to: `to ${CHECK_MODE_MAP[mode].label}`,
+      }
+      await bulk.run(
+        mode,
+        async () => {
+          const entries = policy.entries.filter((entry) =>
+            slugs.includes(entry.checkSlug)
+          )
+          const bySlug = new Map(entries.map((e) => [e.checkSlug, e]))
+          const { done, refused, reason } = await bulkEach(
+            [...bySlug.keys()],
+            (slug) =>
+              fleetApi.updatePolicyEntry(policy.id, slug, {
+                mode,
+                warnThreshold: bySlug.get(slug)?.warnThreshold,
+                criticalThreshold: bySlug.get(slug)?.criticalThreshold,
+              })
+          )
+          const updated = [...done.values()].at(-1)
+          if (!updated) throw refused
+          setPolicy(updated)
+          router.refresh()
+          toast.add(
+            bulkResult(verb, "check", {
+              done: done.size,
+              total: bySlug.size,
+              reason,
             })
-          }
-          toast.add({
-            title: `Set ${plural(slugs.length, "check")} to ${CHECK_MODE_MAP[mode].label}`,
-            type: "success",
-          })
-        } catch (err) {
-          toast.add({
-            title: "Could not change the mode",
-            description: describeError(err),
-            type: "error",
-          })
-        } finally {
-          if (updated) {
-            setPolicy(updated)
-            router.refresh()
-          }
-        }
-      })
+          )
+        },
+        { failed: bulkFailed(verb, "check", slugs.length) }
+      )
     },
     [bulk, policy.entries, policy.id, router]
   )

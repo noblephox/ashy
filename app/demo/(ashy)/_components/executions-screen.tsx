@@ -39,6 +39,7 @@ import {
 } from "@/app/demo/_lib/fleet-types"
 import { LEVELS } from "@/app/demo/_lib/levels"
 import { BulkButton, useBulkRunner } from "@/components/kit/bulk-bar"
+import { bulkFailed, bulkResult } from "@/components/kit/bulk-result"
 import { Filtered } from "@/components/kit/filter-bar"
 import { ListTable, type ListColumn } from "@/components/kit/list-table"
 import { NameLine } from "@/components/kit/name-line"
@@ -70,7 +71,7 @@ import {
   serializeFilterRules,
   type FilterRule,
 } from "@/lib/filter-engine"
-import { DASH, dur, plural } from "@/lib/format"
+import { DASH, dur } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
 import { sortOption } from "@/lib/sort-options"
 
@@ -105,6 +106,11 @@ const executionRowHref = (row: FleetExecution) =>
   `/demo/executions/${row.region}/${row.key}`
 const executionRowLabel = (row: FleetExecution) =>
   `Open ${row.service} (${row.key})`
+
+const BULK = {
+  ack: { did: "Acknowledged", todo: "acknowledge" },
+  replay: { did: "Queued replay for", todo: "queue replay for" },
+}
 
 export function ExecutionsScreen({
   initial,
@@ -220,7 +226,6 @@ export function ExecutionsScreen({
   const runBulk = useCallback(
     async (keys: readonly string[], action: "ack" | "replay") => {
       if (!keys.length) return
-      const what = plural(keys.length, "execution")
       await bulk.run(
         action,
         async () => {
@@ -248,20 +253,15 @@ export function ExecutionsScreen({
               }
             }
           }
-          toast.add({
-            title:
-              action === "ack"
-                ? `Acknowledged ${plural(res.updated, "execution")}`
-                : `Queued replay for ${plural(res.updated, "execution")}`,
-            type: "success",
-          })
+          toast.add(
+            bulkResult(BULK[action], "execution", {
+              done: res.updated,
+              total: keys.length,
+              reason: res.failed?.[0]?.reason,
+            })
+          )
         },
-        {
-          failed:
-            action === "ack"
-              ? `Could not acknowledge ${what}`
-              : `Could not queue replay for ${what}`,
-        }
+        { failed: bulkFailed(BULK[action], "execution", keys.length) }
       )
     },
     [bulk, loadAllKeys, reload, rules, selection]

@@ -285,8 +285,8 @@ export default function TablesPage() {
             <code>selectionMode=&quot;always&quot;</code> when checkboxes should
             stay visible. Delete confirms with the first ten names and how many
             more, and ends with an Undo toast that brings back exactly those
-            rows. Actions are{" "}
-            <code>BulkButton</code>s; when the bar goes away, focus moves to the
+            rows. <code>bulkResult</code> words every other toast, also when
+            only some went through. Actions are <code>BulkButton</code>s; when the bar goes away, focus moves to the
             table.
           </>
         }

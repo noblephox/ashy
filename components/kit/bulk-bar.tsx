@@ -419,17 +419,20 @@ export function BulkBar({
     }
   }, [isInline, open])
 
-  // The bar closes with its buttons: if focus was in it, hand it to the
-  // table instead of dropping it to <body>.
+  // Nothing is selected any more (the action took the rows out of the list):
+  // the bar closes with its buttons, or in Select Mode turns them off. If focus
+  // was on one, hand it to the table instead of dropping it to <body>.
   useEffect(() => {
-    if (open || !hadFocus.current) return
-    hadFocus.current = false
+    if (count > 0 || !hadFocus.current) return
+    if (!open) hadFocus.current = false
     const active = document.activeElement
     const insideOrLost =
       !active ||
       active === document.body ||
       !active.isConnected ||
-      Boolean(barRef.current?.contains(active))
+      (open
+        ? active.matches(":disabled")
+        : Boolean(barRef.current?.contains(active)))
     if (insideOrLost) tableHome(status.current)?.focus({ preventScroll: true })
   }, [open, count])
 

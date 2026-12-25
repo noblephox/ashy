@@ -21,7 +21,6 @@ import {
 } from "lucide-react"
 
 import { demoApi } from "@/app/demo/_lib/api"
-import { bulkResult, toastBulkDeleted } from "@/app/demo/_lib/bulk-result"
 import { ITEM_FILTER_DEFAULTS, ITEM_STATUS } from "@/app/demo/_lib/filters"
 import { LOAD_WARN } from "@/app/demo/_lib/levels"
 import {
@@ -35,6 +34,11 @@ import {
   type WorkspaceItem,
 } from "@/app/demo/_lib/store"
 import { BulkButton, tableHome, useBulkRunner } from "@/components/kit/bulk-bar"
+import {
+  bulkFailed,
+  bulkResult,
+  toastBulkDeleted,
+} from "@/components/kit/bulk-result"
 import { ConfirmDialog } from "@/components/kit/confirm-dialog"
 import { CutText } from "@/components/kit/cut-text"
 import { DateRangeField } from "@/components/kit/date-range-field"
@@ -71,6 +75,12 @@ import { formatNumber, plural } from "@/lib/format"
 import { BigNumber } from "@/components/kit/stat"
 import { confirmNames } from "@/lib/selection"
 import { sortOption } from "@/lib/sort-options"
+
+const BULK = {
+  pause: { did: "Paused", todo: "pause" },
+  resume: { did: "Resumed", todo: "resume" },
+  delete: { did: "Deleted", todo: "delete" },
+}
 
 const itemRowId = (row: WorkspaceItem) => row.id
 const itemRowHref = (row: WorkspaceItem) => `/demo/items/${row.id}`
@@ -208,7 +218,7 @@ export function ItemsScreen({
       const failed =
         action === "delete"
           ? undefined
-          : `Could not ${action} ${plural(ids.length, "item")}`
+          : bulkFailed(BULK[action], "item", ids.length)
       await bulk.run(
         action,
         async () => {
@@ -251,7 +261,7 @@ export function ItemsScreen({
             })
           } else {
             toast.add(
-              bulkResult(action, "item", {
+              bulkResult(BULK[action], "item", {
                 done: res.succeeded.length,
                 total,
                 reason,

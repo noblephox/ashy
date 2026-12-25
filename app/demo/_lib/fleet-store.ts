@@ -1442,9 +1442,10 @@ export function bulkMarkExecutions(
   keys: string[],
   action: "ack" | "replay",
   actor: string
-): { updated: number } {
+): { updated: number; failed: { key: string; reason: string }[] } {
   const store = getStore()
   const keySet = new Set(keys)
+  const known = new Set(store.executions.map((ex) => ex.key))
   const changed: FleetExecution[] = []
   for (const ex of store.executions) {
     if (!keySet.has(ex.key)) continue
@@ -1469,7 +1470,12 @@ export function bulkMarkExecutions(
       summary: `${action === "ack" ? "Acknowledged" : "Queued replay for"} ${updated === 1 ? `execution ${changed[0].key}` : plural(updated, "execution")}`,
     })
   }
-  return { updated }
+  return {
+    updated,
+    failed: [...keySet]
+      .filter((key) => !known.has(key))
+      .map((key) => ({ key, reason: "Execution no longer exists." })),
+  }
 }
 
 export function listGroups(params?: {

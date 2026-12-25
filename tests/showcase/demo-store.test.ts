@@ -432,7 +432,10 @@ describe("generic workspace demo store", () => {
     const stamped = Date.parse(paused.item.updatedAt)
     expect(Math.abs(stamped - Date.parse(demoNow()))).toBeLessThan(5_000)
     const key = listExecutions({}).items[0]!.key
-    bulkMarkExecutions([key], "replay", "Test")
+    expect(bulkMarkExecutions([key, "gone"], "replay", "Test")).toEqual({
+      updated: 1,
+      failed: [{ key: "gone", reason: "Execution no longer exists." }],
+    })
     const fired = listExecutions({}).items.find((e) => e.key === key)!
     expect(
       Math.abs(Date.parse(fired.firedAt) - Date.parse(demoNow()))

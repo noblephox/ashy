@@ -49,7 +49,10 @@ export function createFleetApi(fetcher: Fetcher) {
       ),
 
     bulkExecutions: (keys: string[], action: "ack" | "replay") =>
-      fetcher<{ updated: number }>("/fleet/executions/bulk", {
+      fetcher<{
+        updated: number
+        failed?: { key: string; reason: string }[]
+      }>("/fleet/executions/bulk", {
         method: "POST",
         body: JSON.stringify({ keys, action }),
       }),
