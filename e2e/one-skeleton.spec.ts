@@ -86,7 +86,12 @@ for (const route of DEMO_ROUTES) {
     }, route)
     await page.waitForURL(`**${route}`)
     await page.waitForLoadState("networkidle")
-    await page.waitForTimeout(1200)
+    // The page has faded in, and stays: nothing comes after it.
+    await page.waitForFunction(
+      () =>
+        (window as unknown as { __frames: Frame[] }).__frames.at(-1)?.page === 1
+    )
+    await page.waitForTimeout(600)
     const frames = await page.evaluate(
       () => (window as unknown as { __frames: Frame[] }).__frames
     )
