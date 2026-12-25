@@ -90,9 +90,9 @@ export const TEXT_MIN_WIDTH = 160
 /** Default width reserved for a row-menu actions column (`w-11` = 2.75rem). */
 export const DEFAULT_MENU_REM = 2.75
 export const DEFAULT_MENU_WIDTH = 44
-/** Width of the Select Mode checkbox column (`w-10` = 2.5rem). */
-export const SELECT_COLUMN_REM = 2.5
-export const SELECT_COLUMN_WIDTH = 40
+/** Width of the Select Mode checkbox column (`--select-col`, 2rem). */
+export const SELECT_COLUMN_REM = 2
+export const SELECT_COLUMN_WIDTH = 32
 
 /** Standard Tailwind v4 viewport breakpoints in CSS px (media-query rem = 16px). */
 const VIEWPORT_BREAKPOINT_PX: Record<string, number> = {
@@ -567,7 +567,7 @@ function sharesBlindly(active: readonly SizedColumn[]): boolean {
 export type ColumnBudgetOptions = {
   /** Extra fixed width in px (deprecated alias; prefer `selectColumn`). */
   extraFixedPx?: number
-  /** Rows can be ticked: keep room for the `w-10` checkbox column (scaled by
+  /** Rows can be ticked: keep room for the `2rem` checkbox column (scaled by
    *  `rootFontPx`), so Select Mode neither cuts a name nor hides a column. */
   selectColumn?: boolean
   /** Current document root font size in px (default 16). */
@@ -674,7 +674,7 @@ const part = (value: number, of: number) => {
  *
  * `100cqw` is the `@container/table` surface and `--select-col` the Select
  * Mode column (app/kit.css), so each width is a plain length that holds on
- * the server's first paint, at every width, and while either one animates.
+ * the server's first paint, at every width, and with the checkbox or without.
  * (A percentage would not do: `calc()` with a percentage is `auto` on a
  * table cell.) A lone flexible column is `auto`: the rest of the table.
  */
@@ -779,7 +779,7 @@ function rootFontOf(value: number | undefined): number {
  * 2. Retains at least one usable data column if all columns were hidden by
  *    responsive thresholds (so rows and `RowLink` never vanish).
  * 3. Scales Tailwind `w-*` / `rem` widths, menu width (`2.75rem`), and the
- *    Select Mode checkbox (`2.5rem`) against the live `rootFontPx`.
+ *    Select Mode checkbox (`2rem`) against the live `rootFontPx`.
  * 4. Hides each droppable column (`priority >= 2` or legacy responsive) whose
  *    reveal width (`revealWidths`) the table does not have, the checkbox counted.
  * 5. If the essential columns exceed `containerWidth` even at their least

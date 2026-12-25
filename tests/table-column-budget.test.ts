@@ -275,18 +275,18 @@ describe("resolveTableColumnBudget", () => {
     expect(at20.minTableWidth).toBe(260)
 
     // The checkbox's room scales from 40px (@16px) to 50px (@20px): a third
-    // column of 40px needs 140 + 120 + 40 + 50 = 350. It costs a column that
+    // column of 40px needs 140 + 120 + 40 + 40 = 340. It costs a column that
     // can go, never a table that scrolls while nothing is ticked.
     const third = [...cols, { id: "n", priority: 2 as const, width: "w-8" }]
     const options = { rootFontPx: 20, selectColumn: true }
     const reveals = computeColumnRevealBreakpoints(third, options)
-    expect(reveals.get("n")!.revealPx).toBe(350)
+    expect(reveals.get("n")!.revealPx).toBe(340)
     const legacy = [
       ...cols,
       { id: "n", width: "w-8", className: "hidden @[100px]:table-cell" },
     ]
-    expect(visibleIds(legacy, 349, options).visible).not.toContain("n")
-    expect(visibleIds(legacy, 350, options).visible).toContain("n")
+    expect(visibleIds(legacy, 339, options).visible).not.toContain("n")
+    expect(visibleIds(legacy, 340, options).visible).toContain("n")
     expect(visibleIds(cols, 290, options).overflowFallback).toBe(false)
   })
 
@@ -648,11 +648,11 @@ describe("columns as wide as what they hold", () => {
           selectColumn,
         })
         const shown = columns.filter((col) => !hiddenIds.has(col.id))
-        const widths = widthsAt(shown, width, selectColumn ? 40 : 0)
+        const widths = widthsAt(shown, width, selectColumn ? SELECT_COLUMN_WIDTH : 0)
         expect(widths.get("service")).toBe(172)
         expect(widths.get("trace") ?? 92).toBe(92)
         expect(hiddenIds.has("latency")).toBe(
-          width < 116 + 172 + 92 + 160 + 96 + (selectColumn ? 40 : 0)
+          width < 116 + 172 + 92 + 160 + 96 + (selectColumn ? SELECT_COLUMN_WIDTH : 0)
         )
       }
   })

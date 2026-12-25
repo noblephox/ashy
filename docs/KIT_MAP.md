@@ -48,7 +48,7 @@ Related: `components/ui/table.tsx`, `hooks/use-table-column-budget.ts`, `hooks/u
 | Nothing inside a cell paints past its parent or over a sibling | `e2e/cell-geometry.spec.ts` (every route) |
 | A weighted column (`grow`) is its share of the flexible width, on first paint | `e2e/cell-geometry.spec.ts` (`auditColumnShares`, every route, Chromium and WebKit), `tests/table-column-budget.test.ts` |
 | No column is narrower than its head, its widest id or chip, or (`fit`) its widest cell: long text gives way to 160px, then the least important column goes, the checkbox's room counted; a name is not cut while a neighbour has spare room; the widths the server sends are the ones the page keeps | `e2e/table-fit.spec.ts`, `tests/table-column-budget.test.ts` |
-| Select Mode hides no column and moves none further than its checkbox (40px) | `e2e/table-fit.spec.ts`, `e2e/tables-matrix.spec.ts` |
+| Select Mode hides no column and moves none further than its checkbox (32px) | `e2e/table-fit.spec.ts`, `e2e/tables-matrix.spec.ts` |
 | Inside a cell every token of a kind is one size (badge and tag 21px / 12px; chip and fold button 24px; row menu 28px) | `e2e/cell-geometry.spec.ts` (`auditCellTokens`, every route) |
 | Entering Select Mode does not move a name inside its row | `e2e/shell-bars.spec.ts` |
 | The bulk bar floats centred on the page area, 50px (8px on all four sides), its groups evenly spaced; when that is too wide the note about other pages goes whole, then the actions take a second row; it never covers the pager; the head has no select-all box | `e2e/bulk-bar.spec.ts` |

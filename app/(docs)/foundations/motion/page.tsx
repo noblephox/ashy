@@ -59,7 +59,7 @@ const ALLOWED = [
   },
   {
     what: "BulkBar",
-    how: "opacity + scale-[0.98] + 12px slide from below and symmetric exit, 150ms ease-out",
+    how: "opacity + scale-[0.98] + 12px slide from below and symmetric exit, 200ms ease-drawer",
     why: "Draws the eye to where the actions appeared and clears smoothly when selection empties.",
   },
   {
@@ -84,7 +84,7 @@ const ALLOWED = [
   },
   {
     what: "Select Mode",
-    how: "the checkbox column slides in and out, 150ms ease-out",
+    how: "the rows' content glides aside and back, its checkbox with it, 200ms ease-drawer",
     why: "The names make room for the boxes instead of jumping.",
   },
   {

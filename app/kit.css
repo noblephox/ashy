@@ -1984,22 +1984,20 @@ body[data-has-form-bar]
 }
 [data-select-hit] {
   position: absolute;
-  inset: 0;
+  inset-block: 0;
+  inset-inline-start: 0;
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding-inline-end: 0.5rem;
+  width: 2rem;
+  padding-inline-start: var(--surface-pad);
   cursor: default;
 }
 
-/* Select Mode's checkbox column. Every other column's width subtracts
-   `--select-col` (table-columns.ts), so all columns glide smoothly to their
-   exact resting positions, while the first data cell's start padding eases
-   between --surface-pad (resting `:first-child`) and 0.5rem (beside the
-   checkbox): unmounting the select column causes a 0px layout delta across
-   every column. The property is not inherited, only handed to what reads it
-   (the columns and the head): inherited, each frame of the slide restyled every
+/* Select Mode's checkbox column, which every other column's width subtracts
+   (table-columns.ts). It comes and goes at once: SelectGlide (row-select.tsx)
+   moves what is in the cells. The property is not inherited, only handed to
+   what reads it (the columns and the head): inherited, it restyled every
    element of the table. */
 @property --select-col {
   syntax: "<length>";
@@ -2007,7 +2005,7 @@ body[data-has-form-bar]
   initial-value: 0px;
 }
 [data-slot="table"]:has([data-cell="select"]) {
-  --select-col: 2.5rem;
+  --select-col: 2rem;
 }
 [data-slot="table"] > :is(colgroup, thead),
 [data-slot="table"] > colgroup > col,
@@ -2015,103 +2013,23 @@ body[data-has-form-bar]
 [data-slot="table-head"][data-cell="select"] {
   --select-col: inherit;
 }
-/* Each of them runs the slide itself. Safari does not lay a column out again
-   when a value it only inherits moves: the checkbox column stayed 0px wide. */
-[data-slot="table"][data-select-slide="out"] {
+/* On its way out it has no room left, and what glides past is not pressed. Said
+   to each: Safari does not lay a column out again when a value it inherits moves. */
+[data-slot="table"][data-select-leaving],
+[data-select-leaving] > :is(colgroup, thead),
+[data-select-leaving] > colgroup > col,
+[data-select-leaving] > thead > tr,
+[data-select-leaving] > thead > tr > [data-cell="select"] {
   --select-col: 0px;
 }
-[data-slot="table"][data-select-slide="in"],
-[data-select-slide="in"] > :is(colgroup, thead),
-[data-select-slide="in"] > colgroup > col,
-[data-select-slide="in"] > thead > tr,
-[data-select-slide="in"] > thead > tr > [data-cell="select"] {
-  animation: select-col-in var(--transition-duration-150) var(--ease-out);
+[data-select-leaving]
+  :is([data-col-id], [data-select-beside])
+  > :not([data-row-link]) {
+  pointer-events: none;
 }
-[data-slot="table"][data-select-slide="out"],
-[data-select-slide="out"] > :is(colgroup, thead),
-[data-select-slide="out"] > colgroup > col,
-[data-select-slide="out"] > thead > tr,
-[data-select-slide="out"] > thead > tr > [data-cell="select"] {
-  animation: select-col-out var(--transition-duration-150) var(--ease-out);
-}
-[data-select-slide="in"] [data-cell="select"] + :is(td, th) {
-  animation: select-pad-in var(--transition-duration-150) var(--ease-out);
-}
-[data-select-slide="out"] [data-cell="select"] + :is(td, th) {
-  padding-inline-start: var(--surface-pad);
-  animation: select-pad-out var(--transition-duration-150) var(--ease-out);
-}
-[data-select-slide="in"] [data-select-hit] {
-  animation: select-box-in var(--transition-duration-150) var(--ease-out);
-}
-[data-select-slide="out"] [data-select-hit] {
-  animation: select-box-out var(--transition-duration-150) var(--ease-out) forwards;
-}
-/* The phone list: the box's own column, its gap to the row's text included, so
-   the text starts from and ends at its resting place. A transition: it turns
-   round where it is. Clipped only while it slides, so a resting checkbox keeps
-   its focus ring and its touch area. */
+/* The phone list: the box's own column, its gap to the row's text included. */
 [data-select-box] {
   width: 1.75rem;
-  transition: width var(--transition-duration-150) var(--ease-out);
-}
-[data-select-slide] > li > [data-select-box] {
-  overflow: hidden;
-}
-[data-select-slide] > li > [data-select-box] > [data-row-select] {
-  transition: opacity var(--transition-duration-150) var(--ease-out);
-}
-[data-select-slide="out"] > li > [data-select-box] {
-  width: 0;
-}
-[data-select-slide="out"] > li > [data-select-box] > [data-row-select] {
-  opacity: 0;
-}
-@starting-style {
-  [data-select-slide="in"] > li > [data-select-box] {
-    width: 0;
-  }
-  [data-select-slide="in"] > li > [data-select-box] > [data-row-select] {
-    opacity: 0;
-  }
-}
-@keyframes select-col-in {
-  from {
-    --select-col: 0px;
-  }
-}
-@keyframes select-col-out {
-  from {
-    --select-col: 2.5rem;
-  }
-}
-@keyframes select-pad-in {
-  from {
-    padding-inline-start: var(--surface-pad);
-  }
-}
-@keyframes select-pad-out {
-  from {
-    padding-inline-start: 0.5rem;
-  }
-}
-@keyframes select-box-in {
-  from {
-    opacity: 0;
-    clip-path: inset(0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@keyframes select-box-out {
-  from {
-    clip-path: inset(0);
-  }
-  to {
-    opacity: 0;
-    clip-path: inset(0);
-  }
 }
 /* Two-line clamp for wrapped cells without breaking .cell-line flex alignment
    or WebKit text-box-trim optical centring. */

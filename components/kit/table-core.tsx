@@ -17,7 +17,11 @@ import { ListChecksIcon } from "lucide-react"
 
 import { BulkBar, tableHome } from "@/components/kit/bulk-bar"
 import { useAshy } from "@/components/kit/ashy-context"
-import { contentWidth, keptWidth, measuringAt } from "@/components/kit/cell-width"
+import {
+  contentWidth,
+  keptWidth,
+  measuringAt,
+} from "@/components/kit/cell-width"
 import {
   SortSelect,
   hasOrder,
@@ -35,9 +39,10 @@ import { RowAction, RowLink } from "@/components/kit/row-link"
 import {
   RowSelectContext,
   SelectCell,
+  SelectGlide,
   SelectHead,
   SelectRowCheckbox,
-  useSelectSlide,
+  useSelectColumn,
 } from "@/components/kit/row-select"
 import { SortHead } from "@/components/kit/sort-head"
 import { StatusBadge } from "@/components/kit/status-badge"
@@ -635,7 +640,7 @@ export function TableCore<T, R>({
     [isSelectModeControlled, onSelectModeChange]
   )
 
-  const select = useSelectSlide(
+  const select = useSelectColumn(
     Boolean(selection && (selectionMode === "always" || selectModeActive)),
     selectionMode === "toggle"
   )
@@ -949,7 +954,7 @@ export function TableCore<T, R>({
               ? undefined
               : columnHeadPx(headWidth, {
                   sortable: c.sortable,
-                  leftEdge: at === 0 && !alwaysSelectColumn,
+                  leftEdge: at === 0,
                   rightEdge: at === shown.length - 1,
                 }),
           cellPx: cellPx[c.id],
@@ -962,7 +967,7 @@ export function TableCore<T, R>({
           keepPx: cellPx[`keep:${c.id}`],
         }
       }),
-    [shown, cellPx, settledPx, useFixedLayout, alwaysSelectColumn]
+    [shown, cellPx, settledPx, useFixedLayout]
   )
   const budgetScopeId = useId()
   const selectColumn = Boolean(selection)
@@ -1000,7 +1005,7 @@ export function TableCore<T, R>({
     () => (hiddenIds ? shown.filter((c) => !hiddenIds.has(c.id)) : shown),
     [hiddenIds, shown]
   )
-  const selectClampActive = inSelectMode || select.slide === "out"
+  const selectClampActive = inSelectMode || select.leaving
   const preSelectRef = useRef<{
     width: number
     rows: Map<HTMLElement, { lines: number; height: number }>
@@ -1120,8 +1125,7 @@ export function TableCore<T, R>({
 
     let lastWidth = -1
 
-    // Measure each wrapped cell at its normal-mode width (--select-col = what
-    // the first data cell's start padding is short of the table's own) so
+    // Measure each wrapped cell at its normal-mode width (no --select-col) so
     // single-line rows tighten to 1 line without growing while already-wrapped
     // rows keep their exact line count and height without collapsing or shifting text.
     const applyClamp = (preferSnapshot = false) => {
@@ -1147,19 +1151,7 @@ export function TableCore<T, R>({
         el.style.removeProperty("--select-clamp-lines")
         clampTarget(el).style.removeProperty("min-height")
       }
-      // Beside the checkbox it is 8px, and still the whole 16 in the first
-      // frame of the slide.
-      const first = table.querySelector('td[data-cell="select"] + td')
-      const pad = (el: Element | null | undefined, side: "Left" | "Right") =>
-        el ? parseFloat(getComputedStyle(el)[`padding${side}`]) || 0 : 0
-      const short =
-        pad(first?.parentElement?.lastElementChild, "Right") -
-        pad(first, "Left")
-      table.style.setProperty(
-        "--select-col",
-        `${Math.max(0, short)}px`,
-        "important"
-      )
+      table.style.setProperty("--select-col", "0px", "important")
 
       const measurements = measureCurrent()
 
@@ -1450,6 +1442,7 @@ export function TableCore<T, R>({
       data-select-mode={inSelectMode ? "true" : undefined}
       className={cn("flex min-w-0 flex-col gap-2", className)}
     >
+      <SelectGlide root={root} on={inSelectMode} />
       <TableStrip filters={filters} view={mobileView} />
       <div className="flex min-w-0 grow flex-col gap-2">
         <div
@@ -1483,9 +1476,9 @@ export function TableCore<T, R>({
                 // Until the checkboxes have slid out: text tightened to one line
                 // for them must not wrap again before they are gone.
                 data-select-mode={
-                  inSelectMode || select.slide === "out" ? "true" : undefined
+                  inSelectMode || select.leaving ? "true" : undefined
                 }
-                data-select-slide={select.slide}
+                data-select-leaving={select.leaving || undefined}
                 data-overflow-fallback={
                   useFixedLayout && budget.overflowFallback ? "true" : undefined
                 }
@@ -1619,10 +1612,7 @@ export function TableCore<T, R>({
                     })}
                   </TableHeader>
                 ) : null}
-                <TableBody
-                  {...cutTextTitles}
-                  className={cn(dim)}
-                >
+                <TableBody {...cutTextTitles} className={cn(dim)}>
                   {showSkeleton ? (
                     Array.from({ length: skeletonRows }, (_, index) => (
                       <TableRow key={index} className="animate-skeleton-in">
@@ -1670,11 +1660,21 @@ export function TableCore<T, R>({
                                 id={rowId}
                                 order={pageIds}
                                 label={checkboxLabel(row, index)}
-                                leaving={select.slide === "out"}
+                                leaving={select.leaving}
                               />
                             ) : null}
                             {renderedColumns.map((column, at) => {
-                              const content = column.cell(row, { index })
+                              const value = column.cell(row, { index })
+                              const isText =
+                                typeof value === "string" ||
+                                typeof value === "number"
+                              // Plain text needs an element of its own to glide.
+                              const content =
+                                isText && canToggleSelect ? (
+                                  <span>{value}</span>
+                                ) : (
+                                  value
+                                )
                               const isFlexible =
                                 !column.width &&
                                 parseWidthClassPx(column.className) === null &&
@@ -1721,10 +1721,7 @@ export function TableCore<T, R>({
                                   }
                                   data-cell={
                                     column.cellKind ??
-                                    (typeof content === "string" ||
-                                    typeof content === "number"
-                                      ? "text"
-                                      : undefined)
+                                    (isText ? "text" : undefined)
                                   }
                                   className={cn(
                                     multiline &&
@@ -1789,7 +1786,7 @@ export function TableCore<T, R>({
                   aria-label={label}
                   aria-busy={refreshing || polling || undefined}
                   data-badge-size="compact"
-                  data-select-slide={select.slide}
+                  data-select-leaving={select.leaving || undefined}
                   tabIndex={-1}
                   data-table-home=""
                   className={cn(
@@ -1825,7 +1822,9 @@ export function TableCore<T, R>({
                             "@container/row grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 px-(--surface-pad) text-sm transition-colors duration-150 ease-out in-[.table-dense]:py-2 has-[[aria-expanded=true]]:bg-table-hover",
                             density === "compact" ? "py-2" : "py-2.5",
                             showSelectColumn &&
-                              "grid-cols-[auto_minmax(0,1fr)] gap-x-0",
+                              (select.leaving
+                                ? "grid-cols-[0_minmax(0,1fr)] gap-x-0"
+                                : "grid-cols-[auto_minmax(0,1fr)] gap-x-0"),
                             interactive && "row-host"
                           )}
                         >
@@ -1834,7 +1833,7 @@ export function TableCore<T, R>({
                             // every line of the row.
                             <span
                               data-select-box=""
-                              inert={select.slide === "out" || undefined}
+                              inert={select.leaving || undefined}
                               className="row-span-full flex items-start pt-0.5"
                             >
                               <SelectRowCheckbox
@@ -1849,6 +1848,7 @@ export function TableCore<T, R>({
                           {/* One wrapper in both modes, so the row's own menu isn't
                           remounted as it closes. */}
                           <div
+                            data-select-beside=""
                             inert={inSelectMode || undefined}
                             className={
                               showSelectColumn

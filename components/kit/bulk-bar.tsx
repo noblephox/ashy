@@ -36,7 +36,7 @@ import { afterMotion, DURATION } from "@/lib/motion"
 import { offPageCount } from "@/lib/selection"
 import { cn } from "@/lib/utils"
 
-const EXIT_MS = DURATION.base
+const EXIT_MS = DURATION.fold
 
 /**
  * How many are selected is a value with a menu, not an action: a quiet fill
@@ -254,7 +254,7 @@ export function BulkBar({
   // 2+ rows at mid widths. Only shell-foot (`inBand`) bars set
   // `data-bulk-bar-in-band` so `#main` adds bottom scroll clearance;
   // in-flow `sticky` bars already occupy space. Keyed on `open` rather than
-  // `rendered` so clearance and toasts glide back during the 150ms exit
+  // `rendered` so clearance and toasts glide back during the exit
   // animation. Never shift page layout/toasts from docs examples.
   useIsomorphicLayoutEffect(() => {
     if (isInline || !open || anchor.current?.closest("[data-slot=example]"))
@@ -549,7 +549,7 @@ export function BulkBar({
         isInline
           ? "flex animate-in flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted p-1 pl-3 text-sm text-foreground duration-150 ease-out fade-in-0 motion-reduce:animate-none"
           : cn(
-              "mx-auto flex w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border p-2 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md transition-[opacity,translate,scale] duration-150 ease-out motion-reduce:transition-none max-md:gap-x-3 max-sm:grid starting:translate-y-3 starting:scale-[0.98] starting:opacity-0",
+              "mx-auto flex w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border p-2 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md transition-[opacity,translate,scale] duration-200 ease-drawer motion-reduce:transition-none max-md:gap-x-3 max-sm:grid starting:translate-y-3 starting:scale-[0.98] starting:opacity-0",
               shownTrailing ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1",
               stacked && "grid gap-x-3",
               inBand

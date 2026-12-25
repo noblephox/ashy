@@ -130,13 +130,13 @@ async function auditTables(
             }
           }
         }
-        // Minimum readable floor: select/menu >= 36px, primary >= 140px (less
-        // the checkbox column's 40px, which Select Mode takes from it rather
+        // Minimum readable floor: select/menu >= 30px, primary >= 140px (less
+        // the checkbox column's 32px, which Select Mode takes from it rather
         // than hide a column), others >= 68px.
         const isPrimary = text === "Service" || colId === "name"
         const isMenuOrSelect =
           cellType === "select" || colId === "actions" || text === ""
-        const minW = isMenuOrSelect ? 36 : isPrimary ? 140 - (selecting ? 40 : 0) : 68
+        const minW = isMenuOrSelect ? 30 : isPrimary ? 140 - (selecting ? 32 : 0) : 68
         if (r.width < minW - 0.5) {
           crushedCols.push(
             `${text || `#${i}`}: w=${Math.round(r.width)} < ${minW}`
@@ -379,13 +379,19 @@ async function waitForSelectCol(
         const box = await sel.boundingBox()
         return box ? box.width : 0
       })
-      .toBeGreaterThanOrEqual(36)
+      .toBeGreaterThanOrEqual(30)
   } else {
     await expect(sel).toHaveCount(0)
   }
-  await expect(
-    page.locator(`${tableSelector}[data-select-slide]`)
-  ).toHaveCount(0)
+  // The cells have glided to their places.
+  await expect
+    .poll(() =>
+      page
+        .locator(tableSelector)
+        .first()
+        .evaluate((el) => el.getAnimations({ subtree: true }).length)
+    )
+    .toBe(0)
 }
 
 async function selectLabMode(page: Page, name: string) {
@@ -1206,7 +1212,7 @@ test.describe("TODO-TABLES matrix & REVIEW-TABLES regressions", () => {
         allowFallbackOverflow: true,
       })
 
-      // Enter Select Mode @ 20px root (checkbox scales to 50px): Service still >= 140px!
+      // Enter Select Mode @ 20px root (checkbox scales to 40px): Service still >= 140px!
       await page
         .locator("#lab-width-scale-table tbody tr")
         .first()

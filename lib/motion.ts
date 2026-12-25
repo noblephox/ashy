@@ -1,7 +1,7 @@
 /**
- * The kit's speeds (ms) and its curve, for code that cannot read the custom
+ * The kit's speeds (ms) and its curves, for code that cannot read the custom
  * properties: timers that wait for an exit, charts, `element.animate`. The
- * same numbers as `--transition-duration-*` and `--ease-out` in app/kit.css
+ * same numbers as `--transition-duration-*` and `--ease-*` in app/kit.css
  * (tests/motion-tokens.test.ts).
  */
 export const DURATION = {
@@ -20,6 +20,8 @@ export const DURATION = {
 } as const
 
 export const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)"
+/** Starts softer: what slides a way you can follow. */
+export const EASE_DRAWER = "cubic-bezier(0.32, 0.72, 0, 1)"
 
 /**
  * Runs once a motion of `ms` that this commit starts has ended. The clock

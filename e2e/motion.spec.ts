@@ -2,59 +2,200 @@ import { expect, test, type Page } from "@playwright/test"
 
 /** Nothing jumps (docs/DESIGN_GUIDELINES.md, "Motion Budget"). */
 
-test("a phone row slides from where it rests and back to it", async ({
+/** A list that answers a press, and has been laid out once since. */
+async function openList(page: Page, route: string) {
+  await page.goto(route, { waitUntil: "networkidle" })
+  await page.waitForFunction(() => {
+    const button = [...document.querySelectorAll("#main button")].find(
+      (b) => b.getClientRects().length && b.textContent!.trim() === "Select"
+    )
+    return !!button && Object.keys(button).some((k) => k.startsWith("__react"))
+  })
+  await page.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => setTimeout(done, 100))
+        )
+      )
+  )
+}
+
+for (const [route, width] of [
+  ["/demo/items", 390],
+  ["/demo/rules", 390],
+  ["/demo/rules", 820],
+  ["/demo/items", 1440],
+  // Its checkbox takes the room from a column in the middle.
+  ["/demo/executions", 1440],
+] as const)
+  test(`${route} at ${width}px: rows glide into Select Mode and back, the checkbox with them`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 })
+    // Held from its first frame: a slow one would eat the way.
+    await page.addInitScript(() => {
+      const animate = Element.prototype.animate
+      Element.prototype.animate = function (...args) {
+        const one = animate.apply(this, args)
+        one.pause()
+        return one
+      }
+    })
+    await openList(page, route)
+    const seen = await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame)
+      const table = [
+        ...document.querySelectorAll<HTMLElement>("#main [data-table-home]"),
+      ].find((el) => el.getClientRects().length)!
+      // Every text of the head and the first rows: where it is drawn.
+      const texts = () => {
+        const at = new Map<Node, number>()
+        for (const row of [...table.querySelectorAll("tr, li")].slice(0, 8)) {
+          const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            if (!n.textContent?.trim()) continue
+            if (n.parentElement!.closest(".sr-only,[data-row-link]")) continue
+            const range = document.createRange()
+            range.selectNodeContents(n)
+            const { x, y, width } = range.getBoundingClientRect()
+            // A tag without room is on a second line, out of sight.
+            const line = row.getBoundingClientRect()
+            if (width && y < line.y + line.height * 0.75) at.set(n, x)
+          }
+        }
+        return at
+      }
+      const box = () => table.querySelector("[data-row-select]")
+      const press = async (label: string) => {
+        const rest = texts()
+        ;[...document.querySelectorAll<HTMLElement>("#main button")]
+          .find(
+            (b) => b.getClientRects().length && b.textContent!.trim() === label
+          )!
+          .click()
+        let moving: Animation[] = []
+        for (let i = 0; i < 300 && !moving.length; i++) {
+          await frame()
+          moving = box()?.closest("td > *, li > *")?.getAnimations() ?? []
+        }
+        if (!moving.length) throw new Error(`${label}: nothing moves`)
+        moving = table.getAnimations({ subtree: true })
+        // Every frame of the way, in one go: no timer comes in between.
+        const names: number[][] = []
+        const gaps = new Set<number>()
+        const frames: Map<Node, number>[] = []
+        for (let at = 0; at <= 200; at += 10) {
+          for (const one of moving) {
+            one.pause()
+            one.currentTime = Math.min(at, 199.99)
+          }
+          const now = texts()
+          frames.push(now)
+          const name = [...now].find(([n]) =>
+            n.parentElement!.closest("td, li")
+          )!
+          names.push([name[1]])
+          gaps.add(Math.round(name[1] - box()!.getBoundingClientRect().x))
+        }
+        for (const one of moving) one.play()
+        await new Promise((done) => setTimeout(done, 500))
+        const end = texts()
+        const wrong: string[] = []
+        for (const [node, last] of end) {
+          const way = frames.map((f) => f.get(node))
+          if (way.some((x) => x === undefined)) continue
+          const xs = [...(way as number[]), last]
+          const say = (what: string) =>
+            wrong.push(`${node.textContent}: ${what} ${xs.map(Math.round)}`)
+          const from = rest.get(node)
+          if (from !== undefined && Math.abs(from - xs[0]) > 0.6) say("starts")
+          if (Math.abs(last - xs[xs.length - 2]) > 0.6) say("ends")
+          const steps = xs.slice(1).map((x, k) => x - xs[k])
+          if (steps.some((d) => d > 0.1) && steps.some((d) => d < -0.1))
+            say("turns")
+          if (steps.some((d) => Math.abs(d) > 8)) say("jumps")
+        }
+        return {
+          wrong,
+          gaps: gaps.size,
+          moved: Math.round(names[names.length - 1][0] - names[0][0]),
+          left: table
+            .getAnimations({ subtree: true })
+            .filter((a) => moving.includes(a)).length,
+        }
+      }
+      return { enter: await press("Select"), leave: await press("Done") }
+    })
+    const way = width < 640 ? 28 : 32
+    const smooth = { wrong: [], gaps: 1, left: 0 }
+    expect(seen).toEqual({
+      enter: { ...smooth, moved: way },
+      leave: { ...smooth, moved: -way },
+    })
+  })
+
+test("Select Mode turned round half way goes on from where it is; without motion it is there at once", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("/demo/items", { waitUntil: "networkidle" })
-  const seen = await page.evaluate(async () => {
-    const frame = () => new Promise(requestAnimationFrame)
-    const rest = (ms: number) => new Promise((done) => setTimeout(done, ms))
-    const row = () =>
-      [...document.querySelectorAll<HTMLElement>("#main li")].find(
-        (li) => li.offsetHeight > 40
-      )!
-    const x = () => {
-      const texts = document.createTreeWalker(row(), NodeFilter.SHOW_TEXT)
-      for (let n = texts.nextNode(); n; n = texts.nextNode()) {
-        if (!n.textContent?.trim()) continue
-        if (n.parentElement!.closest(".sr-only,[data-select-box]")) continue
-        const range = document.createRange()
-        range.selectNodeContents(n)
-        return Math.round(range.getBoundingClientRect().x)
-      }
-    }
-    // Presses the button and holds the slide at one moment.
-    const press = async (label: string, at: number) => {
-      ;[...document.querySelectorAll<HTMLElement>("#main button")]
-        .find(
-          (b) => b.getClientRects().length && b.textContent!.trim() === label
-        )!
-        .click()
-      for (let i = 0; i < 300; i++) {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openList(page, "/demo/items")
+  const run = () =>
+    page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame)
+      const name = document.querySelector("tbody [data-slot=name-line] > span")!
+      const x = () => name.getBoundingClientRect().x
+      const press = (label: string) =>
+        [...document.querySelectorAll<HTMLElement>("#main button")]
+          .find(
+            (b) => b.getClientRects().length && b.textContent!.trim() === label
+          )!
+          .click()
+      const rest = x()
+      press("Select")
+      // Held half way, then turned round there.
+      for (
+        let i = 0;
+        i < 20 &&
+        !name
+          .closest("table")!
+          .querySelector("[data-select-hit]")
+          ?.getAnimations().length;
+        i++
+      )
         await frame()
-        const slide = row()
-          .querySelector("[data-select-box]")
-          ?.getAnimations()[0]
-        if (!slide) continue
-        slide.pause()
-        slide.currentTime = at
-        return slide
+      const moving = name.closest("table")!.getAnimations({ subtree: true })
+      for (const one of moving) {
+        one.pause()
+        one.currentTime = 40
       }
-      throw new Error(`${label}: nothing slides`)
-    }
-    const from = x()!
-    const slideIn = await press("Select", 0)
-    const start = x()! - from
-    slideIn.finish()
-    await rest(400)
-    const slideOut = await press("Done", 149.99)
-    const end = x()! - from
-    slideOut.finish()
-    await rest(400)
-    return { start, end, after: x()! - from }
+      const half = x() - rest
+      press("Done")
+      await frame()
+      await frame()
+      const turned = x() - rest
+      await new Promise((done) => setTimeout(done, 500))
+      return {
+        moving: moving.length > 0,
+        half,
+        turned,
+        end: x() - rest,
+        boxes: document.querySelectorAll("[data-row-select]").length,
+      }
+    })
+  const seen = await run()
+  expect(seen.half).toBeGreaterThan(4)
+  expect(seen.half).toBeLessThan(28)
+  expect(seen.turned).toBeLessThanOrEqual(seen.half)
+  expect(seen).toMatchObject({ moving: true, end: 0, boxes: 0 })
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  expect(await run()).toMatchObject({
+    moving: false,
+    half: 32,
+    turned: 0,
+    boxes: 0,
   })
-  expect(seen).toEqual({ start: 0, end: 0, after: 0 })
 })
 
 test("nothing takes over the page while a toast is open", async ({ page }) => {
@@ -344,14 +485,23 @@ test("Select Mode measures nothing it does not need, and restyles only what slid
 }) => {
   test.skip(isMobile, "the table")
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/demo/items?status=active", { waitUntil: "networkidle" })
+  await openList(page, "/demo/items?status=active")
   const seen = await page.evaluate(async () => {
     const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
     const read = new Set<string>()
     let watching = false
+    const state = () => {
+      const { selectMode, selectLeaving } = document.querySelector<HTMLElement>(
+        "#main [data-slot=table]"
+      )!.dataset
+      return `${selectMode} ${selectLeaving}`
+    }
+    let before = state()
     const note = (el: Element) => {
       const owner = el.closest("[data-slot=filter-bar], [data-slot=table]")
-      if (watching && owner) read.add(owner.getAttribute("data-slot")!)
+      // Before the table has changed, its places are known: reading is free.
+      if (watching && owner && state() !== before)
+        read.add(owner.getAttribute("data-slot")!)
     }
     const rect = Element.prototype.getBoundingClientRect
     Element.prototype.getBoundingClientRect = function () {
@@ -361,6 +511,7 @@ test("Select Mode measures nothing it does not need, and restyles only what slid
     // Until the next frame: a measurement there makes the browser lay out the
     // page for it alone.
     const during = async (act: () => void) => {
+      before = state()
       watching = true
       act()
       await Promise.resolve()

@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { cn } from "cn"
 import { describe, expect, it } from "vitest"
 
-import { DURATION, EASE_OUT } from "@/lib/motion"
+import { DURATION, EASE_DRAWER, EASE_OUT } from "@/lib/motion"
 
 /** docs/DESIGN_GUIDELINES.md, "Motion Budget": six speeds, two curves. */
 
@@ -44,6 +44,7 @@ describe("motion tokens", () => {
       Object.keys(DURATION).length
     )
     expect(token("ease-out")).toBe(EASE_OUT)
+    expect(token("ease-drawer")).toBe(EASE_DRAWER)
   })
 
   it("are the only speeds and curves in the kit and its screens", () => {
