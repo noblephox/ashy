@@ -611,6 +611,11 @@
   body {
     overscroll-behavior: none;
   }
+  /* A word longer than its line (a class name, a digest, an address) breaks
+     instead of running out of its card. Text that fits is not touched. */
+  body {
+    overflow-wrap: break-word;
+  }
   /* The browser sets 700; the heaviest weight of the kit is 600. */
   strong,
   b {
