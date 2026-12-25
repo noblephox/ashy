@@ -85,8 +85,8 @@ export default function InputsPage() {
             replaces the hint (<code>FieldError</code>) and the field gets{" "}
             <code>data-invalid</code> plus <code>aria-invalid</code> on the
             control. Identifiers and JSON are mono with spellcheck off. A switch
-            stands before its label, as a checkbox does; no other control has
-            its label beside it.
+            stands before its label, as a checkbox and a radio button do; every
+            other control stands under its label.
           </>
         }
       >

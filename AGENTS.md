@@ -72,7 +72,7 @@ when editing one, copy the exact change to the other two in the same commit.
   nonces wired through `proxy.ts` and `app/layout.tsx`.
 - **Hydration & formatting**: never call `Date.now()` or `.toLocaleString()` during render; use
   `AshyProvider` / `useNow()` and `lib/format.ts`.
-- **Lean copyable examples & dashboard widgets**: `components/examples/*` holds short (~15–125 LOC), self-contained
+- **Lean copyable examples & dashboard widgets**: `components/examples/*` holds short, self-contained
   snippets; full interactive demo screens live under `app/demo/(ashy)/_components/`; reusable dashboard
   widgets (`KpiCard`, `KpiStrip`, `ChartCard`, `SeriesChart`, `DonutChart`, `GaugeChart`, `TreeList`, live
   telemetry, feeds) live under `components/widgets/` (Layer 3.5 above `components/kit/`, gallery at `/widgets`).

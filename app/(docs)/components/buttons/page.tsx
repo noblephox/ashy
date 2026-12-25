@@ -64,7 +64,7 @@ export default function ButtonsPage() {
               href: "/components/tables#list-table",
             },
             {
-              when: "Choosing a parameter such as the time range.",
+              when: "Choosing a mode or a density.",
               instead: "Segmented",
               href: "/components/navigation#tabs",
             },

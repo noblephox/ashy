@@ -6,7 +6,7 @@ import { Segmented } from "@/components/kit/segmented"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export function TabsExample() {
-  const [range, setRange] = useState<"24h" | "7d" | "30d">("7d")
+  const [mode, setMode] = useState<"strict" | "warn" | "off">("warn")
   return (
     <div className="grid gap-6">
       <Tabs defaultValue="overview">
@@ -28,17 +28,17 @@ export function TabsExample() {
       </Tabs>
       <div className="flex flex-wrap items-center gap-3">
         <Segmented
-          label="Time range"
-          value={range}
-          onChange={setRange}
+          label="Check mode"
+          value={mode}
+          onChange={setMode}
           options={[
-            { value: "24h", label: "24h" },
-            { value: "7d", label: "7 days" },
-            { value: "30d", label: "30 days" },
+            { value: "strict", label: "Strict" },
+            { value: "warn", label: "Warn only" },
+            { value: "off", label: "Off" },
           ]}
         />
         <span className="text-sm text-muted-foreground">
-          Showing <span className="font-medium text-foreground">{range}</span>
+          Mode: <span className="font-medium text-foreground">{mode}</span>
         </span>
       </div>
     </div>

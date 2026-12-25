@@ -78,8 +78,9 @@ export default function TablesPage() {
         description={
           <>
             Columns are TanStack <code>Columns&lt;T&gt;</code>;{" "}
-            <code>meta</code> sets <code>align</code>, container-query{" "}
-            <code>priority</code> (1-4), <code>width</code> (
+            <code>meta</code> sets <code>align</code>,{" "}
+            <code>priority</code> (the order in which columns go when there is
+            no room: 4 first, 1 never), <code>width</code> (
             <code>&quot;fit&quot;</code> or utility class), <code>wrap</code>,{" "}
             <code>label</code>, and <code>hideable</code>. Defaults to{" "}
             <code>DEFAULT_PAGE_SIZE</code> (20) and{" "}
@@ -436,7 +437,7 @@ export default function TablesPage() {
             },
             {
               rule: "On narrow containers, hide columns by priority rather than viewport classes.",
-              why: "Set priority: 1..4 (container-query breakpoints on @container/table) instead of hidden sm:table-cell, and provide a mobileRow for phones.",
+              why: "Set priority: 4 goes first, 1 never, and a column shows as soon as it has room. Not hidden sm:table-cell. Provide a mobileRow for phones.",
             },
             {
               rule: "Selection only with a bulk action worth having.",

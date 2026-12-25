@@ -51,7 +51,7 @@ export default function SelectsPage() {
               href: "/components/inputs#radio-group",
             },
             {
-              when: "Switching a view or a time range.",
+              when: "Switching a mode or a density.",
               instead: "Segmented",
               href: "/components/navigation#tabs",
             },
@@ -183,7 +183,11 @@ export default function SelectsPage() {
               "Enter / Space / ↓",
               "Opens the popup. In a SearchSelect, Space types.",
             ],
-            ["↑ / ↓", "Moves between options; type a letter to jump."],
+            ["↑ / ↓", "Moves between options."],
+            [
+              "A letter",
+              "Jumps to an option in a plain SelectField. In a list with a search box it searches: the first match is lit, and Enter picks it.",
+            ],
             [
               "Enter",
               "Picks the option (in a multiple MultiSelect, toggles it).",

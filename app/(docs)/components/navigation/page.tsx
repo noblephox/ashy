@@ -152,8 +152,8 @@ export default function NavigationPage() {
         description={
           <>
             <code>Tabs</code> split one record into views; they never move
-            between records. <code>Segmented</code> switches a parameter such as
-            the time range: a radiogroup with a roving tab stop. Both share one
+            between records. <code>Segmented</code> switches a mode or a
+            density: a radiogroup with a roving tab stop. Both share one
             look: a quiet rail without an outline, and on it the chosen part as an
             outlined button as high as the rail. Hover only brightens the text.
           </>
@@ -188,8 +188,9 @@ export default function NavigationPage() {
         title="EntityChip"
         description={
           <>
-            A bordered h-6 pill with the kind’s icon, the name, and an arrow:
-            always one line, the full name in the tooltip. Declare the kinds
+            A 24px chip with 8px corners: the kind’s icon, the name, and an
+            arrow, always on one line, the full name in the tooltip. Declare the
+            kinds
             once with <code>defineEntities</code>, then{" "}
             <code>{"<Chip to={{ kind, ...params }} />"}</code> builds the URL.{" "}
             <code>muted</code> for an archived target, <code>trailing</code> for

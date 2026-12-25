@@ -1,12 +1,12 @@
 /**
- * A form field's size under a finger (docs/DESIGN_GUIDELINES.md §7): editable
+ * A form field's size under a finger (docs/DESIGN_GUIDELINES.md §5): editable
  * `<input>` and `<textarea>` controls scale to 40px (`h-10`) with 16px
  * (`text-base`) text on phones and coarse touch so iOS Safari never zooms the
  * page on focus, while form action buttons stay 14px (`text-sm`) inside 40px
  * touch hit boxes.
  *
- * `TOUCH_FIELD` / `TOUCH_SELECT` scope height scaling to `in-data-[slot=field]`
- * so toolbar and filter controls keep their own compact height; `TOUCH_INPUT_TEXT`
+ * `TOUCH_FIELD` / `TOUCH_SELECT` act in a `<Field>` only (a search box and a filter
+ * pill have a 40px of their own); `TOUCH_INPUT_TEXT`
  * guarantees 16px text on every editable `<input>` and `<textarea>` even
  * outside `<Field>`. Desktop is untouched.
  */

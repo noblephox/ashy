@@ -39,7 +39,7 @@ const ALLOWED = [
   },
   {
     what: "Tooltip",
-    how: "opacity + scale-95 + 4px slide (150ms in / 100ms out ease-out; instant when warm)",
+    how: "opacity + 4px slide (150ms in / 100ms out ease-out; instant when warm)",
     why: "Confirms an icon or shortcut label without flashing when moving across adjacent triggers.",
   },
   {

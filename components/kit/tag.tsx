@@ -10,7 +10,7 @@ export const TAG_CLASS =
 
 /**
  * The one small tag (docs/DESIGN_GUIDELINES.md §4). Compact in rows
- * (`h-5`, 12px: the compact pill's height and text), regular off rows (`h-6`, 13px:
+ * (21px high, 12px text: the compact pill's height and text), regular off rows (`h-6`, 13px:
  * the regular pill's height; page headers, dialog titles, save bars,
  * definition lists): the place picks the size, `size` overrides it. Never a link,
  * never a status colour. It keeps its width beside other content, and truncates

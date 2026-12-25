@@ -308,8 +308,8 @@ export default function LayoutsPage() {
           <>
             <code>AppShell</code> wraps the shadcn Sidebar: the product mark on
             top, grouped nav with attention badges, and the operator at the
-            foot. A slim top bar holds the sidebar toggle, breadcrumb (Overview
-            / Items / New), the ⌘K palette trigger, notifications bell, and
+            foot. A slim top bar holds the sidebar toggle, breadcrumb (Fleet
+            &amp; policies / Items / New), the ⌘K palette trigger, notifications bell, and
             theme switcher. It auto-folds to an icon rail below 1280px (⌘B) and
             becomes a sheet on phones. Only the content under the top bar
             scrolls.

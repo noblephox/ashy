@@ -139,8 +139,8 @@ export default function DataDisplayPage() {
         description={
           <>
             Label over value in a container-aware grid (1 column in narrow
-            desktop asides and 375px phones, expanding to 2 columns at{" "}
-            <code>@[22rem]</code>, 3 columns at <code>@[28rem]</code> so 3-item
+            asides, 2 on a phone and from <code>@[22rem]</code>, 3 columns at{" "}
+            <code>@[28rem]</code> so 3-item
             metadata fits on one row in 480px dialogs, and 4 columns at{" "}
             <code>@[42rem]</code> on wide cards, capped by <code>columns</code>
             ). <code>hint</code> explains the label on hover; <code>span</code>{" "}

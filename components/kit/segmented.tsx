@@ -19,7 +19,7 @@ const useIsomorphicLayoutEffect =
  * button as high as the rail. It is as wide as its choices, in a form field
  * too, and scrolls sideways on its own when they can't fit (no scrollbar
  * drawn); focus rings are inset so the scroller never clips them.
- * Shared by Tabs-like view switches (time range, mode), so a panel never
+ * Shared by `Tabs` and `Segmented` (a mode, a density), so a panel never
  * ends up with two kinds of tab bar. Section navigation lives in the sidebar.
  *
  * `isolate` keeps the sliding fill’s z-index from competing with the sticky
