@@ -4,6 +4,7 @@ import path from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 
 import {
+  getGroup,
   getGroupReport,
   getPolicy,
   getReportsHub,
@@ -169,6 +170,56 @@ describe("demo data agrees with itself", () => {
     expect(bulkActionItems(ids, "resume").succeeded).toHaveLength(paused)
     expect(getOverview().totals.attention).toBe(attention)
     check()
+  })
+
+  it("a run and a stream's triggers go by the policy of their group", () => {
+    const modes = new Map<string, string>()
+    const runs = [1, 2, 3].flatMap(
+      (page) => listExecutions({ page, pageSize: 100 }).items
+    )
+    expect(runs).toHaveLength(240)
+    for (const run of runs) {
+      const { policyId } = getGroup(run.groupIds.at(-1)!)!
+      const { entries } = getPolicy(policyId)!
+      for (const fired of run.firedChecks) {
+        const entry = entries.find((e) => e.checkSlug === fired.slug)!
+        expect(entry.mode, run.key).not.toBe("disabled")
+        const number = (text: string) =>
+          Math.abs(Number(text.replace(/[^\d.]/g, "")))
+        const limit =
+          fired.level === "critical"
+            ? entry.criticalThreshold
+            : entry.warnThreshold
+        expect(number(fired.threshold), run.key).toBe(limit)
+        if (fired.level === "critical")
+          expect(entry.mode, run.key).toBe("strict")
+        const value = number(fired.reading)
+        const floor = entry.criticalThreshold < entry.warnThreshold
+        expect(floor ? value <= limit : value >= limit, run.key).toBe(true)
+        if (fired.level === "warn")
+          expect(
+            floor
+              ? value > entry.criticalThreshold
+              : value < entry.criticalThreshold,
+            run.key
+          ).toBe(true)
+        modes.set(fired.slug, entry.mode)
+      }
+      if (!run.firedChecks.some((c) => c.slug === "error_rate"))
+        expect(run.errorRate, run.key).toBeLessThan(
+          entries.find((e) => e.checkSlug === "error_rate")!.warnThreshold
+        )
+    }
+    expect(modes.size).toBe(8)
+    for (const group of listGroups()) {
+      const { entries } = getPolicy(group.policyId)!
+      for (const s of getGroupReport(group.id)!.streams)
+        for (const check of s.topChecks) {
+          const { mode } = entries.find((e) => e.checkLabel === check.label)!
+          expect(mode, `${s.id} ${check.label}`).not.toBe("disabled")
+          if (check.level === "critical") expect(mode, s.id).toBe("strict")
+        }
+    }
   })
 
   it("an item knows what Activity says of it", () => {

@@ -150,6 +150,10 @@ export type RoutingRule = {
   expression: string
 }
 
+/** A rule as it is kept: the item's name and the number in the expression
+ *  (`{threshold}`) come in when it is read (`ruleNow`). */
+type StoredRule = Omit<RoutingRule, "targetItemName">
+
 export type AuditEntry = {
   id: string
   at: string
@@ -434,7 +438,7 @@ function seedItems(): WorkspaceItem[] {
   })
 }
 
-function seedRules(items: WorkspaceItem[]): RoutingRule[] {
+function seedRules(items: WorkspaceItem[]): StoredRule[] {
   const specs: Array<{
     name: string
     status: RuleStatus
@@ -455,7 +459,7 @@ function seedRules(items: WorkspaceItem[]): RoutingRule[] {
       channel: "#ops-latency",
       autoEscalate: true,
       matches24h: 14,
-      expression: "p95_ms > 350 for 5m",
+      expression: "p95_ms > {threshold} for 5m",
     },
     {
       name: "failed-batch-pager",
@@ -576,7 +580,7 @@ function seedRules(items: WorkspaceItem[]): RoutingRule[] {
       channel: "#ops-critical",
       autoEscalate: true,
       matches24h: 7,
-      expression: "job_duration_ms > 750",
+      expression: "job_duration_ms > {threshold}",
     },
     {
       name: "schema-drift-alert",
@@ -609,7 +613,6 @@ function seedRules(items: WorkspaceItem[]): RoutingRule[] {
       status: s.status,
       trigger: s.trigger,
       targetItemId: target.id,
-      targetItemName: target.name,
       thresholdMs: s.thresholdMs,
       channel: s.channel,
       owner: ITEM_OWNERS[idx % ITEM_OWNERS.length],
@@ -623,7 +626,7 @@ function seedRules(items: WorkspaceItem[]): RoutingRule[] {
 
 function seedActivity(
   items: WorkspaceItem[],
-  rules: RoutingRule[]
+  rules: StoredRule[]
 ): AuditEntry[] {
   const entries: AuditEntry[] = []
   // Only a rule that is on can match.
@@ -665,7 +668,7 @@ function seedActivity(
     const summary = isSettings
       ? "Workspace retention and sampling policy updated."
       : isRule
-        ? `${rule.name} matched on ${rule.targetItemName} (${rule.channel}).`
+        ? `${rule.name} matched on ${subject?.name} (${rule.channel}).`
         : severity === "danger"
           ? `${item.name} failed after 3 retries (HTTP 503).`
           : severity === "warn"
@@ -929,10 +932,10 @@ export function throughputSeriesForRange(
 
 type DemoStoreState = {
   items: WorkspaceItem[]
-  rules: RoutingRule[]
+  rules: StoredRule[]
   activity: AuditEntry[]
   deleted: Map<string, WorkspaceItem>
-  deletedRules: Map<string, RoutingRule>
+  deletedRules: Map<string, StoredRule>
   /** Every id in the order of the list, the deleted ones too: where Undo puts them. */
   itemOrder: string[]
   ruleOrder: string[]
@@ -1370,7 +1373,8 @@ function validateItemInput(
 }
 
 export function createItem(
-  input: Partial<WorkspaceItem>
+  input: Partial<WorkspaceItem>,
+  actor: string = DEFAULT_OPERATOR_NAME
 ):
   { ok: true; item: WorkspaceItem } | { ok: false; issues: ValidationIssue[] } {
   const issues = validateItemInput(input)
@@ -1415,7 +1419,7 @@ export function createItem(
         at: now,
         kind: "ok",
         summary: "Item created and activated.",
-        actor: input.owner!.trim(),
+        actor,
       },
     ],
   }
@@ -1426,7 +1430,7 @@ export function createItem(
     severity: "ok",
     action: "item.created",
     summary: `Created item ${item.name} (${item.category}).`,
-    actor: item.owner,
+    actor,
     targetKind: "item",
     targetId: item.id,
     targetLabel: item.name,
@@ -1438,7 +1442,8 @@ export function createItem(
 
 export function updateItem(
   id: string,
-  input: Partial<WorkspaceItem>
+  input: Partial<WorkspaceItem>,
+  actor: string = DEFAULT_OPERATOR_NAME
 ):
   | { ok: true; item: WorkspaceItem }
   | { ok: false; notFound?: true; issues?: ValidationIssue[] } {
@@ -1475,7 +1480,7 @@ export function updateItem(
         at: now,
         kind: "info" as const,
         summary: "Configuration updated.",
-        actor: merged.owner.trim(),
+        actor,
       },
       ...existing.events,
     ].slice(0, MAX_EVENTS),
@@ -1485,7 +1490,7 @@ export function updateItem(
     severity: "info",
     action: "item.config_updated",
     summary: `Updated configuration on ${updated.name}.`,
-    actor: updated.owner,
+    actor,
     targetKind: "item",
     targetId: updated.id,
     targetLabel: updated.name,
@@ -1545,6 +1550,12 @@ export function transitionItem(
 
   const nextStatus: ItemStatus = action === "pause" ? "paused" : "active"
   const now = demoNow()
+  // One line, on the item's page and in Activity.
+  const line = {
+    summary: `${nextStatus === "paused" ? "Paused" : "Resumed"} ${item.name}.`,
+    actor,
+  }
+  const kind: ActivitySeverity = nextStatus === "active" ? "ok" : "info"
   const updated: WorkspaceItem = {
     ...item,
     status: nextStatus,
@@ -1554,17 +1565,23 @@ export function transitionItem(
       {
         id: `ev-${id}-${Date.now()}`,
         at: now,
-        kind: (nextStatus === "active" ? "ok" : "info") as ItemEvent["kind"],
-        summary:
-          nextStatus === "paused"
-            ? `Paused by ${actor}.`
-            : "Resumed and serving traffic.",
-        actor,
+        kind,
+        ...line,
       },
       ...item.events,
     ].slice(0, MAX_EVENTS),
   }
   store.items[idx] = updated
+  recordActivity(store, {
+    severity: kind,
+    action: nextStatus === "paused" ? "item.paused" : "item.resumed",
+    ...line,
+    targetKind: "item",
+    targetId: item.id,
+    targetLabel: item.name,
+    highImpact: false,
+    metadata: { category: item.category },
+  })
   return { ok: true, item: updated }
 }
 
@@ -1604,8 +1621,20 @@ export function bulkActionItems(
 
 /* ---------- Routing Rules (simple entities for /demo/rules) ---------- */
 
+/** A rule with its item's name as it is now, and its threshold in its expression. */
+function ruleNow(rule: StoredRule): RoutingRule {
+  const { items, deleted } = getStore()
+  const id = rule.targetItemId
+  const item = items.find((each) => each.id === id) ?? deleted.get(id)
+  return {
+    ...rule,
+    targetItemName: item?.name ?? id,
+    expression: rule.expression.replace("{threshold}", `${rule.thresholdMs}`),
+  }
+}
+
 export function listRules(): RoutingRule[] {
-  return [...getStore().rules]
+  return getStore().rules.map(ruleNow)
 }
 
 export function createRule(
@@ -1635,28 +1664,26 @@ export function createRule(
   }
   if (issues.length) return { ok: false, issues }
 
-  const rule: RoutingRule = {
+  const rule: StoredRule = {
     id: `rule-${String(store.ruleSeq++).padStart(3, "0")}`,
     name,
     status: input.status ?? "enabled",
     trigger: input.trigger ?? "threshold",
     targetItemId: target.id,
-    targetItemName: target.name,
     thresholdMs: input.thresholdMs ?? 350,
     channel: input.channel?.trim() || "#ops-alerts",
     owner: input.owner?.trim() || actor,
     autoEscalate: Boolean(input.autoEscalate),
     matches24h: 0,
     updatedAt: demoNow(),
-    expression:
-      input.expression?.trim() || `p95_ms > ${input.thresholdMs ?? 350} for 5m`,
+    expression: "p95_ms > {threshold} for 5m",
   }
   store.rules.unshift(rule)
   store.ruleOrder.unshift(rule.id)
   recordActivity(store, {
     severity: "ok",
     action: "rule.created",
-    summary: `Created rule ${rule.name} targeting ${rule.targetItemName}.`,
+    summary: `Created rule ${rule.name} targeting ${target.name}.`,
     actor,
     targetKind: "rule",
     targetId: rule.id,
@@ -1664,7 +1691,7 @@ export function createRule(
     highImpact: false,
     metadata: { trigger: rule.trigger, channel: rule.channel },
   })
-  return { ok: true, rule }
+  return { ok: true, rule: ruleNow(rule) }
 }
 
 export function updateRule(
@@ -1681,11 +1708,11 @@ export function updateRule(
   const target = input.targetItemId
     ? store.items.find((i) => i.id === input.targetItemId)
     : undefined
-  const updated: RoutingRule = {
+  const updated: StoredRule = {
     ...existing,
     ...input,
+    expression: existing.expression,
     targetItemId: target?.id ?? existing.targetItemId,
-    targetItemName: target?.name ?? existing.targetItemName,
     updatedAt: demoNow(),
   }
   store.rules[idx] = updated
@@ -1700,7 +1727,7 @@ export function updateRule(
     highImpact: false,
     metadata: { status: updated.status, thresholdMs: updated.thresholdMs },
   })
-  return { ok: true, rule: updated }
+  return { ok: true, rule: ruleNow(updated) }
 }
 
 export function deleteRule(
@@ -1724,7 +1751,7 @@ export function deleteRule(
     highImpact: true,
     metadata: { trigger: removed.trigger },
   })
-  return { ok: true, rule: removed }
+  return { ok: true, rule: ruleNow(removed) }
 }
 
 export function restoreRule(
@@ -1740,7 +1767,7 @@ export function restoreRule(
     id
   )
   return rule
-    ? { ok: true, rule }
+    ? { ok: true, rule: ruleNow(rule) }
     : { ok: false, status: 404, message: "Rule is no longer recoverable." }
 }
 
@@ -1786,9 +1813,7 @@ export function listActivity(
     }
     if (
       query.scope === "changes" &&
-      !entry.action.includes("updated") &&
-      !entry.action.includes("created") &&
-      !entry.action.includes("deleted")
+      !/updated|created|deleted|paused|resumed/.test(entry.action)
     ) {
       return false
     }

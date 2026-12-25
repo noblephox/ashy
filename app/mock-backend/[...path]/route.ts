@@ -223,7 +223,7 @@ async function handle(
     }
     if (!id && method === "POST") {
       const body = await readJson(request)
-      const result = createItem(body)
+      const result = createItem(body, actorFromRequest(request))
       if (!result.ok) return validationResponse(result.issues)
       return NextResponse.json(result.item, { status: 201 })
     }
@@ -261,7 +261,7 @@ async function handle(
       }
       if (method === "PATCH" || method === "PUT") {
         const body = await readJson(request)
-        const result = updateItem(id, body)
+        const result = updateItem(id, body, actorFromRequest(request))
         if (!result.ok) {
           if (result.notFound) {
             return NextResponse.json(

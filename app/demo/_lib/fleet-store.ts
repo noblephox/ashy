@@ -520,12 +520,22 @@ const GROUP_SPECS: {
   },
 ]
 
+type Limits = { mode: CheckMode; warn: number; crit: number }
+
+/** A policy as it is kept: only what it sets itself. `policyNow` adds what it
+ *  inherits, `runNow` and `streamNow` the names of the groups. */
+type StoredPolicy = Pick<
+  FleetPolicy,
+  "id" | "name" | "description" | "parentId" | "depth" | "isDefault" | "updatedAt"
+> & { overrides: Record<string, Limits> }
+type StoredRun = Omit<FleetExecution, "groupNames">
+type StoredStream = Omit<ReportStream, "groupName">
+
 type FleetState = {
-  checks: FleetCheck[]
-  policies: FleetPolicy[]
+  policies: StoredPolicy[]
   groups: AlertGroup[]
-  executions: FleetExecution[]
-  streams: ReportStream[]
+  executions: StoredRun[]
+  streams: StoredStream[]
   schedules: FleetSchedule[]
   telemetry: LiveTelemetryRow[]
   engineEvents: EngineEventRow[]
@@ -535,12 +545,8 @@ type FleetState = {
   jobSeq: number
 }
 
-/** BasePolicy's limits. A reading is judged by them, so an execution's level,
- *  its fired checks and their readings all agree. */
-const DEFAULT_THRESHOLDS: Record<
-  string,
-  { mode: CheckMode; warn: number; crit: number }
-> = {
+/** BasePolicy's limits, from which every other policy inherits. */
+const DEFAULT_THRESHOLDS: Record<string, Limits> = {
   error_rate: { mode: "strict", warn: 2.0, crit: 5.0 },
   record_drop: { mode: "strict", warn: 20, crit: 40 },
   p95_latency: { mode: "strict", warn: 450, crit: 800 },
@@ -555,75 +561,27 @@ const DEFAULT_THRESHOLDS: Record<
   cold_start_skew: { mode: "disabled", warn: 2.5, crit: 4.0 },
 }
 
-function buildInitialPolicies(): FleetPolicy[] {
-  const byId = new Map(POLICY_SPECS.map((p) => [p.id, p]))
+function buildInitialPolicies(): StoredPolicy[] {
+  return POLICY_SPECS.map(({ overrides, ...spec }, idx) => ({
+    ...spec,
+    overrides: { ...(spec.isDefault ? DEFAULT_THRESHOLDS : overrides) },
+    updatedAt: isoOffset(40 + idx * 195),
+  }))
+}
 
-  function resolveEntries(specId: string): PolicyRuleEntry[] {
-    const chain: typeof POLICY_SPECS = []
-    let cur = byId.get(specId)
-    while (cur) {
-      chain.unshift(cur)
-      cur = cur.parentId ? byId.get(cur.parentId) : undefined
-    }
-    return BASE_CHECKS.map((chk) => {
-      let mode = DEFAULT_THRESHOLDS[chk.slug].mode
-      let warn = DEFAULT_THRESHOLDS[chk.slug].warn
-      let crit = DEFAULT_THRESHOLDS[chk.slug].crit
-      let sourceName: string | null = "BasePolicy"
-      let overridden = specId === "pol-base"
-
-      for (const node of chain) {
-        const ov = node.overrides[chk.slug]
-        if (ov) {
-          mode = ov.mode
-          warn = ov.warn
-          crit = ov.crit
-          if (node.id === specId) {
-            overridden = true
-            sourceName = null
-          } else {
-            sourceName = node.name
-          }
-        }
-      }
-      if (specId === "pol-base") {
-        sourceName = null
-      }
-      return {
-        checkSlug: chk.slug,
-        checkLabel: chk.name,
-        unit: chk.outputUnit,
-        mode,
-        warnThreshold: warn,
-        criticalThreshold: crit,
-        inheritedFrom: overridden ? null : sourceName,
-        overridden,
-      }
-    })
-  }
-
-  return POLICY_SPECS.map((spec, idx) => {
-    const entries = resolveEntries(spec.id)
-    const attached = GROUP_SPECS.filter((g) => g.policyId === spec.id)
-    const parent = spec.parentId ? byId.get(spec.parentId) : undefined
-    return {
-      id: spec.id,
-      name: spec.name,
-      description: spec.description,
-      parentId: spec.parentId,
-      parentName: parent?.name ?? null,
-      depth: spec.depth,
-      isDefault: spec.isDefault,
-      ownOverrides: spec.isDefault
-        ? entries.length
-        : Object.keys(spec.overrides).length,
-      enabledCount: entries.filter((e) => e.mode !== "disabled").length,
-      groupIds: attached.map((g) => g.id),
-      groupNames: attached.map((g) => g.name),
-      updatedAt: isoOffset(40 + idx * 195),
-      entries,
-    }
-  })
+/** A check's limits under a policy, and the policy that sets them: itself or
+ *  the nearest one above it. */
+function limitsOf(
+  policies: readonly StoredPolicy[],
+  policyId: string | null | undefined,
+  slug: string
+): { limits: Limits; from: StoredPolicy } {
+  const policy =
+    policies.find((p) => p.id === policyId) ?? policies.find((p) => p.isDefault)!
+  const limits = policy.overrides[slug]
+  return limits
+    ? { limits, from: policy }
+    : limitsOf(policies, policy.parentId, slug)
 }
 
 /** How a check's reading is printed. */
@@ -640,11 +598,10 @@ const WORST_FIRST: readonly FleetLevel[] = ["critical", "warn", "ok", "pending"]
 
 /** A reading past a check's limit at that level: `at` 0 is just over it. */
 function readingOver(
-  slug: string,
+  { warn, crit }: Limits,
   level: "critical" | "warn",
   at: number
 ): number {
-  const { warn, crit } = DEFAULT_THRESHOLDS[slug]
   const value =
     level === "warn"
       ? warn + (crit - warn) * (0.1 + at * 0.8)
@@ -656,15 +613,18 @@ function readingOver(
 }
 
 /** The side of its limit on which a check fires. */
-function firingSide(slug: string): "above" | "below" {
-  const { warn, crit } = DEFAULT_THRESHOLDS[slug]
+function firingSide(slug: string, { warn, crit }: Limits): "above" | "below" {
   return crit < warn || slug === "record_drop" ? "below" : "above"
 }
 
 /** "critical above 5%": the limit a reading is compared with. */
-function limitText(slug: string, level: "critical" | "warn"): string {
-  const { warn, crit } = DEFAULT_THRESHOLDS[slug]
-  return `${level === "critical" ? "critical" : "warning"} ${firingSide(slug)} ${withCheckUnit(slug, level === "critical" ? crit : warn)}`
+function limitText(
+  slug: string,
+  limits: Limits,
+  level: "critical" | "warn"
+): string {
+  const limit = level === "critical" ? limits.crit : limits.warn
+  return `${level === "critical" ? "critical" : "warning"} ${firingSide(slug, limits)} ${withCheckUnit(slug, limit)}`
 }
 
 /** The next start of a schedule after DEMO_NOW, from its days and time. */
@@ -693,7 +653,7 @@ const average = (values: readonly number[]): number =>
  */
 function syncGroupFigures(
   groups: readonly AlertGroup[],
-  streams: readonly ReportStream[]
+  streams: readonly StoredStream[]
 ): void {
   for (const group of groups) {
     const members = streams.filter((s) => s.groupId === group.id)
@@ -708,14 +668,10 @@ function syncGroupFigures(
 
 /** The error rate from which a group's policy calls a stream critical. */
 function errorLimit(
-  policies: readonly FleetPolicy[],
+  policies: readonly StoredPolicy[],
   policyId: string | undefined
 ): number {
-  const entries = policies.find((p) => p.id === policyId)?.entries
-  return (
-    entries?.find((e) => e.checkSlug === "error_rate")?.criticalThreshold ??
-    DEFAULT_THRESHOLDS.error_rate.crit
-  )
+  return limitsOf(policies, policyId, "error_rate").limits.crit
 }
 
 /** The error rates below are drawn for BasePolicy; under another limit they scale with it. */
@@ -723,21 +679,31 @@ function rateUnder(limit: number, rate: number): number {
   return Math.round(rate * (limit / DEFAULT_THRESHOLDS.error_rate.crit) * 100) / 100
 }
 
-/** A stream with the limit its group's policy sets now: policies change. */
-function withItsLimit(stream: ReportStream): ReportStream {
+/** A stream with its group's name and the limit the group's policy sets now. */
+function streamNow(stream: StoredStream): ReportStream {
   const { groups, policies } = getStore()
-  const threshold = errorLimit(
-    policies,
-    groups.find((g) => g.id === stream.groupId)?.policyId
-  )
+  const group = groups.find((g) => g.id === stream.groupId)
+  const threshold = errorLimit(policies, group?.policyId)
   return {
     ...stream,
+    groupName: group?.name ?? stream.groupId,
     trend: stream.trend.map((point) => ({ ...point, threshold })),
   }
 }
 
+/** A run with its groups' names. What fired stays as it was judged that day. */
+function runNow(run: StoredRun): FleetExecution {
+  const { groups } = getStore()
+  return {
+    ...run,
+    groupNames: run.groupIds.map(
+      (id) => groups.find((g) => g.id === id)?.name ?? id
+    ),
+  }
+}
+
 /** The group's calendar: each day is the sum of its streams' days. */
-function mergeDays(streams: readonly ReportStream[]): DayHealthCell[] {
+function mergeDays(streams: readonly StoredStream[]): DayHealthCell[] {
   const [first, ...rest] = streams
   if (!first) return []
   return first.days.map((cell, i) => {
@@ -800,13 +766,6 @@ function buildInitialFleetState(): FleetState {
   const policies = buildInitialPolicies()
   const policyById = new Map(policies.map((p) => [p.id, p]))
 
-  const checks: FleetCheck[] = BASE_CHECKS.map((chk) => ({
-    ...chk,
-    policyCount: policies.filter((p) =>
-      p.entries.some((e) => e.checkSlug === chk.slug && e.overridden)
-    ).length,
-  }))
-
   const groups: AlertGroup[] = GROUP_SPECS.map((spec, i) => ({
     id: spec.id,
     name: spec.name,
@@ -835,7 +794,7 @@ function buildInitialFleetState(): FleetState {
   }))
 
   // 240 Executions across 3 regions
-  const executions: FleetExecution[] = []
+  const executions: StoredRun[] = []
   for (let i = 0; i < 240; i++) {
     const region = FLEET_REGIONS[i % FLEET_REGIONS.length]
     const prefix = SERVICE_PREFIXES[i % SERVICE_PREFIXES.length]
@@ -868,24 +827,39 @@ function buildInitialFleetState(): FleetState {
 
     const records = Math.round(850 + rand() * 44_000)
     const durationSec = Math.round(24 + rand() * 3400)
-    const calmRate = Math.round(rand() * 0.65 * 100) / 100
-
+    const calm = rand() * 0.65
     const matchingGroups = groups
       .filter((g) => g.region === "ALL" || g.region === region)
       .slice(i % 3, (i % 3) + 1 + (i % 3))
     const selectedGroups =
       matchingGroups.length > 0 ? matchingGroups : [groups[0]]
+    // In several groups, the last one's policy judges the run, as the last
+    // override counts within a policy.
+    const { policyId } = selectedGroups[selectedGroups.length - 1]
+    const limitsFor = (slug: string) => limitsOf(policies, policyId, slug).limits
 
     const firedChecks: FiredCheck[] = []
     // The error rate is high only when the Error rate check is what fired.
+    const calmRate = rateUnder(limitsFor("error_rate").crit, calm)
     let errorRate = calmRate
     let slowP95: number | null = null
     if (level === "critical" || level === "warn") {
       const checkCount = level === "critical" ? 1 + (i % 3) : 1 + (i % 2)
       for (let c = 0; c < checkCount; c++) {
-        const chk = BASE_CHECKS[(i + c * 3) % 8]
         const checkLevel = c === 0 && level === "critical" ? "critical" : "warn"
-        const value = readingOver(chk.slug, checkLevel, rand())
+        // A disabled check fires nothing and "Warn only" is never critical:
+        // the next one that can fire takes its place.
+        const chk = [...BASE_CHECKS.slice(0, 8), ...BASE_CHECKS.slice(0, 8)]
+          .slice((i + c * 3) % 8)
+          .find(({ slug }) => {
+            const { mode } = limitsFor(slug)
+            return (
+              (mode === "strict" || (mode === "warn" && checkLevel === "warn")) &&
+              !firedChecks.some((fired) => fired.slug === slug)
+            )
+          })!
+        const limits = limitsFor(chk.slug)
+        const value = readingOver(limits, checkLevel, rand())
         if (chk.slug === "error_rate") errorRate = value
         if (chk.slug === "p95_latency") slowP95 = value
         const reading = withCheckUnit(chk.slug, value)
@@ -894,15 +868,15 @@ function buildInitialFleetState(): FleetState {
           label: chk.name,
           level: checkLevel,
           reading,
-          threshold: limitText(chk.slug, checkLevel),
-          summary: `${chk.name} went ${firingSide(chk.slug)} its limit (${reading}) on ${service} in ${region}.`,
+          threshold: limitText(chk.slug, limits, checkLevel),
+          summary: `${chk.name} went ${firingSide(chk.slug, limits)} its limit (${reading}) on ${service} in ${region}.`,
           payloadJson: JSON.stringify(
             {
               check: chk.slug,
               service,
               region,
               observed: reading,
-              limit: limitText(chk.slug, checkLevel),
+              limit: limitText(chk.slug, limits, checkLevel),
               partitions_affected: Math.min(partitions, 1 + c),
               sample_trace_id: `tr_${region.toLowerCase()}_${String(9000 + i * 7 + c)}`,
             },
@@ -962,7 +936,6 @@ function buildInitialFleetState(): FleetState {
       firedAt: isoOffset(6 + i * 19),
       unjudged: level === "pending" || (i % 19 === 0 && level === "warn"),
       groupIds: selectedGroups.map((g) => g.id),
-      groupNames: selectedGroups.map((g) => g.name),
       firedChecks,
       shards,
       metricsJson: JSON.stringify(
@@ -987,7 +960,7 @@ function buildInitialFleetState(): FleetState {
   }
 
   // 36 Streams for multi-layer Reports (Group -> Stream)
-  const streams: ReportStream[] = []
+  const streams: StoredStream[] = []
   for (let i = 0; i < 36; i++) {
     const grp = groups[i % groups.length]
     const region: FleetRegion =
@@ -1072,6 +1045,19 @@ function buildInitialFleetState(): FleetState {
     const criticalFires = days.reduce((sum, cell) => sum + cell.critical, 0)
     const warnFires = days.reduce((sum, cell) => sum + cell.warn, 0)
     const latencyFires = Math.ceil(warnFires * 0.6)
+    // Only what the group's policy lets fire, and critical only what is not
+    // "Warn only" there.
+    const modeOf = (slug: string) => limitsOf(policies, grp.policyId, slug).limits.mode
+    const strict = ["error_rate", "http_5xx_rate"].find(
+      (slug) => modeOf(slug) === "strict"
+    )
+    const [slow, other] = [
+      "p95_latency",
+      "record_drop",
+      "schema_reject_rate",
+    ].filter((slug) => modeOf(slug) !== "disabled")
+    const nameOf = (slug: string | undefined) =>
+      BASE_CHECKS.find((chk) => chk.slug === slug)!.name
 
     streams.push({
       id: `str-${String(i + 1).padStart(3, "0")}`,
@@ -1080,7 +1066,6 @@ function buildInitialFleetState(): FleetState {
       region,
       kind,
       groupId: grp.id,
-      groupName: grp.name,
       level,
       healthPct:
         level === "critical"
@@ -1097,10 +1082,10 @@ function buildInitialFleetState(): FleetState {
       trend,
       topChecks: (
         [
-          { label: "Error rate", count: criticalFires, level: "critical" },
-          { label: "p95 latency", count: latencyFires, level: "warn" },
+          { label: nameOf(strict), count: criticalFires, level: "critical" },
+          { label: nameOf(slow), count: latencyFires, level: "warn" },
           {
-            label: "Record volume drop",
+            label: nameOf(other),
             count: warnFires - latencyFires,
             level: "warn",
           },
@@ -1333,7 +1318,6 @@ function buildInitialFleetState(): FleetState {
   })
 
   return {
-    checks,
     policies,
     groups,
     executions,
@@ -1370,7 +1354,7 @@ export function listExecutions(params: {
   page?: number
   pageSize?: number
 }): ExecutionListResponse {
-  const { executions } = getStore()
+  const executions = getStore().executions.map(runNow)
   const q = (params.q ?? "").trim().toLowerCase()
 
   const found = q
@@ -1433,9 +1417,10 @@ export function getExecution(
   region: string,
   key: string
 ): FleetExecution | undefined {
-  return getStore().executions.find(
+  const run = getStore().executions.find(
     (e) => e.region.toLowerCase() === region.toLowerCase() && e.key === key
   )
+  return run && runNow(run)
 }
 
 export function bulkMarkExecutions(
@@ -1446,7 +1431,7 @@ export function bulkMarkExecutions(
   const store = getStore()
   const keySet = new Set(keys)
   const known = new Set(store.executions.map((ex) => ex.key))
-  const changed: FleetExecution[] = []
+  const changed: StoredRun[] = []
   for (const ex of store.executions) {
     if (!keySet.has(ex.key)) continue
     if (action === "ack") {
@@ -1729,23 +1714,44 @@ export function bulkGroupStatus(
   return { updated }
 }
 
-/** The groups a policy is on, read from the groups: they move and get renamed. */
-function withItsGroups(policy: FleetPolicy): FleetPolicy {
-  const attached = getStore().groups.filter((g) => g.policyId === policy.id)
+/** A policy with its groups and with every check's limits, its own or
+ *  inherited: groups move and get renamed, and so do the policies above it. */
+function policyNow(policy: StoredPolicy): FleetPolicy {
+  const { groups, policies } = getStore()
+  const { overrides, ...own } = policy
+  const attached = groups.filter((g) => g.policyId === policy.id)
+  const entries = BASE_CHECKS.map((chk): PolicyRuleEntry => {
+    const { limits, from } = limitsOf(policies, policy.id, chk.slug)
+    const overridden = from === policy
+    return {
+      checkSlug: chk.slug,
+      checkLabel: chk.name,
+      unit: chk.outputUnit,
+      mode: limits.mode,
+      warnThreshold: limits.warn,
+      criticalThreshold: limits.crit,
+      inheritedFrom: overridden ? null : from.name,
+      overridden,
+    }
+  })
   return {
-    ...policy,
+    ...own,
+    parentName: policies.find((p) => p.id === policy.parentId)?.name ?? null,
+    ownOverrides: Object.keys(overrides).length,
+    enabledCount: entries.filter((e) => e.mode !== "disabled").length,
     groupIds: attached.map((g) => g.id),
     groupNames: attached.map((g) => g.name),
+    entries,
   }
 }
 
 export function listPolicies(): FleetPolicy[] {
-  return getStore().policies.map(withItsGroups)
+  return getStore().policies.map(policyNow)
 }
 
 export function getPolicy(id: string): FleetPolicy | undefined {
   const policy = getStore().policies.find((p) => p.id === id)
-  return policy && withItsGroups(policy)
+  return policy && policyNow(policy)
 }
 
 export function updatePolicyEntry(
@@ -1757,33 +1763,29 @@ export function updatePolicyEntry(
   const store = getStore()
   const policy = store.policies.find((p) => p.id === policyId)
   if (!policy) return null
-  const entry = policy.entries.find((e) => e.checkSlug === checkSlug)
-  if (!entry) return null
+  const check = BASE_CHECKS.find((chk) => chk.slug === checkSlug)
+  if (!check) return null
+  const limits = { ...limitsOf(store.policies, policyId, checkSlug).limits }
   if (
     body.mode === "strict" ||
     body.mode === "warn" ||
     body.mode === "disabled"
   ) {
-    entry.mode = body.mode
+    limits.mode = body.mode
   }
   if (
     typeof body.warnThreshold === "number" &&
     Number.isFinite(body.warnThreshold)
   ) {
-    entry.warnThreshold = body.warnThreshold
+    limits.warn = body.warnThreshold
   }
   if (
     typeof body.criticalThreshold === "number" &&
     Number.isFinite(body.criticalThreshold)
   ) {
-    entry.criticalThreshold = body.criticalThreshold
+    limits.crit = body.criticalThreshold
   }
-  entry.overridden = true
-  entry.inheritedFrom = null
-  policy.ownOverrides = policy.entries.filter((e) => e.overridden).length
-  policy.enabledCount = policy.entries.filter(
-    (e) => e.mode !== "disabled"
-  ).length
+  policy.overrides[checkSlug] = limits
   policy.updatedAt = demoNow()
   store.auditLogs.unshift({
     id: `aud-${++store.auditSeq}`,
@@ -1792,13 +1794,17 @@ export function updatePolicyEntry(
     action: "update",
     resourceType: "policy",
     resourceId: policy.id,
-    summary: `Overrode ${entry.checkLabel} on ${policy.name} (${CHECK_MODE_MAP[entry.mode].label})`,
+    summary: `Overrode ${check.name} on ${policy.name} (${CHECK_MODE_MAP[limits.mode].label})`,
   })
-  return withItsGroups(policy)
+  return policyNow(policy)
 }
 
 export function listChecks(): FleetCheck[] {
-  return getStore().checks
+  const { policies } = getStore()
+  return BASE_CHECKS.map((chk) => ({
+    ...chk,
+    policyCount: policies.filter((p) => p.overrides[chk.slug]).length,
+  }))
 }
 
 export function getReportsHub(): {
@@ -1873,7 +1879,7 @@ export function getGroupReport(groupId: string): {
   if (!group) return null
   const streams = store.streams
     .filter((s) => s.groupId === groupId)
-    .map(withItsLimit)
+    .map(streamNow)
   return {
     group,
     streams,
@@ -1883,7 +1889,7 @@ export function getGroupReport(groupId: string): {
 
 export function getStreamReport(streamId: string): ReportStream | undefined {
   const stream = getStore().streams.find((s) => s.id === streamId)
-  return stream && withItsLimit(stream)
+  return stream && streamNow(stream)
 }
 
 export function resetStreamBaseline(
@@ -1923,7 +1929,7 @@ export function resetStreamBaseline(
     resourceId: stream.id,
     summary: `Reset rolling baseline for ${stream.name} to ${stream.baselineVersion}`,
   })
-  return withItsLimit(stream)
+  return streamNow(stream)
 }
 
 export function listSchedules(params?: {

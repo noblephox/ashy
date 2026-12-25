@@ -46,7 +46,7 @@ export default function DemoReportsLoading() {
             </div>
           </ChartCard>
           <ChartCard title="Top firing checks" description="Last 30 days">
-            <Skeleton className="h-37 sm:h-36" />
+            <Skeleton className="h-59 sm:h-58" />
           </ChartCard>
         </CardGrid>
       </CardStack>
