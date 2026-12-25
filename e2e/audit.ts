@@ -17,12 +17,15 @@ export async function settle(page: Page) {
  * works, and drops what the pointer does until that work is put on the page.
  * So this asks as React does (getNearestMountedFiber): no part above the node
  * still has the flag Placement (2) or Hydrating (4096).
+ * While a page's placeholders are held (PageFrame), the page behind them can't
+ * be seen or pressed: a click then would make Playwright scroll to reach it.
  */
 export async function waitForHydration(target: Locator) {
   await expect
     .poll(
       () =>
         target.evaluate((el) => {
+          if (document.querySelector("[data-route-phase=holding]")) return false
           type Fiber = {
             flags: number
             alternate: Fiber | null
