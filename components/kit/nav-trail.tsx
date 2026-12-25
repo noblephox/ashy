@@ -219,8 +219,9 @@ export function holdPlaceWithout(el: HTMLElement) {
   const without = y - el.offsetHeight - gap
   const before = positions[here.key]
   queueMicrotask(() => {
-    // The whole page went, or a way back has begun.
-    if (!below.isConnected || !here || restoring) return
+    // It stayed (React's double run in development), the whole page went, or a
+    // way back has begun.
+    if (el.isConnected || !below.isConnected || !here || restoring) return
     // The pager wrote down another place in that commit: it kept its own.
     const kept = positions[here.key]
     const top = kept === before ? without : kept

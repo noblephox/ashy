@@ -179,7 +179,7 @@ Files: `components/kit/states.tsx`, `components/kit/retry-button.tsx`, `componen
 
 | Invariant | Guard |
 |---|---|
-| A page turn that fails is told where the reader stands: the strip is stuck under the top bar, nothing scrolls, and when Retry works what is under it stays in place | `e2e/failed-page-turn.spec.ts` |
+| A page turn that fails is told where the reader stands: the strip is stuck under the top bar, nothing scrolls, what has the focus is never under it, and when Retry works what is under it stays in place, as it does when the phone is turned | `e2e/failed-page-turn.spec.ts`, `e2e/turn-with-strip.spec.ts` |
 | An `ErrorState` that goes with focus in it hands it to the answer: the table there, else the card or dialog it was in, else the `h1`; also when the page comes later, after its skeleton. The same error drawn anew has focus on its Retry again. Without scrolling, and never from a control elsewhere | `tests/retry-focus.test.tsx`, `e2e/retry-focus.spec.ts` |
 | A skeleton has the calm structural shape of the page it stands in for (`SkeletonTable` quiet height-reserved footer, `SkeletonFilters` 1 calm bar when `pills > 0`, calm `FormCardSkeleton` / `UnifiedCalendarSkeleton` blocks), and nothing moves by more than 2px when the page arrives, on desktop, tablet and phone | `e2e/route-skeletons.spec.ts` (every demo route), `e2e/phone-lists.spec.ts` (the foot of a list, as sent) |
 | Click-triggered actions (`ActionButton`, `withMinDuration`), inline loaders (`LoadingGate` `450ms`/`200ms`, `usePendingPhase`), and route skeletons (`PageFrame` `500ms` dwell / `200ms` cross-fade ghost-hold) obey the 3-tier anti-blink hysteresis rules | `tests/loading-anti-blink.test.tsx` |

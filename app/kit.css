@@ -1072,6 +1072,17 @@ textarea:-webkit-autofill:focus {
 [data-slot="main-scroll"]:has([data-slot="error-strip"]) {
   --stuck-strip: 3.625rem;
 }
+/* Its button is taller by touch, and on a phone its text takes up to four lines. */
+@media (pointer: coarse) {
+  [data-slot="main-scroll"]:has([data-slot="error-strip"]) {
+    --stuck-strip: 4.125rem;
+  }
+}
+@media (width < 40rem) {
+  [data-slot="main-scroll"]:has([data-slot="error-strip"]) {
+    --stuck-strip: 7.125rem;
+  }
+}
 [data-slot="error-strip"] ~ * :is(a, button, input, [tabindex]) {
   scroll-margin-top: var(--stuck-strip);
 }

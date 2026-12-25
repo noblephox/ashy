@@ -154,31 +154,34 @@ export function ErrorState({
         role="alert"
         data-slot="error-strip"
         className={cn(
-          "flex min-h-12 items-start gap-2 rounded-xl border border-danger-edge bg-danger-bg px-4 py-3",
+          "flex min-h-12 items-center gap-2 rounded-xl border border-danger-edge bg-danger-bg px-4 py-3",
           // Scrolled past, it stays under the top bar while what it is about is
           // in view: a page turn fails at the list's foot.
           "sticky top-2 z-20",
           className
         )}
       >
-        <CircleAlertIcon
-          className="mt-0.5 size-4 shrink-0 text-danger-fg"
-          aria-hidden
-        />
-        <p className="min-w-0 flex-1 text-sm leading-5 text-pretty break-words">
-          <span className="font-medium text-danger-fg">{heading}:</span>{" "}
-          <span className="text-foreground">{text}</span>
-          {reference ? (
-            <span
-              className="ml-1 font-mono text-xs text-muted-foreground select-all"
-              translate="no"
-            >
-              {reference}
-            </span>
-          ) : null}
-        </p>
+        {/* The icon at the text's first line, the buttons at its middle. */}
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          <CircleAlertIcon
+            className="mt-0.5 size-4 shrink-0 text-danger-fg"
+            aria-hidden
+          />
+          <p className="min-w-0 flex-1 text-sm leading-5 text-pretty break-words">
+            <span className="font-medium text-danger-fg">{heading}:</span>{" "}
+            <span className="text-foreground">{text}</span>
+            {reference ? (
+              <span
+                className="ml-1 font-mono text-xs text-muted-foreground select-all"
+                translate="no"
+              >
+                {reference}
+              </span>
+            ) : null}
+          </p>
+        </div>
         {control ? (
-          <ErrorControls className="-my-1 flex shrink-0 items-center gap-2 self-center">
+          <ErrorControls className="-my-1 flex shrink-0 items-center gap-2">
             {control}
           </ErrorControls>
         ) : null}

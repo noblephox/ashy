@@ -84,3 +84,89 @@ test("the keyboard reaches Retry without a scroll, and no row hides under the st
     if (top !== null) expect(top).toBeGreaterThan(foot.y + foot.height - 2)
   }
 })
+
+test("a search that fails right under the top bar keeps its box in view, and so when the strip goes", async ({
+  page,
+}) => {
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  await page.waitForTimeout(500)
+  const main = page.locator("#main")
+  const box = main.getByPlaceholder(/^Search/).filter({ visible: true })
+  await main.evaluate((el) => {
+    const field = [...el.querySelectorAll("input")].find(
+      (input) =>
+        input.placeholder.startsWith("Search") && input.getClientRects().length
+    )!
+    const edge = el.getBoundingClientRect().top
+    el.scrollTop += field.getBoundingClientRect().top - edge - 24
+    field.focus({ preventScroll: true })
+  })
+  await page.route(TURN, (route) => route.fulfill({ status: 503, json: {} }))
+  // Every painted place of the box once the strip is there.
+  await page.evaluate(() => {
+    const field = document.activeElement!
+    const seen = ((window as unknown as { seen: number[] }).seen = [])
+    const { port1, port2 } = new MessageChannel()
+    const next = () => requestAnimationFrame(() => port2.postMessage(0))
+    port1.onmessage = () => {
+      if (document.querySelector("#main [role=alert]"))
+        (seen as number[]).push(Math.round(field.getBoundingClientRect().top))
+      next()
+    }
+    next()
+  })
+  await page.keyboard.type("audit")
+  const strip = main.getByRole("alert")
+  await expect(strip).toBeInViewport({ ratio: 1 })
+  await page.waitForTimeout(500)
+  const places = await page.evaluate(() => [
+    ...new Set((window as unknown as { seen: number[] }).seen),
+  ])
+  expect(places).toHaveLength(1)
+  const over = (await strip.boundingBox())!
+  expect(places[0]).toBeGreaterThanOrEqual(over.y + over.height)
+  await expect(box).toBeFocused()
+  // Typing on brings the answer: the strip goes, the box is still in view.
+  await page.unroute(TURN)
+  await page.keyboard.type("-")
+  await expect(strip).toHaveCount(0)
+  await expect(box).toBeInViewport({ ratio: 1 })
+  await expect(box).toBeFocused()
+})
+
+for (const [how, width, hasTouch] of [
+  ["with a mouse", 1440, false],
+  ["by touch", 820, true],
+  ["on a phone", 390, true],
+] as const)
+  test(`${how} the strip's text and Retry share a middle, the icon stands at the first line`, async ({
+    browser,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "sizes its own window")
+    const context = await browser.newContext({
+      viewport: { width, height: 860 },
+      hasTouch,
+      isMobile: hasTouch,
+    })
+    const page = await context.newPage()
+    const { strip } = await failAtTheFoot(page)
+    const at = await strip.evaluate((el) => {
+      const middle = (one: Element) => {
+        const { top, height } = one.getBoundingClientRect()
+        return top + height / 2
+      }
+      const text = el.querySelector("p")!
+      return {
+        text: middle(text),
+        retry: middle(el.querySelector("button")!),
+        icon: middle(el.querySelector("svg")!),
+        line: text.getBoundingClientRect().top + 10,
+        lines: Math.round(text.getBoundingClientRect().height / 20),
+      }
+    })
+    expect(at.lines > 1).toBe(width === 390)
+    expect(Math.abs(at.text - at.retry)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(at.icon - at.line)).toBeLessThanOrEqual(0.5)
+    await context.close()
+  })

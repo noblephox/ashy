@@ -96,7 +96,10 @@ function markAt(scroller: Element, edge: number): Mark | undefined {
       row = { list, index }
       break
     }
-    const next = Array.from(el.children).find(reaches)
+    // What is stuck there (an error's strip) stands there at any scroll.
+    const next = Array.from(el.children).find(
+      (child) => reaches(child) && getComputedStyle(child).position !== "sticky"
+    )
     if (!next) break
     el = next
     if (el.getBoundingClientRect().top >= edge) break
