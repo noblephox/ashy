@@ -15,11 +15,11 @@ export const SEGMENTED_TRACK =
 // As high as the rail, 32px and 40px on touch; `min-w-10` stops narrow items from
 // overlapping horizontally on coarse pointers.
 export const SEGMENTED_ITEM =
-  "touch-hit relative inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent bg-clip-padding px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) pointer-coarse:h-10 pointer-coarse:min-w-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+  "touch-hit relative inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent bg-clip-border px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-(--disabled-opacity) aria-disabled:cursor-not-allowed aria-disabled:opacity-(--disabled-opacity) pointer-coarse:h-10 pointer-coarse:min-w-10 in-data-[slot=field]:max-sm:h-10 in-data-[slot=field]:max-sm:text-base in-data-[slot=field]:pointer-coarse:text-base [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
 /** The chosen part: an outlined button, lit. */
 export const SEGMENTED_PILL =
-  "rounded-lg border border-input bg-segment-pill bg-clip-padding"
+  "rounded-lg border border-input bg-segment-pill bg-clip-border"
 export const SEGMENTED_SELECTED = `${SEGMENTED_PILL} text-foreground`
 /** Not selected: hover only brightens the text; only the selected item has a fill. */
 export const SEGMENTED_IDLE =

@@ -106,8 +106,8 @@ The complaints are the owner's, the cures ours.
 5. **A hover fill has even room** around what it holds, left and right alike, icon included.
 6. **Hover does not touch the lines.** The separators above and below a lit row look the same as each other and
    as they did before.
-7. **A control inside a bar is quieter than the bar's actions.** How many are selected is a note with a menu,
-   not the brightest thing there.
+7. **A control inside a bar is quieter than the bar's actions.** How many are selected is a value with a
+   menu: a quiet fill, neither bare text nor an outlined action *(fifth look)*.
 8. **A panel has the same room at its top as at its sides**, and a cross in its corner stands as far from the
    top as from the side, level with the heading.
 9. **A switch stands right beside its label**, before it, as a checkbox does, centred on the label's line. Never
@@ -139,7 +139,8 @@ The complaints are the owner's, the cures ours.
 5. **A switch is a quiet rail with an outlined button on it**, as high as the rail. The rail has no outline.
 6. **A frame lies inside what it frames**, so no ground shows between the two in the corners.
 7. **A cross is a dialog's cross** wherever a panel is closed: `32px`.
-8. **A filled button has an edge that is told from its fill**: brighter in Dark, darker in Light.
+8. **A filled button has a hollow line in it**: a pixel of the fill, a pixel that shows what it stands on, then the fill
+   *(fifth look; before: an edge brighter in Dark, darker in Light)*.
 9. **A lit row has even room** in a menu, a line above it included.
 
 ## Settled: do not reopen

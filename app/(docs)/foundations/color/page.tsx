@@ -80,8 +80,6 @@ const GROUPS: {
       "primary-foreground",
       "primary-hover",
       "primary-edge",
-      "primary-line",
-      "primary-line-hover",
       "primary-knob",
       "secondary",
       "secondary-hover",

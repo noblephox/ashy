@@ -39,22 +39,20 @@ import { cn } from "@/lib/utils"
 const EXIT_MS = DURATION.base
 
 /**
- * How many are selected is a note with a menu, quieter than the actions beside
- * it: a ghost button, plain text and an arrow until it is pointed at or open.
- * Its fills live in the variant, never here: a className hover written on
- * another variant chain does not replace the variant's own and loses on CSS
- * order (e2e/hover-direction).
+ * How many are selected is a value with a menu, not an action: a quiet fill
+ * without an edge (`secondary`) beside the outlined buttons. Its fills live in
+ * the variant, never here: a className hover written on another variant chain
+ * does not replace the variant's own and loses on CSS order (e2e/hover-direction).
  */
 const CHIP =
-  // As high as the outlined buttons when lit: the fill goes under its clear edge.
-  "bg-clip-border max-w-full min-w-0 shrink gap-1 pr-2 pl-2.5 font-medium tabular-nums col-start-1 row-start-1 justify-self-start sm:min-w-[9.5rem] sm:justify-between"
+  "max-w-full min-w-0 shrink justify-between tabular-nums col-start-1 row-start-1 justify-self-start"
 
 /** The chip's own width with the note about other pages, and without it, however it is cut or hidden now. */
 function chipWidths(chip: HTMLElement | null) {
   if (!chip) return { full: 0, bare: 0 }
-  const note = chip.querySelector<HTMLElement>('[data-slot="bulk-note"]')
+  const notes = chip.querySelectorAll<HTMLElement>("[data-note]")
   const widthWith = (display: string) => {
-    if (note) note.style.display = display
+    for (const note of notes) note.style.display = display
     return chip.offsetWidth
   }
   chip.style.width = "max-content"
@@ -63,7 +61,7 @@ function chipWidths(chip: HTMLElement | null) {
   const widths = { full: widthWith("inline"), bare: widthWith("none") }
   for (const name of ["width", "max-width", "flex-shrink"])
     chip.style.removeProperty(name)
-  note?.style.removeProperty("display")
+  for (const note of notes) note.style.removeProperty("display")
   return widths
 }
 
@@ -169,14 +167,18 @@ export function BulkBar({
   const onPageSelected = count - clampedOffPage
   const everything = Boolean(
     all &&
-      all.count > 0 &&
-      count >= all.count &&
-      (!page || onPageSelected >= page.count)
+    all.count > 0 &&
+    count >= all.count &&
+    (!page || onPageSelected >= page.count)
   )
   const selected =
     count > 0
       ? `${everything ? "All " : ""}${plural(count, noun)} selected`
       : `Select ${nounFor(0, noun)}`
+  // The widest the count can say here: its room is kept, so that no tick moves
+  // the bar's edges or its buttons.
+  const most = Math.max(all?.count ?? page?.count ?? 99, count)
+  const widest = `${all ? "All " : ""}${plural(most, noun)} selected`
   const what = off ? `${selected} · ${off}` : selected
   const waiting = open && Boolean(all?.busy)
 
@@ -447,13 +449,13 @@ export function BulkBar({
         render={
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
             data-slot="bulk-select"
             className={cn(CHIP, shownIdle && "text-muted-foreground")}
           />
         }
       >
-        <span className="flex min-w-0 items-center gap-1.5 truncate">
+        <span className="grid min-w-0 grid-cols-[minmax(0,1fr)] truncate text-left">
           <span
             onPointerEnter={titleWhenCut(shownTitle)}
             className="min-w-0 truncate"
@@ -462,11 +464,28 @@ export function BulkBar({
             {shownOff ? (
               <span
                 data-slot="bulk-note"
+                data-note
                 className={cn(
                   "font-normal text-muted-foreground transition-colors duration-150 ease-out group-hover/button:text-foreground group-aria-expanded/button:text-foreground",
                   !noteFits && "hidden"
                 )}
               >{` · ${shownOff}`}</span>
+            ) : null}
+          </span>
+          <span
+            aria-hidden
+            data-text={widest}
+            className="invisible h-0 before:content-[attr(data-text)]"
+          >
+            {shownOff ? (
+              <span
+                data-note
+                data-text={` · ${shownOff}`}
+                className={cn(
+                  "font-normal before:content-[attr(data-text)]",
+                  !noteFits && "hidden"
+                )}
+              />
             ) : null}
           </span>
         </span>
@@ -530,14 +549,15 @@ export function BulkBar({
         isInline
           ? "flex animate-in flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted p-1 pl-3 text-sm text-foreground duration-150 ease-out fade-in-0 motion-reduce:animate-none"
           : cn(
-              "mx-auto flex w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border p-2 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md transition-[opacity,translate,scale] duration-150 ease-out starting:translate-y-3 starting:scale-[0.98] starting:opacity-0 motion-reduce:transition-none max-md:gap-x-3 max-sm:grid",
+              "mx-auto flex w-max items-center gap-y-2 rounded-xl border border-popup-line bg-floating-bar bg-clip-border p-2 text-sm text-popover-foreground shadow-popup outline-hidden backdrop-blur-md transition-[opacity,translate,scale] duration-150 ease-out motion-reduce:transition-none max-md:gap-x-3 max-sm:grid starting:translate-y-3 starting:scale-[0.98] starting:opacity-0",
               shownTrailing ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-1",
               stacked && "grid gap-x-3",
               inBand
                 ? "absolute inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 max-w-[calc(100%-2*var(--page-px))] max-sm:w-[calc(100%-2*var(--page-px))]"
                 : "sticky bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 max-w-full max-sm:w-full",
               // A transition, not keyframes: it turns round where it is.
-              !open && "pointer-events-none translate-y-3 scale-[0.98] opacity-0"
+              !open &&
+                "pointer-events-none translate-y-3 scale-[0.98] opacity-0"
             ),
         // Touch: FormBar's wider buttons & links (the chip and Done carry their
         // own data-slot, so match both native buttons and [data-slot=button]).

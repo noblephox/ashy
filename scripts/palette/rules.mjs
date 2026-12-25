@@ -697,14 +697,10 @@ export function audit() {
       }
   }
 
-  // R15 a filled button's edge is told from its fill: brighter in Dark, darker
-  // in Light. Ash, black in Light, has the grey outline there: brighter too.
-  const buttonEdge = (where, t, dark, brighter) => {
-    for (const [edge, fill, least] of [[t.line, t.primary, 1.3], [t.lineHover, t.hover, 1.2]]) {
-      if (!inGamut(edge) || !inGamut(fill)) fail("R15", where, "button edge or fill is outside sRGB")
-      const step = contrast(edge, fill)
-      if (step < (dark ? least : 2) || edge[0] > fill[0] !== brighter)
-        fail("R15", where, `button edge only ${step.toFixed(2)} off its fill`)
+  // R7 the word on a filled button, at rest and hovered.
+  const buttonInk = (where, t) => {
+    for (const fill of [t.primary, t.hover]) {
+      if (!inGamut(fill)) fail("R15", where, "button fill is outside sRGB")
       const ink = contrast(t.ink, fill)
       if (ink < 4.5) fail("R7", where, `ink on the button ${ratio(ink)} < 4.5`)
     }
@@ -712,9 +708,9 @@ export function audit() {
   for (const lv of LEVELS)
     for (const b of BASES) {
       const light = schemeOf("light", lv.id, b.id)
-      buttonEdge(`light/${lv.id}/${b.id}/ash`, ashButton("light", light), false, true)
-      buttonEdge(`night/${lv.id}/${b.id}/ash`, ashButton("dark", light.night), true, true)
-      buttonEdge(`dark/${lv.id}/${b.id}/ash`, ashButton("dark", schemeOf("dark", lv.id, b.id)), true, true)
+      buttonInk(`light/${lv.id}/${b.id}/ash`, ashButton("light", light))
+      buttonInk(`night/${lv.id}/${b.id}/ash`, ashButton("dark", light.night))
+      buttonInk(`dark/${lv.id}/${b.id}/ash`, ashButton("dark", schemeOf("dark", lv.id, b.id)))
     }
 
   // R15 accents are never greyish; edge matches primary directly (clearing 3:1
@@ -732,7 +728,7 @@ export function audit() {
           if (worst < 3) fail("R15", `${mode}/${a.id}/${lv.id}`, `accent edge on a surface it sits on ${worst.toFixed(2)} < 3`)
         }
       }
-      buttonEdge(`${mode}/${a.id}`, t, mode === "dark", mode === "dark")
+      buttonInk(`${mode}/${a.id}`, t)
       const knobWorst = Math.min(contrast(t.knob, t.primary), contrast(t.knob, t.hover))
       if (knobWorst < 4.5) fail("R15", `${mode}/${a.id}`, `knob on the fill ${knobWorst.toFixed(2)} < 4.5`)
       if (c < ACCENT_MIN_CHROMA)

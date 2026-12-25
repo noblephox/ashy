@@ -588,7 +588,7 @@ const SCREEN_RULES = [
     selector:
       "JSXOpeningElement > JSXAttribute[name.name='className'] :matches(Literal[value=/(?=.*(^|\\s)bg-control(\\s|$))(?=.*(^|\\s)border-border(\\s|$))/], TemplateElement[value.raw=/(?=.*(^|\\s)bg-control(\\s|$))(?=.*(^|\\s)border-border(\\s|$))/])",
     message:
-      "Do not pair interactive bg-control with static separator border-border: use border-input or border-action-line with bg-clip-padding, or an Ashy Button variant (docs/DESIGN_GUIDELINES.md §2).",
+      "Do not pair interactive bg-control with static separator border-border: use border-input or border-action-line, or an Ashy Button variant (docs/DESIGN_GUIDELINES.md §2).",
   },
   {
     selector:

@@ -85,7 +85,7 @@ function useIsSmUp() {
 
 /** The pill every filter shares: one h-8 frame (h-10 on coarse pointers), with a stronger edge when set. */
 const PILL =
-  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border bg-clip-padding text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-out pointer-coarse:h-10"
+  "inline-flex h-8 max-w-full min-w-0 items-center rounded-lg border bg-clip-border text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-out pointer-coarse:h-10"
 const PILL_OFF =
   "border-input bg-control text-muted-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:hover:text-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:has-[[aria-expanded=true]]:text-foreground not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:hover:bg-control-hover not-has-[:disabled]:not-has-[[aria-disabled=true]]:not-has-[[data-disabled]:not([data-disabled=false])]:has-[[aria-expanded=true]]:bg-control-hover"
 // Over its ×, the pill stays lit and the × takes one step more.

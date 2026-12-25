@@ -140,7 +140,7 @@ export function EntityChip({
       data-slot="entity-chip"
       className={cn(
         // Touch: the 24px chip keeps its look, with a 40px hit area.
-        "group/chip touch-hit relative inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-action-line bg-chip bg-clip-padding px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-foreground no-underline transition-colors outline-none hover:bg-control-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo",
+        "group/chip touch-hit relative inline-flex h-6 w-fit max-w-full min-w-0 items-center gap-1 rounded-md border border-action-line bg-chip bg-clip-border px-1.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-foreground no-underline transition-colors outline-none hover:bg-control-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-halo",
         muted && "border-dashed text-muted-foreground hover:text-foreground",
         className
       )}

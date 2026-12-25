@@ -470,7 +470,7 @@ export function NumberField({
         data-slot="number-field-group"
         data-invalid={invalid || undefined}
         className={cn(
-          "group/number-field flex h-8 w-full min-w-0 items-center rounded-lg border border-input bg-control bg-clip-padding shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-out data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) data-readonly:bg-control-readonly not-focus-within:not-data-disabled:not-data-invalid:data-readonly:border-border has-[[data-slot=number-field-input]:focus-visible]:border-ring has-[[data-slot=number-field-input]:focus-visible]:ring-3 has-[[data-slot=number-field-input]:focus-visible]:ring-halo",
+          "group/number-field flex h-8 w-full min-w-0 items-center rounded-lg border border-input bg-control bg-clip-border shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-out data-disabled:cursor-not-allowed data-disabled:opacity-(--disabled-opacity) data-readonly:bg-control-readonly not-focus-within:not-data-disabled:not-data-invalid:data-readonly:border-border has-[[data-slot=number-field-input]:focus-visible]:border-ring has-[[data-slot=number-field-input]:focus-visible]:ring-3 has-[[data-slot=number-field-input]:focus-visible]:ring-halo",
           !invalid &&
             "hover:not-data-disabled:not-data-readonly:not-focus-within:border-control-set-line",
           TOUCH_FIELD,

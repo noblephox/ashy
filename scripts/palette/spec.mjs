@@ -171,13 +171,8 @@ export const DIVIDER = 0.66
    is see-through and a little stronger than a `--divider`. */
 export const INNER_LINE = 0.85
 
-/* The edge of a filled button: its own fill with this much white (Dark) or black
-   (Light) in it. As one colour up to its last pixel it looks fat beside an
-   outlined button. Ash: white in Dark, the outline in Light, where it is black. */
-export const BUTTON_EDGE = { dark: 0.75, light: 0.35 }
-
-/* Ash's fill in Dark, as OKLCH lightness, the same at every level: nothing is
-   brighter than its white edge, so the fill keeps below it, 1.46:1 (hovered 1.23). */
+/* Ash's fill in Dark, as OKLCH lightness, the same at every level: a step softer
+   than the text, with room to get brighter under the pointer. */
 export const ASH_FILL = { rest: 0.875, hover: 0.93 }
 
 /* ── Fills on a surface ──────────────────────────────────────────────────

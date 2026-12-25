@@ -66,7 +66,7 @@ const ThemePreviewStrip = memo(function ThemePreviewStrip({
         <div className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="inline-flex h-6 items-center rounded-md border border-primary-line bg-primary bg-clip-padding px-2 text-xs font-medium text-primary-foreground"
+            className="fill-ring relative inline-flex h-6 items-center rounded-md border-2 border-transparent bg-primary bg-clip-padding px-2 text-xs font-medium text-primary-foreground"
           >
             Primary
           </span>
@@ -147,7 +147,7 @@ const ThemeCard = memo(function ThemeCard({
   return (
     <div
       className={cn(
-        "surface flex flex-col gap-3 p-(--surface-pad) transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_260px]",
+        "flex flex-col gap-3 surface p-(--surface-pad) transition-colors [contain-intrinsic-size:auto_260px] [content-visibility:auto]",
         active && "outline-2 outline-offset-2 outline-foreground"
       )}
     >

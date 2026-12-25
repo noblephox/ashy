@@ -82,7 +82,7 @@ type Stage = "operator" | "value"
 
 /** A chip segment: the filter pill's frame (FilterField), joined side by side. */
 const SEGMENT =
-  "inline-flex h-8 min-w-0 shrink-0 items-center gap-1.5 border bg-clip-padding px-2.5 text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-out outline-none select-none pointer-coarse:h-10 in-data-[sheet=true]:h-10 [&_svg]:size-3.5 [&_svg]:shrink-0"
+  "inline-flex h-8 min-w-0 shrink-0 items-center gap-1.5 border bg-clip-border px-2.5 text-sm whitespace-nowrap shadow-control transition-[color,background-color,border-color,box-shadow] duration-150 ease-out outline-none select-none pointer-coarse:h-10 in-data-[sheet=true]:h-10 [&_svg]:size-3.5 [&_svg]:shrink-0"
 /** Unset (an incomplete rule): the quiet pill. Set: the filled pill. */
 const SEGMENT_OFF =
   "border-input bg-control [&:is(button)]:hover:bg-control-hover [&:is(button)]:aria-expanded:bg-control-hover"

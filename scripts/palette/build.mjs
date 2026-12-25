@@ -14,7 +14,6 @@ import {
 } from "./color.mjs"
 import {
   ASH_FILL,
-  BUTTON_EDGE,
   ACCENTS,
   BASES,
   LEVELS,
@@ -216,21 +215,13 @@ export function accentFill(mode, accentId) {
 
 const accentCache = new Map()
 
-/** The edge of a filled button: the fill with white or black in it (spec BUTTON_EDGE). */
-const accentLine = (mode, [l, c, h]) => {
-  const share = BUTTON_EDGE[mode]
-  const light = l * (1 - share) + (mode === "dark" ? share : 0)
-  return [light, Math.min(c * (1 - share), maxChroma(light, h) * 0.97), h]
-}
-
 /** Ash's button in a set of neutrals (a mode's, or the night sidebar's): what
  *  `ashLines` in palette.mjs writes as CSS. */
 export function ashButton(cls, s) {
   if (cls === "light")
-    return { primary: s.text, hover: mixOklab(s.text, s.card, 0.14), ink: s.card, line: s.control, lineHover: s.control }
+    return { primary: s.text, hover: mixOklab(s.text, s.card, 0.14), ink: s.card }
   const [, c, h] = s.text
-  const white = [1, 0, 0]
-  return { primary: [ASH_FILL.rest, c, h], hover: [ASH_FILL.hover, c, h], ink: s.card, line: white, lineHover: white }
+  return { primary: [ASH_FILL.rest, c, h], hover: [ASH_FILL.hover, c, h], ink: s.card }
 }
 
 /** `fill` ({primary, ink, hover?}) replaces the scale's fill: studio trials. */
@@ -266,9 +257,7 @@ export function accentTokens(mode, levelId, accentId, fill) {
   // on both fill and hover.
   const knob = ink
 
-  const [line, lineHover] = [accentLine(mode, primary), accentLine(mode, hover)]
-
-  const res = { primary, ink, hover, ring, edge, knob, line, lineHover }
+  const res = { primary, ink, hover, ring, edge, knob }
   if (key) accentCache.set(key, res)
   return res
 }

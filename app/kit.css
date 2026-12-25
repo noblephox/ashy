@@ -94,8 +94,6 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-edge: var(--primary-edge);
   /* The edge of a filled button: brighter than its fill in Dark, darker in Light. */
-  --color-primary-line: var(--primary-line);
-  --color-primary-line-hover: var(--primary-line-hover);
   /* What sits on an accent fill as a mark (switch thumb, radio dot): matches
      --primary-foreground (>= 4.5:1 on both fill and hover; --card in Ash). */
   --color-primary-knob: var(--primary-knob);
@@ -828,6 +826,22 @@ textarea:-webkit-autofill:focus {
    The control must be positioned (Button is `relative`). Neighbours keep
    8px apart (or 40px pitch) so two hit areas never overlap; guarded by
    e2e/touch-targets.spec.ts. */
+/* A filled button's edge: 1px of the fill, a 1px gap that shows whatever the
+   button stands on, then the fill. The element is `relative border-2` with a clear
+   border and its fill clipped to the padding box, so the fill's corners run
+   along the ring's; the ring is drawn on the border box and takes its corners. */
+@utility fill-ring {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border: 1px solid var(--primary);
+    border-radius: inherit;
+    pointer-events: none;
+    transition: border-color var(--transition-duration-150) var(--ease-out);
+  }
+}
+
 @utility touch-hit {
   @media (pointer: coarse) {
     &::after {

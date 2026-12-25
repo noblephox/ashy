@@ -27,7 +27,9 @@ for (const route of ["/demo/executions", "/demo/items"]) {
     await enterSelectMode(page, route)
     const geometry = await bar(page).evaluate((el) => {
       const rect = el.getBoundingClientRect()
-      const foot = document.getElementById("shell-foot")!.getBoundingClientRect()
+      const foot = document
+        .getElementById("shell-foot")!
+        .getBoundingClientRect()
       const gaps = Array.from(
         el.querySelectorAll<HTMLElement>('[data-slot="bulk-line"]')
       ).map((line) => {
@@ -44,12 +46,16 @@ for (const route of ["/demo/executions", "/demo/items"]) {
         gaps,
       }
     })
-    expect(Math.abs(geometry.centre - geometry.footCentre)).toBeLessThanOrEqual(1)
+    expect(Math.abs(geometry.centre - geometry.footCentre)).toBeLessThanOrEqual(
+      1
+    )
     expect(geometry.height).toBe(50)
     // The same space round the buttons on all four sides.
     const sides = await bar(page).evaluate((el) => {
       const box = el.getBoundingClientRect()
-      const buttons = [...el.querySelectorAll("button")].map((x) => x.getBoundingClientRect())
+      const buttons = [...el.querySelectorAll("button")].map((x) =>
+        x.getBoundingClientRect()
+      )
       return [
         Math.min(...buttons.map((b) => b.left)) - box.left,
         Math.min(...buttons.map((b) => b.top)) - box.top,
@@ -58,19 +64,24 @@ for (const route of ["/demo/executions", "/demo/items"]) {
       ].map(Math.round)
     })
     expect(sides).toEqual([9, 9, 9, 9])
-    // How many are selected is a note with a menu: no fill and no edge at rest.
+    // How many are selected is a value with a menu: a fill, and no edge.
     await page.mouse.move(0, 0)
-    await expect(chip(page)).toHaveCSS("background-color", /, 0\)$/)
+    await expect(chip(page)).not.toHaveCSS("background-color", /, 0\)$/)
+    const resting = await chip(page).evaluate(
+      (el) => getComputedStyle(el).backgroundColor
+    )
     await expect(chip(page)).toHaveCSS("border-top-color", /, 0\)$/)
     await chip(page).hover()
-    await expect(chip(page)).not.toHaveCSS("background-color", /, 0\)$/)
+    await expect(chip(page)).not.toHaveCSS("background-color", resting)
     expect(geometry.aboveFoot).toBeGreaterThan(0)
     expect(geometry.gaps.length).toBe(2)
     for (const [before, after] of geometry.gaps) {
       expect(before).toBeGreaterThan(0)
       expect(Math.abs(before - after)).toBeLessThanOrEqual(1)
     }
-    expect(Math.abs(geometry.gaps[0][0] - geometry.gaps[1][0])).toBeLessThanOrEqual(1)
+    expect(
+      Math.abs(geometry.gaps[0][0] - geometry.gaps[1][0])
+    ).toBeLessThanOrEqual(1)
   })
 
   test(`${route}: the chip selects the page and clears; the head has no box`, async ({
@@ -86,11 +97,21 @@ for (const route of ["/demo/executions", "/demo/items"]) {
       await chip(page).evaluate((el) => getComputedStyle(el).backgroundClip)
     ).toBe("border-box")
 
+    const edges = () =>
+      bar(page).evaluate((el) =>
+        [el, ...el.querySelectorAll("button")].map((part) => {
+          const { left, right } = part.getBoundingClientRect()
+          return [left, right]
+        })
+      )
+    const before = await edges()
     await chip(page).click()
     await page.getByRole("menuitem", { name: /^Select this page/ }).click()
     await expect(
       page.locator('tbody [role="checkbox"][aria-checked="true"]')
     ).toHaveCount(rows)
+    // Another count moves nothing in the bar.
+    expect(await edges()).toEqual(before)
 
     await chip(page).click()
     await page.getByRole("menuitem", { name: "Clear selection" }).click()
@@ -110,9 +131,14 @@ for (const route of ["/demo/executions", "/demo/items"]) {
     page,
   }) => {
     await enterSelectMode(page, route)
-    await page.locator("#main").evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await page
+      .locator("#main")
+      .evaluate((el) => el.scrollTo(0, el.scrollHeight))
     await page.waitForTimeout(100)
-    const pager = await page.locator('[data-slot="table-foot"]').last().boundingBox()
+    const pager = await page
+      .locator('[data-slot="table-foot"]')
+      .last()
+      .boundingBox()
     const floating = await bar(page).boundingBox()
     expect(pager!.y + pager!.height).toBeLessThanOrEqual(floating!.y)
   })
@@ -354,7 +380,8 @@ const tableRing = (page: Page) =>
   page.evaluate(() => {
     const table = document.activeElement!
     const card = table.closest(".surface")
-    if (!table.matches("table[data-table-home]") || !card) return "not the table"
+    if (!table.matches("table[data-table-home]") || !card)
+      return "not the table"
     const ring = getComputedStyle(card, "::before")
     if (ring.content === "none") return "no ring"
     const round =

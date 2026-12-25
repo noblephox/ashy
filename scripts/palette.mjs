@@ -371,8 +371,6 @@ const ashLines = (mode) => [
         "--primary-foreground: var(--card);",
         "--primary-edge: var(--foreground);",
         "--primary-knob: var(--card);",
-        `--primary-line: ${mode === "light" ? "var(--surface-input)" : "white"};`,
-        `--primary-line-hover: ${mode === "light" ? "var(--surface-input)" : "white"};`,
         `--primary-hover: ${mode === "light" ? "color-mix(in oklab, var(--foreground) 86%, var(--card))" : ashFill(ASH_FILL.hover)};`,
         "--ring: var(--muted-foreground);",
       ]
@@ -388,8 +386,6 @@ function accentBlock(mode, levelId, accentId, selectors) {
         "--ring: var(--muted-foreground);",
         `--primary-edge: ${val(t.edge)}`,
         `--primary-knob: ${val(t.knob)}`,
-        `--primary-line: ${val(t.line)}`,
-        `--primary-line-hover: ${val(t.lineHover)}`,
       ]
   lines.push(t.neutral ? "--accent-mark: var(--foreground);" : `--accent-mark: ${val(accentMark(accentId))}`)
   if (mode === "light") {
@@ -401,8 +397,6 @@ function accentBlock(mode, levelId, accentId, selectors) {
         "--primary-hover-night: initial;",
         "--primary-edge-night: initial;",
         "--primary-knob-night: initial;",
-        "--primary-line-night: initial;",
-        "--primary-line-hover-night: initial;",
         "--accent-mark-night: initial;"
       )
     } else {
@@ -414,8 +408,6 @@ function accentBlock(mode, levelId, accentId, selectors) {
         `--primary-hover-night: ${val(darkT.hover)}`,
         `--primary-edge-night: ${val(darkT.edge)}`,
         `--primary-knob-night: ${val(darkT.knob)}`,
-        `--primary-line-night: ${val(darkT.line)}`,
-        `--primary-line-hover-night: ${val(darkT.lineHover)}`,
         `--accent-mark-night: ${val(accentMark(accentId))}`
       )
     }
@@ -648,8 +640,6 @@ export function renderCss() {
         `--primary-hover: var(--primary-hover-night, ${ashFill(ASH_FILL.hover)});`,
         "--primary-edge: var(--primary-edge-night, var(--foreground));",
         "--primary-knob: var(--primary-knob-night, var(--card));",
-        "--primary-line: var(--primary-line-night, white);",
-        "--primary-line-hover: var(--primary-line-hover-night, white);",
         "--accent-mark: var(--accent-mark-night, var(--foreground));",
         "--ring: var(--ring-night);",
         "--sidebar-primary: var(--primary);",

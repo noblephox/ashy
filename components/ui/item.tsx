@@ -54,7 +54,7 @@ const itemVariants = cva(
         default:
           "border-transparent [a]:not-aria-disabled:not-data-disabled:hover:bg-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-hover",
         outline:
-          "border-border bg-control bg-clip-padding [a]:not-aria-disabled:not-data-disabled:hover:bg-control-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-control-hover",
+          "border-border bg-control bg-clip-border [a]:not-aria-disabled:not-data-disabled:hover:bg-control-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-control-hover",
         muted:
           "border-transparent bg-subtle [a]:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-secondary-hover",
         row: "rounded-none border-0 duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [a]:not-aria-disabled:not-data-disabled:hover:bg-table-hover [button]:not-disabled:not-aria-disabled:not-data-disabled:hover:bg-table-hover",
