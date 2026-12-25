@@ -22,6 +22,7 @@ import {
 } from "@/components/widgets/live"
 import { QuoteCarousel } from "@/components/widgets/quote-carousel"
 import { RankedList } from "@/components/widgets/ranked-list"
+import { namedRows } from "@/components/widgets/series-chart"
 
 describe("widgets", () => {
   it("a Delta is good or bad by direction and by what is good for the figure", () => {
@@ -229,5 +230,25 @@ describe("widgets", () => {
         )
       )
     expect(own).toEqual([])
+  })
+})
+
+describe("SeriesChart", () => {
+  it("names its rows at one step at every width, counted back from the newest row", () => {
+    const days = Array.from(
+      { length: 14 },
+      (_, i) => `${String(i + 1).padStart(2, "0")} Dec`
+    )
+    for (const hasBars of [false, true])
+      for (let width = 40; width <= 1600; width += 10) {
+        const rows = namedRows(days, width, hasBars)
+        expect(rows.at(-1)).toBe(13)
+        const steps = rows.slice(1).map((row, i) => row - rows[i])
+        expect(new Set(steps).size).toBeLessThanOrEqual(1)
+        // Nothing is left out at the old end but what is less than a step.
+        if (steps.length) expect(rows[0]).toBeLessThan(steps[0])
+      }
+    expect(namedRows(days, 1000, false)).toHaveLength(14)
+    expect(namedRows(["Mon"], 300, false)).toEqual([0])
   })
 })

@@ -8,6 +8,7 @@ import {
   ComposedChart,
   Line,
   Rectangle,
+  usePlotArea,
   XAxis,
   YAxis,
   ZIndexLayer,
@@ -30,9 +31,14 @@ import {
   type ValueUnit,
 } from "@/components/widgets/chart-card"
 import { useReducedMotion } from "@/components/widgets/sparkline"
-import { LINE_DASH, valueAxisWidth } from "@/components/kit/time-series"
+import {
+  AXIS_LABEL_LOOK,
+  LINE_DASH,
+  valueAxisWidth,
+} from "@/components/kit/time-series"
 import { seriesCaption } from "@/lib/chart-caption"
 import { compact, num } from "@/lib/format"
+import { textWidth } from "@/lib/text-width"
 import { cn } from "@/lib/utils"
 
 export type SeriesShape = "line" | "dashed" | "area" | "bar"
@@ -42,6 +48,8 @@ const CHART_MARGIN = { top: 8, right: 4, bottom: 0, left: 0 }
 const LINE_CURSOR = { stroke: "var(--chart-cursor)", strokeWidth: 1 }
 /** Over the grid and areas, under the bars: Recharts' own layer for a band. */
 const BAND_LAYER = 200
+/** The least room between two labels of the x axis. */
+const LABEL_GAP = 8
 
 /**
  * The hover band behind a bar. Recharts draws one only in a `BarChart`; a
@@ -75,6 +83,67 @@ function BarCursor({
         height={height}
       />
     </ZIndexLayer>
+  )
+}
+
+/**
+ * Which rows the x axis names: every one, every second, every third, whichever
+ * fits `width`. One step, counted back from the newest row, which always has
+ * its name.
+ */
+export function namedRows(
+  names: readonly string[],
+  width: number,
+  hasBars: boolean
+) {
+  const last = names.length - 1
+  // A row with bars has a band of its own; a line runs from edge to edge.
+  const each = width / (hasBars ? names.length : Math.max(1, last))
+  const half = names.map((name) => textWidth(name, AXIS_LABEL_LOOK) / 2)
+  // Recharts keeps the last name inside the chart: it moves to its neighbour.
+  const moved = Math.max(
+    0,
+    half[last] - CHART_MARGIN.right - (hasBars ? each / 2 : 0)
+  )
+  const fits = (step: number) => {
+    for (let i = last; i >= step; i -= step) {
+      const room = step * each - (i === last ? moved : 0)
+      if (room < half[i] + LABEL_GAP + half[i - step]) return false
+    }
+    return true
+  }
+  let step = 1
+  while (!fits(step)) step++
+  return names.flatMap((_, i) => ((last - i) % step ? [] : [i]))
+}
+
+/** The x axis, by row number: two rows may have the same name. */
+function RowAxis({
+  data,
+  xKey,
+  hasBars,
+}: {
+  data: readonly Record<string, string | number>[]
+  xKey: string
+  hasBars: boolean
+}) {
+  const width = usePlotArea()?.width ?? 0
+  const axis = useMemo(() => {
+    const names = data.map((row) => String(row[xKey] ?? ""))
+    return {
+      ticks: namedRows(names, width, hasBars),
+      tickFormatter: (row: number) => names[row],
+    }
+  }, [data, xKey, width, hasBars])
+  return (
+    <XAxis
+      {...axis}
+      tickLine={false}
+      axisLine={false}
+      tickMargin={8}
+      // The step has seen to the room.
+      minTickGap={0}
+    />
   )
 }
 
@@ -217,13 +286,7 @@ export function SeriesChart({
           accessibilityLayer={false}
         >
           <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey={xKey}
-            tickLine={false}
-            axisLine={false}
-            tickMargin={8}
-            minTickGap={8}
-          />
+          <RowAxis data={data} xKey={xKey} hasBars={hasBars} />
           <YAxis
             tickLine={false}
             axisLine={false}
@@ -241,6 +304,9 @@ export function SeriesChart({
               <ChartTooltipContent
                 indicator="dot"
                 className="min-w-40"
+                labelFormatter={(_, payload) =>
+                  String(payload?.[0]?.payload?.[xKey] ?? "")
+                }
                 valueFormatter={(value, key) =>
                   format && typeof value === "number"
                     ? format(value, key)

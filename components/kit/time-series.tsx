@@ -30,7 +30,8 @@ const MINUTE = 60_000
 const HOUR = 3_600_000
 const DAY = 86_400_000
 const CHART_MARGIN = { top: 8, right: 4, bottom: 0, left: 0 }
-const Y_AXIS_TICK_LOOK = { size: 12 } as const
+/** The text of an axis label. */
+export const AXIS_LABEL_LOOK = { size: 12 } as const
 // Recharts left YAxis places right-aligned tick labels at
 // `width - (tickSize + tickMargin)` = `width - 8` even when `tickLine={false}`;
 // 4px extra covers font/subpixel variance so labels never clip at x = 0.
@@ -77,7 +78,7 @@ export function valueAxisWidth(
   for (const tick of ticks) {
     // Measure NBSP at regular space width; textWidth otherwise uses fallback width.
     const label = print(tick).replaceAll("\u00a0", " ")
-    const width = textWidth(label, Y_AXIS_TICK_LOOK)
+    const width = textWidth(label, AXIS_LABEL_LOOK)
     if (width > widest) widest = width
   }
   return Math.max(min, Math.ceil(widest) + Y_AXIS_TICK_INSET)
