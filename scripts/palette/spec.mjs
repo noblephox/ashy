@@ -357,12 +357,11 @@ export const DEFAULT_BASE = "graphite"
    300 and 400), interpolated between neighbouring hues
    (scripts/palette/tailwind.mjs, build.mjs onCurve), so every degree keeps
    Tailwind's by-eye lightness and chroma for that hue. From the degree:
-     fill     the curve at ACCENT_STEP (--primary, --accent-mark); in Dark
-              --primary is ACCENT_DARK.rest under it
+     fill     the curve at ACCENT_STEP, the same in Light and Dark
+              (--primary, --accent-mark)
      hover    Light: the curve ACCENT_HOVER_STEP darker (half a Tailwind
               step: a full step jumped too far). Dark: the fill's own hue
-              ACCENT_DARK.hover over the curve, as strong as a screen shows
-              it. The curve's lighter step went pale (the owner's pick,
+              ACCENT_DARK_LIFT lighter, as strong as a screen shows it. The curve's lighter step went pale (the owner's pick,
               2026-12-25)
      text     near-white where it clears 4.5:1, else near-black
    Ring, line markers and tints are solved from the fill against our own
@@ -371,7 +370,7 @@ export const DEFAULT_BASE = "graphite"
    around the circle. */
 export const ACCENT_STEP = 370
 export const ACCENT_HOVER_STEP = 65
-export const ACCENT_DARK = { rest: 0.01, hover: 0.035 }
+export const ACCENT_DARK_LIFT = 0.04
 export const ACCENTS = [
   {
     id: "ash",

@@ -285,29 +285,29 @@ From the degree, every accent gets the same treatment:
 
 | Token | From | Notes |
 |---|---|---|
-| `--primary` (button, checkbox, switch, slider, dot) and `--accent-mark` | the curve at step 370 | In Dark `--primary` is a hair darker (0.01 of lightness), so its hover has room to rise; `--accent-mark` is the same in both. |
-| `--primary-hover` | Light: the curve `ACCENT_HOVER_STEP` (65) darker. Dark: the same hue lifted off the curve, `ACCENT_DARK` (0.01 under, 0.035 over) | In Dark it gets brighter and keeps as much colour as a screen can show there: the curve's own lighter step went pale *(the owner's pick, 2026-12-25)*. Where the text would drop under 4.5:1 on it, the fill moves 0.04 away from the text instead. |
+| `--primary` (button, checkbox, switch, slider, dot) and `--accent-mark` | the curve at step 370 | The same colour in Light and Dark. |
+| `--primary-hover` | Light: the curve `ACCENT_HOVER_STEP` (65) darker. Dark: the fill's own hue, `ACCENT_DARK_LIFT` (0.04) lighter | In Dark it keeps as much colour as a screen can show at that lightness: the curve's own lighter step went paler *(the owner's pick, 2026-12-25)*. Where the text would drop under 4.5:1 on it, the fill moves 0.04 away from the text instead. |
 | `--primary-foreground` | — | Near-white where it clears 4.5:1, else near-black (L 0.15). At step 370 every accent takes black. |
 | `--primary-knob` (switch thumb, radio dot) | `--primary-foreground` | Matches the accent's button ink (`≥ 4.5:1` on both fill and hover, consistent with Checkbox's checkmark). Ash: `--card`. |
 | `--primary-edge` (line-only accent marker) | `--primary` | Matches the accent's vivid fill directly in both modes (never darkened into muddy brown/olive on bright hues; 3:1 checked against every Dark surface in R15). Ash: `--foreground`. |
 | `--ring` (keyboard focus) | `var(--muted-foreground)` | Neutral across every accent (depends on Mode, Level, and Base, never Accent), clearing 3:1 on every surface and highlight (R7). |
 
-| Accent | ° | Fill (Light, and the mark) | Fill Dark | Hover Light | Hover Dark | Text |
-|---|---|---|---|---|---|---|
-| Ash | — | the base's text colour | a step darker (`#d6d6d6` on Graphite) | 86% of the text | `#e8e8e8` | inverse |
-| Flamingo | 0 | `#ff7aa8` | `#fb76a5` | `#fe5297` | `#ff90b4` | black 8.0:1 |
-| Coral | 20 | `#ff7a7e` | `#fb777b` | `#ff5361` | `#ff8f91` | black 7.8:1 |
-| Papaya | 34 | `#ff866a` | `#fb8367` | `#ff6543` | `#ff9981` | black 8.3:1 |
-| Marigold | 72 | `#ffad2e` | `#fca928` | `#f39f00` | `#ffbd67` | black 10.5:1 |
-| Citron | 108 | `#dfda00` | `#dcd600` | `#d2cd00` | `#eae627` | black 13.2:1 |
-| Kiwi | 122 | `#bbe500` | `#b8e100` | `#afd600` | `#c6f027` | black 13.3:1 |
-| Mint | 160 | `#20de95` | `#17db92` | `#00ce88` | `#38eaa0` | black 11.1:1 |
-| Lagoon | 180 | `#00dbc1` | `#00d8be` | `#00cab1` | `#2ae7cc` | black 11.1:1 |
-| Glacier | 200 | `#00dae3` | `#00d7df` | `#00c9d1` | `#2ae6ef` | black 11.3:1 |
-| Sky | 228 | `#26c8ff` | `#1ec4fc` | `#00b8ee` | `#61d1ff` | black 10.0:1 |
-| Cornflower | 252 | `#66afff` | `#63acfc` | `#379bff` | `#7dbaff` | black 8.5:1 |
-| Periwinkle | 274 | `#8598ff` | `#8295fc` | `#6d7eff` | `#93a5ff` | black 7.4:1 |
-| Lavender | 290 | `#a795ff` | `#a492fc` | `#9578ff` | `#b1a3ff` | black 7.8:1 |
+| Accent | ° | Fill | Hover Light | Hover Dark | Text |
+|---|---|---|---|---|---|
+| Ash | — | the base's text colour; in Dark a step darker (`#d6d6d6` on Graphite) | 86% of the text | `#e8e8e8` | inverse |
+| Flamingo | 0 | `#ff7aa8` | `#fe5297` | `#ff93b6` | black 8.1:1 |
+| Coral | 20 | `#ff7a7e` | `#ff5361` | `#ff9293` | black 7.9:1 |
+| Papaya | 34 | `#ff866a` | `#ff6543` | `#ff9c85` | black 8.3:1 |
+| Marigold | 72 | `#ffad2e` | `#f39f00` | `#ffbf6d` | black 10.5:1 |
+| Citron | 108 | `#dfda00` | `#d2cd00` | `#ece72a` | black 13.2:1 |
+| Kiwi | 122 | `#bbe500` | `#afd600` | `#c8f22b` | black 13.3:1 |
+| Mint | 160 | `#20de95` | `#00ce88` | `#3aeca2` | black 11.2:1 |
+| Lagoon | 180 | `#00dbc1` | `#00cab1` | `#2de9ce` | black 11.1:1 |
+| Glacier | 200 | `#00dae3` | `#00c9d1` | `#2de7f0` | black 11.3:1 |
+| Sky | 228 | `#26c8ff` | `#00b8ee` | `#67d2ff` | black 10.1:1 |
+| Cornflower | 252 | `#66afff` | `#379bff` | `#80bcff` | black 8.6:1 |
+| Periwinkle | 274 | `#8598ff` | `#6d7eff` | `#95a7ff` | black 7.4:1 |
+| Lavender | 290 | `#a795ff` | `#9578ff` | `#b3a5ff` | black 7.9:1 |
 
 - **Spacing.** The thirteen sit 14–38° apart, closer where Tailwind's hues change fastest
   (reds, yellow-greens) and wider through the blues. R16 fails two accents under 12° apart.
@@ -526,8 +526,8 @@ is the surface. Inside a status box, interactive highlights and neutral pills us
 
 | Token | How |
 |---|---|
-| `--primary`, `--accent-mark` | curve at `ACCENT_STEP` (370); in Dark `--primary` is 0.01 L under it |
-| `--primary-hover`, `--primary-hover-night` | curve 65 steps darker (Light) / 0.035 L over the curve in the same hue (Dark, also emitted as `--primary-hover-night` for Light's night sidebar), or the fill moved 0.04 L away from its text where the text would drop under 4.5:1 |
+| `--primary`, `--accent-mark` | curve at `ACCENT_STEP` (370), both modes |
+| `--primary-hover`, `--primary-hover-night` | curve 65 steps darker (Light) / the fill 0.04 L lighter in its own hue (Dark, also emitted as `--primary-hover-night` for Light's night sidebar), or the fill moved 0.04 L away from its text where the text would drop under 4.5:1 |
 | `--primary-foreground` | L 0.99 where it clears 4.5:1 on the fill, else L 0.15 |
 | `--ring` | neutral `var(--muted-foreground)` across every accent (`--ring-night`: `var(--sidebar-muted)` in Light's night sidebar); clears 3:1 on every surface and highlight |
 | `--primary-edge` | `--primary` directly in both modes (vivid; 3:1 checked against every Dark surface in R15) |
@@ -570,8 +570,8 @@ syntax token and `--muted-foreground` ≥ 4.5:1 in both editable and read-only b
 | on the page: hover / label / pressed | `#dbdeee` / `#e1e3ec` / `#d5d9eb` | `#1f2028` / `#292a32` / `#26272f` |
 | the cards' ink | `#7681b9` | `#878b9f` |
 | sidebar item / action hover | `#333540` / `#41434f` | `#2e3038` / `#3d3f47` |
-| button / hover / text | `#8598ff` / `#6d7eff` / near-black | `#8598ff` / `#a2b3ff` / near-black |
-| ring / edge / knob | `#58585a` / `#8598ff` / `#090b14` | `#b5b5b7` / `#8295fc` / `#090b14` |
+| button / hover / text | `#8598ff` / `#6d7eff` / near-black | `#8598ff` / `#95a7ff` / near-black |
+| ring / edge / knob | `#58585a` / `#8598ff` / `#090b14` | `#b5b5b7` / `#8598ff` / `#090b14` |
 
 ---
 
@@ -646,7 +646,7 @@ These are free to tune in `spec.mjs` as long as the rules still pass. This is th
 | An accent's degree | 0–359, ≥ 12° from every other accent | Identity. The only per-accent knob. |
 | `ACCENT_STEP` | 300–500 | The whole set at once: lower is lighter and softer, higher deeper. |
 | `ACCENT_HOVER_STEP` | 40–100 | How far an accent's hover moves along the curve in Light. |
-| `ACCENT_DARK` | rest 0–0.06, hover 0.02–0.05 | How far an accent stands under the curve in Dark, and its hover over it. More hover is paler. |
+| `ACCENT_DARK_LIFT` | 0.02–0.05 | How much lighter an accent's hover is in Dark. More is paler. |
 | `PAIRING_ANGLES` | recommended 45–60°; avoid inside 90–135° | Which accents the switcher recommends or warns about for a base. Note: several built-in base×accent pairs sit within 1–2° of the `55°`/`95°`/`130°` thresholds, so verify ratings when adjusting hues. |
 | `CHART_INK`, `HEAT_INK` | R10 | How strong each chart grey and heat step is. |
 | `STATUS_HUES`, `STATUS_STEP`, `STATUS_WASH_STEP`, `STATUS_FILL`, `STATUS_TEXT`, `STATUS_TEXT_STEP`, `STATUS_LABEL`, `STATUS_WASH`, `DANGER_BUTTON_EDGE`, `DANGER_HOVER`, `STATUS_BOX_STEPS` | per mode | Curve-derived status solids; the fills of charts and dots (`STATUS_FILL`); washes, texts, labels/icons, destructive button edges, danger hover, and status-box control steps. |

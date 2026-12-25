@@ -31,7 +31,7 @@ import {
   DIVIDER,
   INNER_LINE,
   ACCENT_STEP,
-  ACCENT_DARK,
+  ACCENT_DARK_LIFT,
   ACCENT_HOVER_STEP,
   PAIRING_ANGLES,
   ON_SURFACE,
@@ -190,22 +190,20 @@ export function accentMark(accentId) {
 
 /**
  * An accent's button fill, hover and ink in a mode (R16): the fill is its
- * degree on the curve, in Dark ACCENT_DARK.rest under it; the text near-white
- * where it clears 4.5:1, else near-black; the hover the curve's next darker
- * step in Light and ACCENT_DARK.hover over the curve in Dark, where the text
+ * degree on the curve (the same in both modes); the text near-white where
+ * it clears 4.5:1, else near-black; the hover the curve's next darker step
+ * in Light and the fill ACCENT_DARK_LIFT lighter in Dark, where the text
  * still clears 4.5:1 on it, else the fill moved 0.04 lightness away from the
  * text.
  */
 export function accentFill(mode, accentId) {
   const a = accent(accentId)
   const k = onCurve(a.hue)
-  const dark = mode === "dark"
-  const mark = accentMark(accentId)
-  const primary = dark ? at(a, mark[0] - ACCENT_DARK.rest, mark[1]) : mark
+  const primary = accentMark(accentId)
   const white = WHITE(a.hue)
   const ink = contrast(primary, white) >= 4.5 ? white : DARK_INK(a.hue)
-  const next = dark
-    ? at(a, mark[0] + ACCENT_DARK.hover, mark[1])
+  const next = mode === "dark"
+    ? at(a, primary[0] + ACCENT_DARK_LIFT, primary[1])
     : fit([k.l + k.hover.l, k.c + k.hover.c, a.hue])
   const hover =
     contrast(next, ink) >= 4.5

@@ -38,7 +38,7 @@ import {
 import { scheme, washOf } from "./engine.mjs"
 import {
   ACCENT_MIN_CHROMA,
-  ACCENT_DARK,
+  ACCENT_DARK_LIFT,
   ACCENTS,
   CHART_MARK,
   BASES,
@@ -758,9 +758,9 @@ export function audit() {
     }
 
   // R16 an accent is its degree on the curve: the fill is the curve at
-  // ACCENT_STEP for that hue, in Dark a hair under it; the text is near-white
+  // ACCENT_STEP for that hue, the same in both modes; the text is near-white
   // exactly where white clears 4.5:1 on it; the hover is the curve's next
-  // step in Light, and in Dark the same hue a step over the curve and never
+  // step in Light, and in Dark the fill's own hue a step lighter and never
   // paler than a screen makes it there, wherever the text still clears 4.5:1
   // on it; and no two accents sit closer than 12 degrees (they would look
   // alike).
@@ -769,15 +769,11 @@ export function audit() {
     for (const a of chromatic) {
       const t = accentTokens(mode, LEVELS[0].id, a.id)
       const k = onCurve(a.hue)
-      const curve = fit([k.l, k.c, a.hue])
-      const over = (by) => {
-        const l = curve[0] + by
-        return [l, Math.min(curve[1], maxChroma(l, a.hue)), a.hue]
-      }
-      const fill = mode === "dark" ? over(-ACCENT_DARK.rest) : curve
+      const fill = fit([k.l, k.c, a.hue])
+      const lifted = fill[0] + ACCENT_DARK_LIFT
       const next =
         mode === "dark"
-          ? over(ACCENT_DARK.hover)
+          ? [lifted, Math.min(fill[1], maxChroma(lifted, a.hue)), a.hue]
           : fit([k.l + k.hover.l, k.c + k.hover.c, a.hue])
       const same = (x, y) => x.every((v, n) => Math.abs(v - y[n]) < 0.002)
       if (!same(t.primary, fill)) fail("R16", `${mode}/${a.id}`, "fill is not the curve at the accent's degree")
