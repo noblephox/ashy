@@ -53,6 +53,9 @@ export type CardListProps<T> = {
   /** The request is running. First load: skeleton cards. After that the cards, or the empty
    *  message, stay, and dim once the answer takes longer than 150ms. */
   loading?: boolean
+  /** A quiet refresh runs that nobody asked for (`polling` of usePoll, useLive): `aria-busy` only,
+   *  nothing dims. */
+  polling?: boolean
   /** The loaded card's height (`h-34`). */
   skeletonClassName?: string
   /** Cards per page (default 12). */
@@ -135,6 +138,7 @@ function CardListView<T>({
   filterKey = "",
   sorts,
   loading = false,
+  polling = false,
   skeletonClassName = "h-34",
   pageSize = CARD_PAGE_SIZES[0],
   pageSizeOptions = CARD_PAGE_SIZES,
@@ -253,14 +257,17 @@ function CardListView<T>({
           ))}
         </CardGrid>
       ) : total === 0 ? (
-        <div aria-busy={refreshing || undefined} className={cn("min-w-0", dim)}>
+        <div
+          aria-busy={refreshing || polling || undefined}
+          className={cn("min-w-0", dim)}
+        >
           {message}
         </div>
       ) : (
         <div
           role="list"
           aria-label={label}
-          aria-busy={loading || undefined}
+          aria-busy={loading || polling || undefined}
           style={facts}
           className={cn("min-w-0", dim)}
           // Left and right are the cards' own keys here: at the last card they

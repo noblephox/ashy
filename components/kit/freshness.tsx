@@ -74,15 +74,18 @@ function age(seconds: number) {
  */
 export function Freshness({
   updatedAt,
-  loading: running,
+  loading: asked,
+  polling,
   error,
   onRefresh,
   staleAfter = 60,
   className,
 }: {
   updatedAt: number | null
-  /** A request is running (usePoll's `loading`): shown once it takes longer than 150ms. */
+  /** What the reader asked for is running (usePoll's `loading`): shown once it takes longer than 150ms. */
   loading?: boolean
+  /** A quiet poll is running (usePoll's `polling`): shown the same way. */
+  polling?: boolean
   /** The last refresh failed (usePoll's `error`); the data shown is older. */
   error?: string | null
   onRefresh: () => void
@@ -118,7 +121,7 @@ export function Freshness({
     readServerReducedMotion
   )
   // A quick poll passes unseen; one shown spins a whole turn (`spinning`).
-  const loading = usePendingPhase(Boolean(running), {
+  const loading = usePendingPhase(Boolean(asked || polling), {
     delayMs: 150,
     minVisibleMs: 0,
   }).show

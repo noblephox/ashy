@@ -115,6 +115,9 @@ export type TableProps<T> = {
   /** The request is running (no delay of your own). First load: skeleton rows. After that what stands
    *  here, rows or the empty message, stays as it is, and dims once the answer takes longer than 150ms. */
   loading?: boolean
+  /** A quiet refresh runs that nobody asked for (`polling` of usePoll, useLive): `aria-busy` only,
+   *  nothing dims. */
+  polling?: boolean
   empty: React.ReactNode
   /**
    * Below `sm`, a list of two-line rows in place of the table. Without it
@@ -539,6 +542,7 @@ export function TableCore<T, R>({
   rowLabel,
   rowEvents,
   loading = false,
+  polling = false,
   empty,
   mobileRow,
   sortOptions,
@@ -1471,7 +1475,8 @@ export function TableCore<T, R>({
               {budgetCss ? <style>{budgetCss}</style> : null}
               <Table
                 aria-label={label}
-                aria-busy={loading || undefined}
+                aria-busy={loading || polling || undefined}
+                data-polling={(polling && !loading) || undefined}
                 tabIndex={-1}
                 data-table-home=""
                 // Until the checkboxes have slid out: text tightened to one line
@@ -1781,7 +1786,7 @@ export function TableCore<T, R>({
                 <ul
                   {...cutTextTitles}
                   aria-label={label}
-                  aria-busy={refreshing || undefined}
+                  aria-busy={refreshing || polling || undefined}
                   data-badge-size="compact"
                   data-select-slide={select.slide}
                   tabIndex={-1}
@@ -1869,7 +1874,7 @@ export function TableCore<T, R>({
                 <div
                   tabIndex={-1}
                   data-table-home=""
-                  aria-busy={refreshing || undefined}
+                  aria-busy={refreshing || polling || undefined}
                   className={cn(
                     "flex min-h-28 items-center justify-center p-4 text-center text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset has-data-[slot=empty]:p-0",
                     dim

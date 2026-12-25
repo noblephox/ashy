@@ -78,6 +78,7 @@ export function PageFreshness({ every = 30_000 }: { every?: number }) {
     <Freshness
       updatedAt={poll.updatedAt ?? mountedAt}
       loading={poll.loading}
+      polling={poll.polling}
       error={poll.error}
       onRefresh={poll.reload}
     />

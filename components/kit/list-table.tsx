@@ -114,7 +114,7 @@ export type ListTableProps<T> = TableProps<T> & {
  *
  *   <ListTable label="Runs" columns={columns} rows={page.items} getRowId={(r) => r.id}
  *     rowHref={(r) => `/jobs/${r.id}`} sort={sort} onSortChange={setSort}
- *     loading={poll.initial} empty={<NoMatches what="jobs" />}
+ *     loading={poll.loading} polling={poll.polling} empty={<NoMatches what="jobs" />}
  *     filters={<FilterBar ... />} pager={<Pager ... />} />
  */
 export function ListTable<T>({

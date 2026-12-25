@@ -20,36 +20,44 @@ afterEach(() => {
 
 type Row = { id: string }
 const rowsOf = (...ids: string[]): Row[] => ids.map((id) => ({ id }))
-type Shown = { rows: Row[]; loading?: boolean; empty?: string }
+type Shown = {
+  rows: Row[]
+  loading?: boolean
+  polling?: boolean
+  empty?: string
+}
 
 const LISTS = {
-  ListTable: ({ rows, loading, empty = "none" }: Shown) => (
+  ListTable: ({ rows, loading, polling, empty = "none" }: Shown) => (
     <ListTable
       label="Rows"
       columns={[{ id: "id", header: "ID", cell: (row: Row) => row.id }]}
       rows={rows}
       getRowId={(row) => row.id}
       loading={loading}
+      polling={polling}
       empty={empty}
     />
   ),
-  DataTable: ({ rows, loading, empty = "none" }: Shown) => (
+  DataTable: ({ rows, loading, polling, empty = "none" }: Shown) => (
     <DataTable
       label="Rows"
       columns={[{ accessorKey: "id", header: "ID" }]}
       data={rows}
       getRowId={(row) => row.id}
       loading={loading}
+      polling={polling}
       empty={empty}
     />
   ),
-  CardList: ({ rows, loading, empty = "none" }: Shown) => (
+  CardList: ({ rows, loading, polling, empty = "none" }: Shown) => (
     <CardList
       label="Rows"
       rows={rows}
       getRowId={(row) => row.id}
       renderCard={(row) => <span>{row.id}</span>}
       loading={loading}
+      polling={polling}
       empty={<span>{empty}</span>}
     />
   ),
@@ -73,6 +81,19 @@ describe.each(Object.entries(LISTS))("%s", (_, List) => {
     expect(dimmed("b")).toBe(false)
     await wait(1000)
     expect(dimmed("b")).toBe(false)
+  })
+
+  it("a quiet poll is aria-busy and dims nothing", async () => {
+    const { container, rerender } = render(<List rows={rowsOf("a")} />)
+    expect(container.querySelector("[aria-busy]")).toBeNull()
+    rerender(<List rows={rowsOf("a")} polling />)
+    await wait(1000)
+    expect(dimmed("a")).toBe(false)
+    expect(container.querySelector("[aria-busy=true]")).not.toBeNull()
+    rerender(<List rows={[]} polling empty="No match" />)
+    await wait(1000)
+    expect(dimmed("No match")).toBe(false)
+    expect(skeletons(container)).toBe(0)
   })
 
   it("goes from rows to the message with no skeleton between", async () => {

@@ -23,6 +23,7 @@ export function FreshnessExample() {
       <Freshness
         updatedAt={poll.updatedAt}
         loading={poll.loading}
+        polling={poll.polling}
         onRefresh={poll.reload}
       />
     </div>

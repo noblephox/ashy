@@ -232,7 +232,7 @@ const selection = useRowSelection({ resetKey: \`\${params.q}|\${params.status}\`
             },
             {
               rule: "Never blank the table on refresh.",
-              why: "useServerTable (or useLive with keepPreviousData, for a list that polls) keeps the rows and marks the table busy. A skeleton is for the first load only.",
+              why: "useServerTable (or useLive with keepPreviousData, for a list that polls) keeps the rows and marks the table busy; they dim when the reader asked, never for a poll. A skeleton is for the first load only.",
             },
             {
               rule: "An error sits above the last good data.",

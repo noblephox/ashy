@@ -129,7 +129,10 @@ export default function DataPage() {
             for Freshness and <code>requestedAt</code> for reconciling local
             optimistic edits. Pass <code>keepPreviousData: true</code> so filter
             or sort <code>key</code> changes keep existing rows mounted instead
-            of flashing empty. <code>useLive</code> seeds it with the server’s
+            of flashing empty. <code>loading</code> is what the reader asked for
+            and dims the old rows; <code>polling</code> is the quiet refresh:{" "}
+            <code>Freshness</code> spins, the list is <code>aria-busy</code>,
+            nothing dims. Pass both on. <code>useLive</code> seeds it with the server’s
             payload while the key still matches.
           </>
         }

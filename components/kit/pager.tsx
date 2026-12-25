@@ -442,7 +442,8 @@ export function Pager({
     if (loading) return
 
     const busyTable = tableRoot?.querySelector<HTMLElement>(
-      'table[aria-busy="true"]'
+      // A quiet poll changes no page: nothing to wait for.
+      'table[aria-busy="true"]:not([data-polling])'
     )
     if (busyTable) {
       if (typeof MutationObserver === "undefined") return
