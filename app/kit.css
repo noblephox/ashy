@@ -93,7 +93,6 @@
   --color-placeholder: var(--placeholder);
   --color-primary-hover: var(--primary-hover);
   --color-primary-edge: var(--primary-edge);
-  /* The edge of a filled button: brighter than its fill in Dark, darker in Light. */
   /* What sits on an accent fill as a mark (switch thumb, radio dot): matches
      --primary-foreground (>= 4.5:1 on both fill and hover; --card in Ash). */
   --color-primary-knob: var(--primary-knob);
@@ -847,6 +846,27 @@ textarea:-webkit-autofill:focus {
   --fill-color: var(--primary);
   @media (max-resolution: 1.49dppx) {
     --fill-edge: 2px;
+  }
+  /* Common scales and zooms where that is no whole number of device pixels: the
+     border is cut to one and the ring's box is not, so the gap was wider on one
+     side. These are 2, 3 or 5 of them, and a hair more. */
+  @media (resolution: 1.1dppx) {
+    --fill-edge: 1.83px;
+  }
+  @media (resolution: 1.25dppx) {
+    --fill-edge: 1.61px;
+  }
+  @media (resolution: 1.75dppx) {
+    --fill-edge: 1.72px;
+  }
+  @media (resolution: 1.8dppx) {
+    --fill-edge: 1.68px;
+  }
+  @media (resolution: 2.2dppx) {
+    --fill-edge: 2.28px;
+  }
+  @media (resolution: 2.5dppx) {
+    --fill-edge: 2.01px;
   }
   &::before {
     content: "";
