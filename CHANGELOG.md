@@ -5,7 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-26
+
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.
+
+> **Migration notes:** `next.config.ts` has to name `lib/page-opening.ts` in `instrumentationClientInject`, and the root layout needs its new script. `DialogFooter` has no `showCloseButton` any more. `useSelectSlide` and `bulkConfirmPhrase` are gone, `nodeText` and `TREE_ROW_INDENT` have moved to another file. Status fills are `bg-chart-*`, not `bg-ok` and its siblings; the CSS variables `--pill-a`, `--pill-ink`, `--still-a` and `--scroll-fade-*` are gone. In a horizontal `<Field>` the `<Switch>` comes first. An accent button is 1px smaller on every side. Look for "In your own" below for the rest.
 
 ### Changed
 - **An `Accordion`'s whole header lights up, and the card no longer jumps (`components/ui/accordion.tsx`)**: Only the chevron lit up, as if the arrow and the row did different things. Switching items made the card 2px shorter or taller for a moment: the last header changed its padding at once while the panels glided. Under a `CardTitle` a line stands over the first item, so its fill has an edge there.

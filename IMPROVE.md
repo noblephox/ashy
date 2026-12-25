@@ -187,4 +187,4 @@ GitHub Actions (free tier) validates every PR and `v*` tag push on `noblephox/as
 - `cmp AGENTS.md CLAUDE.md && cmp AGENTS.md GEMINI.md`
 - On `v*` tags: checks tag matches `package.json` version
 - `npm run serve:build` (builds standalone `.next-serve/standalone/`)
-- Playwright 3-project matrix (`desktop`, `phone`, `webkit`: layout, table/cell geometry, accessibility on every route)
+- Playwright matrix (`desktop` in four parts, `phone` in two, `webkit`, side by side: layout, table/cell geometry, accessibility on every route)

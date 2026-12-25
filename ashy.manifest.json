@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "ashy",
-  "version": "3.2.0",
+  "version": "4.0.0",
   "repo": "noblephox/ashy",
   "customizable": [
     "lib/ashy-meta.ts",
@@ -211,7 +211,7 @@
     "hooks/use-server-table.ts": "d38919447ee15bbfcd89e76757154c55cc1a3e9702b9a669c69b1e05f5d1c556",
     "hooks/use-table-column-budget.ts": "0b71862da27c1936fe920d4d2d98e2795d9d6b49d2144191d64b487915357937",
     "hooks/use-value-store.ts": "6b7b278ab49fb5d267e3813b5bc6c65f9bd2724e27fce048dad1e43773129538",
-    "IMPROVE.md": "6e4e6d931cf0a1a2d9076eb7b4e4ccab5453e2f97403687e2c182bdaa3af8a72",
+    "IMPROVE.md": "493f3be5b4a8bc658e237ee82a1c9bf818e6f1afe5bd43fd572d649f835ead31",
     "lib/api.ts": "ae477ae63f27493448d9b8f112136f48af4ac3b8900863a46a6eabf933f058e6",
     "lib/auth.ts": "7289b0d03ff100aaccc0f601c423828f8b0f86941a0e05545b4e720df6b31cbe",
     "lib/body-limit.ts": "0c0913ddfb40e8346ed0815c4eec5c055ba0a97e1a45bef7b49ad3246bc82336",
