@@ -18,6 +18,14 @@ const total = async (page: Page) => {
   return Number(label.match(/of ([\d,]+),/)?.[1].replace(/,/g, ""))
 }
 
+/** The same for a list that has rows, once they are there: a quiet network does
+ *  not mean that yet. */
+const loadedTotal = async (page: Page) => {
+  let rows = NaN
+  await expect.poll(async () => (rows = await total(page))).toBeGreaterThan(0)
+  return rows
+}
+
 test.describe("desktop", () => {
   test.skip(({ isMobile }) => isMobile, "desktop layout")
 
@@ -26,7 +34,7 @@ test.describe("desktop", () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/demo/executions", { waitUntil: "networkidle" })
-    const all = await total(page)
+    const all = await loadedTotal(page)
     await expect(page.locator('[data-slot="filter-reset"]')).toHaveCount(0)
 
     await page.locator('[data-slot="filters-add"]').click()
@@ -57,12 +65,12 @@ test.describe("desktop", () => {
     await expect(chips(page)).toHaveCount(2)
     // The second rule's own answer, not the first one's still on screen.
     await expect.poll(() => total(page)).toBeLessThan(byRecords)
-    const narrowed = await total(page)
+    const narrowed = await loadedTotal(page)
 
     await page.reload({ waitUntil: "networkidle" })
     await expect(chips(page)).toHaveCount(2)
     await expect(chips(page).nth(1)).toContainText("Critical")
-    expect(await total(page)).toBe(narrowed)
+    expect(await loadedTotal(page)).toBe(narrowed)
 
     // Open a row, come back: the rules are still there.
     await page.locator("tbody tr a[data-row-link]").first().click()
