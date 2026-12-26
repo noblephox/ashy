@@ -122,3 +122,20 @@ jobs:
           name: playwright-results-${{ matrix.project }}-${{ strategy.job-index }}
           path: test-results/
           retention-days: 7
+
+  update-site:
+    name: Update the demo on noblephox.github.io
+    needs: e2e
+    if: github.repository == 'noblephox/ashy' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Tell the site about the release
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::SITE_DISPATCH_TOKEN is not set. The site finds this release by itself within a day."
+            exit 1
+          fi
+          gh api repos/noblephox/noblephox.github.io/dispatches -f event_type=showcase-release
