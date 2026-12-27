@@ -102,8 +102,9 @@ const ALLOWED = [
 const LOADING_TIERS = [
   {
     tier: "Fast / warm (< 150ms)",
-    behavior: "No skeleton painted; subtle 100ms opacity entrance (animate-page-enter)",
-    why: "CSS animation-fill-mode: both keeps PageSkeleton at opacity 0 during the 150ms delay, eliminating 1–3 frame skeleton strobes while animate-page-enter softens the arrival without layout shift.",
+    behavior:
+      "No skeleton painted; the page you left stays until the next one takes its place",
+    why: "PageSkeleton is unseen for its first 150ms, so a short wait never flashes one. PageFrame keeps the page that was left in sight for that time, so the content area is never blank.",
   },
   {
     tier: "Cold / slow (≥ 150ms)",
@@ -113,7 +114,8 @@ const LOADING_TIERS = [
   },
   {
     tier: "In-page update (filter / sort / poll)",
-    behavior: "Mounted content stays, with aria-busy, and Freshness spins past 150ms. A table dims until the answer to a filter or a sort; a poll by itself dims nothing",
+    behavior:
+      "Mounted content stays, with aria-busy, and Freshness spins past 150ms. A table dims until the answer to a filter or a sort; a poll by itself dims nothing",
     why: "Never replaces live rows with skeletons once data is already on screen.",
   },
 ]

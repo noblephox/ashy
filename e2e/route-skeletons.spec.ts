@@ -507,3 +507,59 @@ test("form skeleton ghost hides inline form-bar-skeleton and syncs #shell-foot F
       formBarInnerOpacity: "1",
     })
 })
+
+test("the page that was left stays until the next one or its skeleton shows", async ({
+  page,
+}) => {
+  test.skip(test.info().project.name !== "desktop", "one width is enough")
+  // Fast: the page itself follows. Slow: its skeleton comes first.
+  for (const wait of [60, 700]) {
+    await page.goto("/demo", { waitUntil: "networkidle" })
+    await page.route(/_rsc=/, async (route) => {
+      await new Promise((done) => setTimeout(done, wait))
+      await route.continue().catch(() => {})
+    })
+    const frames = await page.evaluate(async () => {
+      const main = document.querySelector("#main")!
+      main.scrollTo({ top: 120 })
+      const title = main.querySelector("h1")!
+      const at = title.getBoundingClientRect().top
+      const lines = () =>
+        main.querySelectorAll("[data-slot=page-ghost] .recharts-surface path")
+          .length
+      const drawn = main.querySelectorAll(".recharts-surface path").length
+      const seen: { ink: number; moved: number; lost: number }[] = []
+      const { next } = window as unknown as {
+        next: { router: { push: (url: string) => void } }
+      }
+      next.router.push("/demo/rules")
+      const start = performance.now()
+      while (performance.now() - start < 1500) {
+        await new Promise(requestAnimationFrame)
+        const plain = (el: Element) => {
+          let opacity = 1
+          for (let up: Element | null = el; up; up = up.parentElement)
+            opacity *= Number(getComputedStyle(up).opacity)
+          return opacity
+        }
+        const parts = main.querySelectorAll(
+          "[data-slot=page-body] > *, [data-slot=page-ghost] > *"
+        )
+        const held = title.closest("[data-slot=page-ghost]")
+        seen.push({
+          ink: [...parts].reduce((sum, part) => sum + plain(part), 0),
+          moved: held ? Math.abs(title.getBoundingClientRect().top - at) : 0,
+          lost: held ? drawn - lines() : 0,
+        })
+      }
+      return seen
+    })
+    await page.unrouteAll({ behavior: "ignoreErrors" })
+    expect(Math.min(...frames.map((f) => f.ink)), "blank").toBeGreaterThan(0.5)
+    expect(Math.max(...frames.map((f) => f.moved)), "moved").toBeLessThan(1)
+    expect(Math.max(...frames.map((f) => f.lost)), "charts gone").toBe(0)
+    await expect(page.locator("#main h1")).toHaveText("Rules")
+    await expect(page.locator("[data-slot=page-ghost] > *")).toHaveCount(0)
+    await expect(page.locator("#main h1")).toBeFocused()
+  }
+})

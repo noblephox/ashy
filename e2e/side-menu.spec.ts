@@ -158,7 +158,7 @@ for (const engine of [chromium, webkit, firefox])
             unsteady(frames, 400),
             `${by}${folded ? ", folded" : ""}`
           ).toEqual([])
-          // The fill was there and stays: only the bar and the icon move.
+          // The fill was there and stays: only the bar and the icon change.
           if (by === "mouse")
             expect(new Set(frames.map((f) => f.items.rules[2])).size).toBe(1)
           await context.close()
@@ -169,31 +169,70 @@ for (const engine of [chromium, webkit, firefox])
     }
   })
 
-test("a page that takes long to build does not hold up the menu", async ({
-  page,
-}) => {
+for (const folded of [false, true])
+  test(`bar, fill and icon change in one frame, however soon it is pressed${folded ? ", folded" : ""}`, async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await context.addCookies([
+      { name: "sidebar_state", value: String(!folded), url: baseURL! },
+    ])
+    await page.goto("/demo/items", { waitUntil: "networkidle" })
+    const box = (await item(page, "rules").boundingBox())!
+    await page.mouse.move(900, 500)
+    await watch(page)
+    await page.mouse.move(box.x + 12, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.up()
+    await page.waitForURL("**/demo/rules")
+    await page.waitForTimeout(300)
+    const looks = (name: string, frames: Frame[]) => [
+      ...new Set(frames.map(({ items }) => items[name].slice(0, 4).join())),
+    ]
+    const frames = await seen(page)
+    // Open, then not.
+    expect(looks("items", frames)).toHaveLength(2)
+    // At rest, pointed at if a frame fell in between, open. Nothing half way.
+    expect(looks("rules", frames).length).toBeLessThanOrEqual(3)
+    expect(looks("rules", frames).at(-1)).toBe(looks("items", frames)[0])
+  })
+
+test("nothing is added to the page for the press", async ({ page }) => {
   await page.goto("/demo/items", { waitUntil: "networkidle" })
+  await answersAfter(page, 100)
   await item(page, "rules").hover()
-  await page.waitForTimeout(300)
-  await watch(page)
+  const sign = await page.evaluate(() => {
+    const seen: string[] = []
+    Object.assign(window, { sign: seen })
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes)
+        for (const node of addedNodes)
+          if (
+            node instanceof Element &&
+            node.matches("[data-slot=page-opening]")
+          )
+            seen.push(node.getAttribute("data-phase") ?? "")
+    }).observe(document.body, { childList: true, subtree: true })
+    return seen
+  })
+  expect(sign).toEqual([])
   await page.mouse.down()
   await page.mouse.up()
   await page.waitForURL("**/demo/rules")
-  await page.waitForTimeout(300)
-  const frames = await seen(page)
-  // Bar's ink, fill and icon of both: each is as it was or as it will be.
-  const [was, is] = [frames[0].items, frames.at(-1)!.items]
-  for (const name of ["items", "rules"])
-    for (const part of [1, 2, 3])
-      expect(
-        frames
-          .map((frame) => frame.items[name][part])
-          .filter((v) => v !== was[name][part] && v !== is[name][part]),
-        `${name}: ${LOOK[part]}`
-      ).toEqual([])
-  // What moves is left to the compositor: a scale, nothing that needs the page.
-  expect(was.items[0]).toBe(1)
-  expect(is.rules[0]).toBe(1)
+  // On a slow machine the line may be due; it never comes before it is seen.
+  expect(
+    await page.evaluate(() => (window as unknown as { sign: string[] }).sign)
+  ).not.toContain("delayed")
+})
+
+test("the open page's bar stands on whole pixels", async ({ page }) => {
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  const [top, height] = await item(page, "items").evaluate((link) => {
+    const bar = getComputedStyle(link, "::before")
+    return [parseFloat(bar.marginTop), parseFloat(bar.height)]
+  })
+  expect([top, height]).toEqual([6, 20])
 })
 
 test("three presses in a row light each item once, the last one stays", async ({
@@ -328,18 +367,4 @@ test("a leave dialog that opens on the press is not answered by letting go", asy
   await ask.getByRole("button", { name: /^(Leave|Discard)/ }).click()
   await page.waitForURL("**/demo/rules")
   await expect(rules).toHaveAttribute("data-active")
-})
-
-test("under reduced motion the bar is there at once", async ({ browser }) => {
-  const page = await browser.newPage({
-    reducedMotion: "reduce",
-    viewport: { width: 1440, height: 900 },
-  })
-  await page.goto("/demo/items", { waitUntil: "networkidle" })
-  await watch(page)
-  await item(page, "rules").click()
-  await page.waitForURL("**/demo/rules")
-  const heights = (await seen(page)).map((frame) => frame.items.rules[0])
-  expect([...new Set(heights)]).toEqual([0.55, 1])
-  await page.close()
 })

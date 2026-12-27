@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [4.0.2] - 2026-12-27
+
+### Changed
+
+- **The side menu changes in one frame (`components/ui/sidebar.tsx`, `app/kit.css`, `components/kit/shell-nav.tsx`)**: Under the pointer and on the press its fill, bar and icon are there at once; the bar no longer grows and nothing fades. The growth ended a tenth of a second after everything else and looked like lag, and a fade that was still running stood still while the next page was built. `data-opening` on the menu is gone again.
+
+### Fixed
+
+- **No blank page between two pages (`components/kit/page-frame.tsx`, `app/kit.css`)**: A route's `loading.tsx` is there at once but shows only after `150ms`, and until then the content area was empty. The page that was left now stays, as it was drawn and scrolled, until the next page or its skeleton shows. To find the open page's title, use `PAGE_TITLE` (`lib/page-opening.ts`).
+- **A press is drawn sooner (`components/kit/page-opening.tsx`)**: The line that tells a page is being opened was put into the page unseen with every press, and that alone had the browser style the whole page first, 10 to 25ms. It is now put in when it is seen, after `150ms`.
+- **The bar of the open page stands on whole pixels (`app/kit.css`)**.
+
 ## [4.0.1] - 2026-12-27
 
 ### Fixed

@@ -79,7 +79,8 @@ describe("PageOpening", () => {
     fireEvent.click(page.one)
     await act(async () => open("/items/one", waiting))
     await wait(100)
-    expect(page.phase()).toBe("delayed")
+    // Not in the page before it is seen: adding it holds up the press.
+    expect(page.phase()).toBe("idle")
     await wait(60)
     expect(page.phase()).toBe("visible")
     expect(page.said()).toBe("")
