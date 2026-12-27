@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-27
+
+### Fixed
+
+- **The side menu answers a press at once, also when the page is there at once (`components/kit/shell-nav.tsx`, `app/kit.css`)**: Its colours faded in `150ms`, and building the next page stopped that fade at its first frame: for up to a fifth of a second the old item stayed lit, then everything jumped. It showed most on pages that open without a skeleton. From the press until the page is there (`data-opening` on the menu) the fill, the icon and the bar's colour change in one frame, and only the bar grows, by `scale`, which goes on while the page is built.
+
 ## [4.0.0] - 2026-12-26
 
 The restyle built in two production panels, merged back into the kit: calmer cards and tables, one surface inset, and colours that come from the palette generator instead of overrides.

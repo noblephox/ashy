@@ -169,6 +169,33 @@ for (const engine of [chromium, webkit, firefox])
     }
   })
 
+test("a page that takes long to build does not hold up the menu", async ({
+  page,
+}) => {
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  await item(page, "rules").hover()
+  await page.waitForTimeout(300)
+  await watch(page)
+  await page.mouse.down()
+  await page.mouse.up()
+  await page.waitForURL("**/demo/rules")
+  await page.waitForTimeout(300)
+  const frames = await seen(page)
+  // Bar's ink, fill and icon of both: each is as it was or as it will be.
+  const [was, is] = [frames[0].items, frames.at(-1)!.items]
+  for (const name of ["items", "rules"])
+    for (const part of [1, 2, 3])
+      expect(
+        frames
+          .map((frame) => frame.items[name][part])
+          .filter((v) => v !== was[name][part] && v !== is[name][part]),
+        `${name}: ${LOOK[part]}`
+      ).toEqual([])
+  // What moves is left to the compositor: a scale, nothing that needs the page.
+  expect(was.items[0]).toBe(1)
+  expect(is.rules[0]).toBe(1)
+})
+
 test("three presses in a row light each item once, the last one stays", async ({
   page,
 }) => {
