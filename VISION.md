@@ -147,6 +147,29 @@ The complaints are the owner's, the cures ours.
    edge colour *(2026-12-25; before: an edge, then a hollow line)*.
 9. **A lit row has even room** in a menu, a line above it included.
 
+## What the owner sent back in panels, 2026-12-20 to 2026-12-28
+
+Said about two products built on Ashy *(picked)*. **It wins over the looks above** and holds for every screen,
+the demo's too. The complaints are the owner's, the cures ours.
+
+1. **A card has a face.** Cards that blend into each other and stand half empty were sent back more often than
+   anything else. Each shows at a glance which one it is: a logo or a coloured letter tile, then its name, then
+   the thing one comes for, largest. A logo's own colours are who it is, not a state, so they may stay *(picked)*.
+2. **A pager and "per page" come with the second page.** One page has neither *(picked)*.
+3. **A choice does not change the shape of the page.** Two columns stay two columns and end on one line whatever is
+   switched on in them. The shorter card grows, even when nothing fills it; the cards are not stretched over the
+   whole width instead *(picked)*.
+4. **Every list has an answer for a hundred.** Tags, badges and entries are capped or scroll inside their card, so
+   one of them never makes a row or a column grow.
+5. **Everything in a row of small buttons is one size, its hover fill too**, and large enough to hit. A button that
+   only does what the thing beside it already does goes *(asked: "why do we need this")*.
+6. **A page earns its place.** An overview that only repeats what other pages say is removed, and the few figures
+   that matter move to where they are used *(picked)*. One that stays says what is wrong right after its figures.
+7. **Nothing unasked.** No links, texts, options or steps on top of what was asked for: that is
+   "overcomplicating". Build the small thing, offer the rest in a sentence.
+8. **A press is answered in the same frame.** What fades or grows behind the pointer is felt as lag, first of all in
+   the side menu: there everything changes at once *(picked)*.
+
 ## Settled: do not reopen
 
 Undoing one of these needs the owner, not an argument.
@@ -209,6 +232,9 @@ Real pulls in the history, with the current lean:
   token over a new sentence, and delete the sentence a fix makes unnecessary.
 
 ## Not there yet
+
+The kit still shows a pager over one page under a table and under cards with filters; the second point sent back
+in panels wants it gone.
 
 Open wishes found in the notes: a proper time and date-time picker (`FIX-034`), status columns sized from
 their widest label instead of a class (`FIX-007`), an audit at 1920 to 3440px, and fewer tests that assert

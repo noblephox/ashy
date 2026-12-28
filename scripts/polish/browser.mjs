@@ -1,7 +1,7 @@
 /**
- * The polish loop's eyes (scripts/polish.mjs): opens pages in one look, takes
- * pictures, runs probes, and compares two sets of pictures. Uses the repo's
- * Playwright; needs a running app (POLISH_URL).
+ * The eyes of the polish loop (scripts/polish.mjs) and of scripts/look.mjs:
+ * opens pages in one look, takes pictures, runs probes, and compares two sets
+ * of pictures. Uses the repo's Playwright; needs a running app.
  */
 import { availableParallelism, loadavg } from "node:os"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -69,7 +69,7 @@ async function quiet(page) {
       })
   )
 }
-export async function open(browser, base, route, viewId, { motion = false } = {}) {
+export async function open(browser, base, route, viewId, { motion = false, headers } = {}) {
   const view = VIEWS[viewId]
   if (!view) throw new Error(`Unknown view "${viewId}". One of: ${Object.keys(VIEWS).join(", ")}`)
   const context = await browser.newContext({
@@ -78,6 +78,7 @@ export async function open(browser, base, route, viewId, { motion = false } = {}
     isMobile: Boolean(view.touch),
     colorScheme: view.mode,
     reducedMotion: motion ? "no-preference" : "reduce",
+    extraHTTPHeaders: headers,
   })
   const cookies = { ashy_mode: view.mode, ashy_contrast: view.contrast, ashy_gray: view.gray, ashy_theme: view.theme }
   await context.addCookies(
@@ -140,25 +141,27 @@ export async function measure(browser, base, probe) {
   }
 }
 
-/** One picture. Grows the viewport so the shell's inner scroller is whole. */
+/** Grows the viewport until the shell's inner scroller is whole: a page may still grow once more of it is on screen. */
+export async function whole(page, view) {
+  const { width, height } = VIEWS[view]
+  for (let now = height, round = 0; round < 4; round++) {
+    const hidden = await page.evaluate(() => {
+      const main = document.querySelector("#main")
+      return main ? main.scrollHeight - main.clientHeight : 0
+    })
+    if (hidden <= 0 || now >= 8000) break
+    now = Math.min(now + hidden, 8000)
+    await page.setViewportSize({ width, height: now })
+    await quiet(page)
+    await settle(page)
+  }
+}
+
+/** One picture. */
 export async function snap(browser, base, { route, view, steps, file, full = true }) {
   const { page, close } = await open(browser, base, route, view)
   try {
-    if (full) {
-      // Again until it fits: a page may still grow once more of it is on screen.
-      const { width, height } = VIEWS[view]
-      for (let now = height, round = 0; round < 4; round++) {
-        const hidden = await page.evaluate(() => {
-          const main = document.querySelector("#main")
-          return main ? main.scrollHeight - main.clientHeight : 0
-        })
-        if (hidden <= 0 || now >= 8000) break
-        now = Math.min(now + hidden, 8000)
-        await page.setViewportSize({ width, height: now })
-        await quiet(page)
-        await settle(page)
-      }
-    }
+    if (full) await whole(page, view)
     // Code editors load late, and line their numbers up once on screen.
     if (full)
       await page

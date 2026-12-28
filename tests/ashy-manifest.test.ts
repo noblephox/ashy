@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
@@ -6,11 +6,14 @@ import { describe, expect, it } from "vitest"
 import {
   buildManifest,
   compareSemver,
+  copySkills,
   CUSTOMIZABLE_FILES,
   diffAgainstManifest,
   parseSemver,
+  skillCopyProblems,
   verifyManifest,
 } from "@/scripts/ashy.mjs"
+import { DEMO, pairs } from "@/scripts/look.mjs"
 
 const ROOT = process.cwd()
 
@@ -96,6 +99,39 @@ describe("Ashy manifest & versioning CLI", () => {
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }
+  })
+
+  it("ships the owner's taste and the skill that checks it, for every agent", () => {
+    const { files } = buildManifest(ROOT)
+    for (const rel of ["VISION.md", ".agents/skills/ashy-align/SKILL.md", ".claude/skills/ashy-align/SKILL.md", "scripts/look.mjs", "scripts/polish/browser.mjs"])
+      expect(Object.hasOwn(files, rel), rel).toBe(true)
+    expect(skillCopyProblems(ROOT)).toEqual([])
+  })
+
+  it("keeps the skills of Claude Code the same as everybody's", () => {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "ashy-skills-test-"))
+    try {
+      for (const dir of [".agents/skills/ashy", ".agents/skills/shadcn", ".claude/skills/ashy-old", ".claude/skills/mine"])
+        mkdirSync(path.join(tmp, dir), { recursive: true })
+      writeFileSync(path.join(tmp, ".agents/skills/ashy/SKILL.md"), "one")
+      writeFileSync(path.join(tmp, ".claude/skills/ashy-old/SKILL.md"), "old")
+      writeFileSync(path.join(tmp, ".claude/skills/mine/SKILL.md"), "mine")
+      expect(skillCopyProblems(tmp)).toEqual(["ashy-old/SKILL.md", "ashy/SKILL.md"])
+      copySkills(tmp)
+      expect(skillCopyProblems(tmp)).toEqual([])
+      expect(existsSync(path.join(tmp, ".claude/skills/mine/SKILL.md"))).toBe(true)
+      writeFileSync(path.join(tmp, ".claude/skills/ashy/SKILL.md"), "two")
+      expect(skillCopyProblems(tmp)).toEqual(["ashy/SKILL.md"])
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+
+  it("puts an approved screen beside each of yours", () => {
+    expect(pairs(["/a", "/b"], "/demo/items").map((one) => one.beside)).toEqual([`${DEMO}/demo/items`, `${DEMO}/demo/items`])
+    expect(pairs(["/a", "/b"], "/demo,http://127.0.0.1:1/x").map((one) => one.beside)).toEqual([`${DEMO}/demo`, "http://127.0.0.1:1/x"])
+    expect(pairs(["/a"], undefined)[0].beside).toBeNull()
+    expect(() => pairs(["/a", "/b", "/c"], "/x,/y")).toThrow("2 screens for 3 routes")
   })
 
   it("parses and compares SemVer versions accurately", () => {
