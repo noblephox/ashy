@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-31
+
 ### Instructions
 
 - **`ashy-align`, a skill for every screen, here and in projects built on Ashy (`.agents/skills/ashy-align/`)**: Agents followed the rules and still built screens the owner sent back, because nobody looked and nobody else judged. Now a screen is done when an agent that did not build it has seen it beside an approved one, with the owner's own complaints as its list, and says ready. `AGENTS.md`, the `ashy` skill and the block for a panel's own `AGENTS.md` (`docs/BUILDING_WITH_ASHY.md` §1) ask for it.
@@ -14,6 +16,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 ### Added
 
 - **`scripts/look.mjs`**: pictures of your screens, each beside a screen of the public demo, on four views, and a list of what a script can see: a page wider than the screen, cards side by side that do not end on one line, buttons of different heights in a row, cut text.
+
+### Fixed
+
+- **A field the browser filled in looks like any other (`app/kit.css`)**: an input inside a box (`InputGroup`, `NumberField`, chips, a command's search) was lighter than what stands beside it, and in Firefox any field could turn yellow. A field on its own also lost its focus ring.
 
 ## [4.0.2] - 2026-12-27
 
