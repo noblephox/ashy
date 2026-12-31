@@ -29,7 +29,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 - **Key dates in a framed row reach the card's edge on a phone (`app/kit.css`)**.
 - **A page that failed or was not found no longer turns the panel light on a dark device (`components/theme-provider.tsx`, `lib/shortcuts.ts`)**: Next draws `<html>` again there, without what the scripts before the first paint had set. The mode and the Ctrl hint are set again. Only panels where nobody had picked a mode were affected.
 - **A `SortableList` row moved by the arrows, Home or End stays in view (`components/kit/sortable-list.tsx`)**, clear of the top bar and a form's bar.
-- **An outage is told in the reader's words (`BACKEND_DOWN` in `lib/api.ts`)**: "The server behind this page does not answer", not "The backend is down or failing".
+- **An outage is told in the reader's words (`BACKEND_DOWN` in `lib/api.ts`)**: "The server does not answer", not "The backend is down or failing".
 - **Two cut lines in a table cell no longer run into each other (`app/kit.css`)**: a margin meant for a single trimmed line pulled them together by 8px.
 
 ## [4.1.0] - 2026-12-31

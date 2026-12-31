@@ -244,9 +244,17 @@ test("page actions stand beside the title while they fit, and a longer word leav
   }
   await page.setViewportSize({ width: width + 4, height: 1000 })
   await expect(row).toHaveAttribute("data-actions", "beside")
-  await page.route("**/items/item-001/pause", async (route) => {
+  // Paused from then on, also for the page's own look every few seconds.
+  let paused = false
+  await page.route(/\/items\/item-001(\/pause)?$/, async (route) => {
+    const pause = route.request().url().endsWith("/pause")
+    paused ||= pause
+    if (!paused) return route.fallback()
     const item = await route.fetch({
-      url: route.request().url().replace(/\/pause$/, ""),
+      url: route
+        .request()
+        .url()
+        .replace(/\/pause$/, ""),
       method: "GET",
     })
     await route.fulfill({ json: { ...(await item.json()), status: "paused" } })

@@ -260,7 +260,7 @@ export default function StatesPage() {
             },
             {
               rule: "An outage reads as an outage, not a crash.",
-              why: "“The server behind this page does not answer. Try again, or check that it runs.” A reader who is offline gets “No connection to the server. Check your network, then retry.” A framework’s message (“Minified React error #441”) is never shown; the digest is, as a reference.",
+              why: "“The server does not answer. Try again, or check that it runs.” A reader who is offline gets “No connection to the server. Check your network, then retry.” A framework’s message (“Minified React error #441”) is never shown; the digest is, as a reference.",
             },
           ]}
         />

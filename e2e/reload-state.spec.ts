@@ -58,6 +58,18 @@ async function listState(page: Page) {
   })
 }
 
+/** The state once it stays the same: a slow machine is still drawing. */
+async function settledState(page: Page) {
+  let last = await listState(page)
+  for (let same = 0, tries = 0; same < 3 && tries < 40; tries++) {
+    await page.waitForTimeout(250)
+    const next = await listState(page)
+    same = JSON.stringify(next) === JSON.stringify(last) ? same + 1 : 0
+    last = next
+  }
+  return last
+}
+
 for (const route of LISTS) {
   test(`${route}: search, filter, sort and page survive a reload`, async ({
     page,
@@ -120,12 +132,12 @@ for (const route of LISTS) {
     })
     await page.waitForTimeout(400)
 
-    const { columns, ...before } = await listState(page)
+    const { columns, ...before } = await settledState(page)
     expect(columns).toEqual(start.columns)
     expect(Object.keys(before.firstRow).length).toBeGreaterThan(0)
     await page.reload({ waitUntil: "networkidle" })
     await page.waitForTimeout(400)
-    const { columns: after, ...kept } = await listState(page)
+    const { columns: after, ...kept } = await settledState(page)
     expect(kept).toMatchObject(before)
     expect(after.filter((name) => columns.includes(name))).toEqual(columns)
     expect(after).not.toContain(hidden)
