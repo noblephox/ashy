@@ -42,6 +42,7 @@ const FAMILY: [RegExp, string][] = [
   [/^--(ok|warn|info|danger)-fg$/, "--*-fg"],
   [/^--(ok|warn|info|danger)-bg$/, "--*-bg"],
   [/^--(ok|warn|info|danger)-edge$/, "--{status}-edge"],
+  [/^--(ok|warn|info|danger)-pill-line(-a)?$/, "--{status}-pill-line"],
   [/^--chart-(ok|warn|info|danger)$/, "--chart-ok/warn/info/danger"],
   [/^--chart-[1-6]$/, "--chart-1..6"],
   [/^--heat-\d$/, "--heat-1..4"],
@@ -55,7 +56,7 @@ const FAMILY: [RegExp, string][] = [
   [/^--night-/, "--night-*"],
   [/^--(ok|warn|info|danger)-ink$/, "--{status}-ink"],
   [
-    /^--(ok|warn|info|danger)-(box-hover|box-pill|box-ctrl-hover|hover|lit|on)-a$/,
+    /^--(ok|warn|info|danger)-(box-hover|box-ctrl-hover|hover|lit|on)-a$/,
     "--{status}-box-hover-a",
   ],
   [/^--(ok|warn|info|danger)-a$/, "--{status}-a"],

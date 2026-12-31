@@ -505,7 +505,7 @@ describe("auth flow contract & UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
 
     await waitFor(() =>
-      expect(screen.getByText("Invalid credentials")).toBeInTheDocument()
+      expect(screen.getByRole("alert")).toHaveTextContent("Could not sign in")
     )
     expect(onSubmit).toHaveBeenCalledWith(
       { username: "anyone", password: "anything" },

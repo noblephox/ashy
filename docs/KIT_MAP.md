@@ -150,7 +150,7 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 | Invariant | Guard |
 |---|---|
 | A chip given less room than its text truncates; it never paints past its box; in an `OverflowList` it is whole or folded | `e2e/cell-geometry.spec.ts`, `e2e/table-fit.spec.ts` |
-| A fold control looks like what it folds: a clean rounded bordered pill (`border-border bg-pill bg-clip-border text-label-fg`) over labels with no stacked-card strips (opens on hover), an outlined button over links | `e2e/cell-geometry.spec.ts` (`auditFoldControls`, every route), `e2e/fleet-demo.spec.ts` (hover), `tests/kit-components.test.tsx` |
+| A fold control looks like what it folds: a clean rounded bordered pill (`border-pill-line bg-pill bg-clip-border text-foreground`) over labels with no stacked-card strips (opens on hover), an outlined button over links | `e2e/cell-geometry.spec.ts` (`auditFoldControls`, every route), `e2e/fleet-demo.spec.ts` (hover), `tests/kit-components.test.tsx` |
 | A folded list is folded in its first paint: it never shows the full list and then collapses when the scripts arrive | `e2e/fold-first-paint.spec.ts` (scripts held back 600ms) |
 | No ellipsis character in source; cut-off text ends in three dots | `tests/no-ellipsis-char.test.ts` |
 | No server module takes a constant from a `"use client"` file: it would get a function | `tests/server-imports.test.ts` |
@@ -159,7 +159,7 @@ Related: `components/ui/badge.tsx`, the `--pill-*` and `--tag-*` tokens in `app/
 | `CappedList` obeys the `cap + 1` no-fold rule, caps inline expansion at `maxExpand = 30`, switches to a single `"View all N <noun>"` link via `moreHref` + `total`, accepts `empty`, and wires a fallback `useId()` `aria-controls` on `ShowAllButton`; `OverflowList` caps initial SSR render to `PROBE_PER_LINE * lines` and caps popover rendering at `100` items with deferred search & text extraction | `tests/data-1.test.tsx` |
 
 ### Data display
-Files: `components/kit/facts.tsx`, `components/kit/fact-line.tsx`, `components/kit/stat.tsx`, `components/kit/definition.tsx`, `components/kit/key-value-grid.tsx`, `components/kit/meter.tsx`, `components/kit/bar-list.tsx`, `components/kit/time-series.tsx`, `components/kit/time.tsx`, `components/kit/freshness.tsx`, `components/kit/disclosure.tsx`, `components/kit/name-line.tsx`, `components/kit/cut-text.tsx`, `components/kit/link-card.tsx`
+Files: `components/kit/facts.tsx`, `components/kit/fact-line.tsx`, `components/kit/stat.tsx`, `components/kit/definition.tsx`, `components/kit/key-value-grid.tsx`, `components/kit/meter.tsx`, `components/kit/bar-list.tsx`, `components/kit/time-series.tsx`, `components/kit/time.tsx`, `components/kit/freshness.tsx`, `components/kit/disclosure.tsx`, `components/kit/name-line.tsx`, `components/kit/name-stack.tsx`, `components/kit/sortable-list.tsx`, `components/kit/cut-text.tsx`, `components/kit/link-card.tsx`
 
 | Invariant | Guard |
 |---|---|
@@ -173,6 +173,8 @@ Files: `components/kit/facts.tsx`, `components/kit/fact-line.tsx`, `components/k
 | Nothing in a card, surface or aside reaches past it | `e2e/layout.spec.ts` (`assertLayoutIntegrity`) |
 | A native tooltip never repeats text that is readable in full; it shows cut-off text, or says something else | `e2e/cell-geometry.spec.ts` (`auditRepeatedTitles`, every route), `tests/cut-text.test.tsx` |
 | In a name line the secondary text goes, whole, before the name is cut; a long tag is cut before the name has less than about half the line | `tests/name-line.test.tsx` (classes), `e2e/cell-geometry.spec.ts` (fit), `e2e/no-room.spec.ts` |
+| Two lines in a table cell never run into each other (`NameStack`) | `tests/name-stack.test.tsx` |
+| A `SortableList` row moves by its handle only (mouse, pen, finger) and by the arrows, the focus stays on it, Escape puts it back without closing the dialog around it, the `last` row stays last | `tests/sortable-list.test.tsx` (`lib/sort-drag.ts` holds the sums); touch and page scrolling are unguarded |
 | Time is never formatted during render | `tests/format.test.ts` (formatters only); otherwise unguarded |
 
 ### States and feedback

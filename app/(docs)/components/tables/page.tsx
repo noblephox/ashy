@@ -17,6 +17,7 @@ import { DataTableExample } from "@/components/examples/data-table"
 import { FilterBarExample } from "@/components/examples/filter-bar"
 import { ListTableExample } from "@/components/examples/list-table"
 import { NameLineExample } from "@/components/examples/name-line"
+import { NameStackExample } from "@/components/examples/name-stack"
 import { QueryFiltersExample } from "@/components/examples/query-filters"
 
 export const metadata: Metadata = { title: "Tables" }
@@ -306,12 +307,16 @@ export default function TablesPage() {
           <>
             A name with an id or a tag beside it is a <code>NameLine</code>,
             never hand-written spans. When the column is narrow the id drops out
-            whole first, and only then does the name truncate.
+            whole first, and only then does the name truncate. A sentence about
+            it goes on a quiet line under the name: <code>NameStack</code>.
           </>
         }
       >
         <Example file="components/examples/name-line.tsx">
           <NameLineExample />
+        </Example>
+        <Example file="components/examples/name-stack.tsx">
+          <NameStackExample />
         </Example>
       </DocSection>
 

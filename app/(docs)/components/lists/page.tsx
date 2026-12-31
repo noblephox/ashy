@@ -17,6 +17,7 @@ import { EntityRowExample } from "@/components/examples/entity-row"
 import { ItemGroupExample } from "@/components/examples/item-group"
 import { LinkCardExample } from "@/components/examples/link-card"
 import { OverflowListExample } from "@/components/examples/overflow-list"
+import { SortableListExample } from "@/components/examples/sortable-list"
 import { TreeListExample } from "@/components/examples/tree-list"
 
 export const metadata: Metadata = { title: "Lists" }
@@ -67,8 +68,7 @@ export default function ListsPage() {
             </>,
             <>
               Up to ~20 browseable entities with 2-4 key facts each:{" "}
-              <code>CardList</code> +{" "}
-              <code>LinkCard</code>.
+              <code>CardList</code> + <code>LinkCard</code>.
             </>,
             <>
               Parent/child hierarchies (policies, folders, org units):{" "}
@@ -77,6 +77,10 @@ export default function ListsPage() {
             <>
               A list inside a fixed frame (popover, Drawer, sticky aside, or
               bounded card body): <code>FadeScroll</code>.
+            </>,
+            <>
+              Rows the reader puts in order (rules, steps):{" "}
+              <code>SortableList</code>.
             </>,
             <>
               Mid-page secondary detail most readers skip (healthy checks, raw
@@ -143,8 +147,8 @@ export default function ListsPage() {
             <code>aria-controls</code> when <code>id</code> is omitted.{" "}
             <code>FadeScroll</code> defaults to <code>max-h-72</code>, lives
             only inside a fixed frame (popover, Drawer, sticky aside, or card
-            body), cuts what does not fit at its edge, and is
-            keyboard-focusable when it overflows.
+            body), cuts what does not fit at its edge, and is keyboard-focusable
+            when it overflows.
           </>
         }
       >
@@ -242,6 +246,49 @@ export default function ListsPage() {
       </DocSection>
 
       <DocSection
+        id="sortable-list"
+        title="SortableList"
+        description={
+          <>
+            Drag and drop for rows whose order means something: the first that
+            matches wins, what runs first. Only the handle drags, with mouse,
+            pen or finger, so rows can hold fields and a finger elsewhere
+            scrolls the page. Rows may differ in height, and near the edge of
+            the view the page scrolls along.
+          </>
+        }
+      >
+        <Example file="components/examples/sortable-list.tsx">
+          <SortableListExample />
+        </Example>
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          <li>
+            It holds no state: <code>onReorder</code> gets the whole list in its
+            new order. In a form, put that in the draft and save it with the
+            rest; a list saved on every drop needs its own way back when saving
+            fails.
+          </li>
+          <li>
+            <code>itemKey</code> must stay the same while a row is edited: an
+            id, not the text in its field, or the field loses the focus at every
+            letter.
+          </li>
+          <li>
+            <code>itemLabel</code> names the row for screen readers, in its
+            handle and when it moves. Give a new, still empty row a name too.
+          </li>
+          <li>
+            <code>last</code> is the row for everything else. It has no handle
+            and nothing goes below it.
+          </li>
+          <li>
+            Put it in a <code>CardContent</code>: its rows run from edge to edge
+            of the card.
+          </li>
+        </ul>
+      </DocSection>
+
+      <DocSection
         id="disclosure"
         title="Disclosure"
         description={
@@ -286,6 +333,26 @@ export default function ListsPage() {
               ),
             },
             {
+              state: "Nothing to put in order",
+              what: (
+                <>
+                  A <code>SortableList</code> with one row, or with{" "}
+                  <code>disabled</code>, shows no handles; the rows keep their
+                  place, so nothing shifts when a second one is added.
+                </>
+              ),
+            },
+            {
+              state: "Dragging",
+              what: (
+                <>
+                  The row is lifted off the list and the others make room.
+                  Escape puts it back and does not close the dialog around it.
+                  With reduced motion nothing glides.
+                </>
+              ),
+            },
+            {
               state: "Expanded",
               what: (
                 <>
@@ -315,7 +382,14 @@ export default function ListsPage() {
               "Tab",
               "Reaches a FadeScroll when overflowing; ↑ and ↓ then scroll it.",
             ],
-            ["Esc", "Closes the '+N more' popover."],
+            [
+              "↑ / ↓ / Home / End on a handle",
+              "Moves its row in a SortableList; the focus goes with it.",
+            ],
+            [
+              "Esc",
+              "Closes the '+N more' popover; puts a moved SortableList row back.",
+            ],
           ]}
         />
       </DocSection>
@@ -338,6 +412,10 @@ export default function ListsPage() {
             {
               rule: "Say how many are hidden.",
               why: "'+12 more', 'Show all 18 alerts', 'View all 48 items': the true count tells the reader whether to open it.",
+            },
+            {
+              rule: "Drag and drop is for an order that decides something.",
+              why: "Say what the order does in one line over the list ('The first path that fits counts.'). Up and down buttons beside the handle do the same thing twice: the arrow keys on the handle are the other way.",
             },
             {
               rule: "Never fold a single item.",

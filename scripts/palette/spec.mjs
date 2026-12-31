@@ -156,11 +156,14 @@ export const NIGHT = {
    as a share of --wash; the states stack on it. Light's rest on the card. */
 export const CONTROL_REST = 0.095
 
-/* The fill of a badge or a tag in Dark, as a share of --wash: a step that reads
-   as "lighter than what it is on" and stays quieter than a control. In Light it
-   is white. The edge is this much of a separator's. */
-export const PILL = 0.065
-export const PILL_LINE = 0.9
+/* A neutral badge or tag, in both modes: its fill and its edge as shares of the
+   text colour, which its word wears at full strength. See-through, so it stands
+   as far off a lit row as off a resting one. `held`: a value that stands in a
+   control (a pick in a field), which has a fill of its own to stand off. */
+export const PILL = { fill: 0.09, line: 0.24 }
+export const PILL_HELD = { fill: 0.15, line: 0.31 }
+/* The edge of a status badge, as a share of its status ink: never weaker than a neutral one's. */
+export const STATUS_PILL_LINE = { light: 0.46, dark: 0.35 }
 
 /* `--divider`: the hairline inside a card or between table rows, as a share of
    the separator's strength. A table head's own rule stays a full `--border`. */
@@ -187,7 +190,8 @@ export const ASH_FILL = { rest: 0.875, hover: 0.93 }
    See-through: what appears under the pointer, and every other line, so a box's
    edge is laid on the box's own fill. Solid: what must not change as its row
    lights up (the lines between rows), what holds things, and whole rows (seams).
-   Dark's badges are see-through too: solid, they are dark holes in a lit row.
+   Neutral badges, and all of Dark's, are see-through too: solid, they are dark
+   holes in a lit row.
    A control: lit is one hover step on its own white (--control-ground; Dark's
    control is see-through, so nothing), pressed is pushed into the surface,
    disabled has no fill. Told apart everywhere (R23). */
@@ -200,12 +204,13 @@ export const ON_SURFACE = {
   "--control-on": ["--press-ink", "--control-selected-a", null],
   "--accent": ["--wash", "--hover-a", "--surface"],
   "--table-hover": ["--wash", "--row-a", "--surface"],
-  // A badge or a tag, and a badge of a status. In Dark see-through: on a lit
-  // row it stands off that row as it does off a resting one. In Light on
-  // white wherever it stands, lighter than any row: see-through it goes brown.
+  // A badge or a tag: see-through, so on a lit row it stands off that row as it
+  // does off a resting one.
+  "--pill-bg": ["--pill-ink", "--pill-bg-a", null],
+  "--pill-line": ["--pill-ink", "--pill-line-a", null],
+  // A badge of a status: the same in Dark. In Light on white wherever it
+  // stands: its colour over a tinted page goes brown.
   "--pill-ground": ["--card", "--clean-a", null],
-  "--pill-bg": ["--wash", "--pill-bg-a", "--pill-ground"],
-  "--pill-line": ["--line-ink", "--pill-line-a", null],
   "--warn-pill": ["--warn-ink", "--warn-a", "--pill-ground"],
   "--info-pill": ["--info-ink", "--info-a", "--pill-ground"],
   "--danger-pill": ["--danger-ink", "--danger-a", "--pill-ground"],

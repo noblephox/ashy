@@ -64,7 +64,7 @@ export default function BadgesPage() {
           <>
             An icon and the backend’s own word. A state that asks for a look
             has a tinted fill with a matching border (
-            <code>border-{"{status}"}-edge</code>); one that is well is a
+            <code>border-{"{status}"}-pill-line</code>); one that is well is a
             neutral pill with a green icon. In-progress states (<code>busy</code>) spin. A badge with
             children shows a count and takes a <code>title</code> naming it.
           </>
@@ -101,13 +101,13 @@ export default function BadgesPage() {
             <code>Badge variant=&quot;secondary&quot;</code>, and folded{" "}
             <code>OverflowList</code> labels share one rounded bordered pill
             style (
-            <code>rounded-full bg-pill border-border text-label-fg</code> using{" "}
-            <code>--pill-bg</code>, see-through in Dark, so they lift off a lit
-            row as off a resting one, with no stacked-card strips behind folded
-            counts); <code>ComboboxChip</code> uses the stepped{" "}
-            <code>bg-label</code> fill inside inputs, while status{" "}
+            <code>rounded-full bg-pill border-pill-line text-foreground</code>,
+            see-through, so they stand off a lit row as off a resting one, with
+            no stacked-card strips behind folded counts). A value picked in a
+            field (<code>MultiSelect</code>, <code>ComboboxChip</code>) is the
+            same badge, clearer by itself. Status{" "}
             <code>StatusBadge</code> tones wear{" "}
-            <code>border-{"{status}"}-edge</code>.{" "}
+            <code>border-{"{status}"}-pill-line</code>.{" "}
             <code>Tag</code> supports <code>variant=&quot;dashed&quot;</code>{" "}
             for “not the normal case” (off, expired, removed) and is never a
             link or a status colour. Plain <code>Badge</code> variants are

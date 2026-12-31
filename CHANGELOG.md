@@ -5,6 +5,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-31
+
+### Added
+
+- **`SortableList` (`components/kit/sortable-list.tsx`, `lib/sort-drag.ts`)**: rows put in order by dragging a handle, with mouse, pen and finger, or by the arrow keys on it. Rows of any height, a fixed last row, the page scrolls along at its edges, Escape puts the row back. Documented under Components, Lists.
+- **`NameStack` (`components/kit/name-stack.tsx`)**: a name with a quiet line under it, for cells, rows and cards.
+- **`ItemList columns={1}` (`components/widgets/item-list.tsx`)**: keeps its rows in one column on a wide card, for a list in pages.
+
+### Changed
+
+- **Badges are clearer (`PILL` in `scripts/palette/spec.mjs`, `--pill-*`)**: a neutral badge blended into its card. Fill and edge are now 9% and 24% of the text colour in both modes, the word has the full text colour. Light's was white with a hairline. The edges of status badges are as clear (`border-{status}-pill-line`), and the green icon on a badge is a step deeper in Light (`text-ok-pill-icon`).
+- **A value picked in a field stands off the field (`PILL_HELD`)**: in `MultiSelect` and `ComboboxChip` it was darker than the field around it. Every badge inside a control is 15% and 31% by itself. **In your own code** nothing to do for `Tag`; a badge written by hand is `border-pill-line bg-pill text-foreground`, not `border-border bg-pill text-label-fg`.
+- **A `MultiSelect` in a form shows six picks, then "+N"**: forty made the field, and its card, higher than the screen. The list has them all.
+
+### Fixed
+
+- **Two lines in a table cell are no longer cut in Firefox 162 (`app/kit.css`)**: it trims the lines inside a trimmed cell, other browsers do not. A cell with a `NameStack` or another `grid` in it is not trimmed any more.
+- **After a click on an option the cursor stays in the search (`components/kit/option-list.tsx`)**: typing the next name went nowhere until one clicked the search again.
+- **A long note no longer takes the room of other columns (`components/kit/cell-width.ts`)**: the quiet line of a `NameStack` asks for `200px` at most and is cut after that, its name for `320px`.
+- **A wrong password is said once (`components/kit/login-screen.tsx`)**: the title was "Invalid credentials" over the service's own "Invalid username or password."
+- **The icon of an `ItemList` row stands in the middle of its two lines**, as its figure and badge do.
+- **Key dates in a framed row reach the card's edge on a phone (`app/kit.css`)**.
+- **A page that failed or was not found no longer turns the panel light on a dark device (`components/theme-provider.tsx`, `lib/shortcuts.ts`)**: Next draws `<html>` again there, without what the scripts before the first paint had set. The mode and the Ctrl hint are set again. Only panels where nobody had picked a mode were affected.
+- **A `SortableList` row moved by the arrows, Home or End stays in view (`components/kit/sortable-list.tsx`)**, clear of the top bar and a form's bar.
+- **An outage is told in the reader's words (`BACKEND_DOWN` in `lib/api.ts`)**: "The server behind this page does not answer", not "The backend is down or failing".
+- **Two cut lines in a table cell no longer run into each other (`app/kit.css`)**: a margin meant for a single trimmed line pulled them together by 8px.
+
 ## [4.1.0] - 2026-12-31
 
 ### Instructions

@@ -25,6 +25,7 @@ import {
   ashButton,
   classOf,
   edgeSurfaces,
+  okPillIcon,
   onCurve,
   pairing,
   schemeOf,
@@ -49,6 +50,7 @@ import {
   STATUS_BOX_STEPS,
   STATUS_LABEL,
   STATUS_TEXT,
+  STATUS_PILL_LINE,
   STATUS_WASH,
 } from "./spec.mjs"
 
@@ -77,8 +79,11 @@ const ADDS = [
   ["--danger-bg-hover", "--danger-bg", 1.14],
 ]
 
-/* R21: how far the step of a Dark badge off a lit row may be from its step at rest. */
-const PILL_STEP = 0.06
+/* R21: how far the step of a badge off a lit row may be from its step at rest. */
+const PILL_STEP = 0.065
+/* R21: how far a neutral badge stands off what it is on, and one held in a control off that control. */
+const PILL_OFF = 1.16
+const HELD_OFF = 1.25
 
 /* R23: the fills of a control, each told from the others on every surface. On a
    white card disabled and at rest share the white: half strength tells them. */
@@ -279,8 +284,27 @@ export function audit() {
               if (distance(standsAs(`--${n}-pill`, cls, set, rowBg), rowBg) < minRowDist)
                 fail("R21", where, `--${n}-pill on --table-hover too close ${distance(standsAs(`--${n}-pill`, cls, set, rowBg), rowBg).toFixed(3)}`)
           }
-          if (cls === "dark" && contrast(as("--pill-bg"), under) < STANDS["--table-hover"])
-            fail("R21", where, `--pill-bg on the ${spot} ${contrast(as("--pill-bg"), under).toFixed(3)} < ${STANDS["--table-hover"]}`)
+          if (contrast(as("--pill-bg"), under) < PILL_OFF)
+            fail("R21", where, `--pill-bg on the ${spot} ${contrast(as("--pill-bg"), under).toFixed(3)} < ${PILL_OFF}`)
+          // A badge that asks for a look is no weaker than one that does not, fill and edge.
+          // Not on the page and quiet blocks: Light's status badges stand on their own white there.
+          if (["card", "table", "popover"].includes(spot)) for (const n of ["warn", "info", "danger"]) {
+            const [mine, plain] = [as(`--${n}-pill`), as("--pill-bg")]
+            const line = overlay(mine, statusTokens(cls)[n].pigment, STATUS_PILL_LINE[cls])
+            const plainLine = standsAs("--pill-line", cls, set, plain)
+            if (distance(mine, under) < distance(plain, under) * 0.9 || distance(line, under) < distance(plainLine, under) * 0.9)
+              fail("R21", where, `--${n}-pill on the ${spot} is weaker than a neutral badge`)
+          }
+          // A value held in a control (a pick in a field) stands off the control
+          // at rest, lit and pressed, by more than a badge does off a card.
+          for (const token of ["--control", "--control-hover", "--control-on"]) {
+            const field = as(token)
+            const held = standsAs("--pill-bg", cls, set, field, "control")
+            if (contrast(held, field) < HELD_OFF)
+              fail("R21", where, `--pill-bg in ${token} on the ${spot} ${contrast(held, field).toFixed(3)} < ${HELD_OFF}`)
+            if (contrast(set.text, held) < 4.5)
+              fail("R1", where, `text on --pill-bg in ${token} on the ${spot} ${ratio(contrast(set.text, held))} < 4.5`)
+          }
           // A status wash parts by colour as well as by light: danger's, the
           // palest, sets the floor (scaled to Light's 1.18 wash vs Dark's 1.26).
           const minWashDist = cls === "dark" ? 0.022 : 0.016
@@ -297,12 +321,11 @@ export function audit() {
           // R1 pill ink exception (--label-fg: 76% Light / 90% Dark & Night).
           const labelFg = mixOklab(set.text, set.muted, cls === "dark" ? 0.1 : 0.24)
           // What is well wears the neutral pill: its green icon has to show there.
-          const okIcons = [statusTokens(cls).ok].flatMap((x) => [x.icon, x.pageIcon, x.quietIcon])
-          const okOn = (pill) => Math.min(...okIcons.map((c) => contrast(c, pill)))
-          if (okOn(as("--pill-bg")) < 3) fail("R17", where, `--ok-icon on --pill-bg on the ${spot} ${ratio(okOn(as("--pill-bg")))} < 3`)
+          const okOn = (pill) => contrast(okPillIcon(cls), pill)
+          if (okOn(as("--pill-bg")) < 3) fail("R17", where, `--ok-pill-icon on --pill-bg on the ${spot} ${ratio(okOn(as("--pill-bg")))} < 3`)
           // On a lit row, in a table or a popover, a badge keeps its look:
-          // Dark's lifts by the step it has at rest, Light's stays white and never
-          // darker than the row. Its text and icon stay readable (R1, R17, R21).
+          // it stands off the row by the step it has at rest (Light's status badges
+          // stay on their white). Its text and icon stay readable (R1, R17, R21).
           // The bare page has no rows.
           for (const row of spot === "page" ? [] : ["--table-hover", "--accent"]) {
             const ground = as(row)
@@ -310,13 +333,13 @@ export function audit() {
               const token = n === "neutral" ? "--pill-bg" : `--${n}-pill`
               const pill = standsAs(token, cls, set, ground)
               const [step, atRest] = [contrast(pill, ground), contrast(as(token), under)]
-              if (cls === "dark" ? pill[0] <= ground[0] || Math.abs(step - atRest) > PILL_STEP : n === "neutral" && pill[0] < ground[0])
+              if ((cls === "dark" || n === "neutral") && ((cls === "dark" ? pill[0] <= ground[0] : pill[0] >= ground[0]) || Math.abs(step - atRest) > PILL_STEP))
                 fail("R21", where, `${token} stands ${step.toFixed(3)} off ${row} on the ${spot}, ${atRest.toFixed(3)} at rest`)
-              const ink = n === "neutral" ? labelFg : statusTokens(cls)[n].text
+              const ink = n === "neutral" ? set.text : statusTokens(cls)[n].text
               if (contrast(ink, pill) < 4.5)
                 fail("R1", where, `text of ${token} on ${row} on the ${spot} ${ratio(contrast(ink, pill))} < 4.5`)
               if (n === "neutral" && okOn(pill) < 3)
-                fail("R17", where, `--ok-icon on ${token} on ${row} on the ${spot} ${ratio(okOn(pill))} < 3`)
+                fail("R17", where, `--ok-pill-icon on ${token} on ${row} on the ${spot} ${ratio(okOn(pill))} < 3`)
             }
           }
           // And in a status box: rest, hover, latched, and neutral --pill-bg part cleanly (R23)
@@ -330,12 +353,12 @@ export function audit() {
               ? overlay(box, t.pigment, t.boxCtrlHoverAlpha)
               : overlay(set.card, t.pigment, t.boxCtrlHoverAlpha)
             const ctrlOnInBox = overlay(box, t.pigment, t.boxOnAlpha)
-            const pillInBox = cls === "dark" ? overlay(box, t.pigment, t.boxHoverAlpha) : set.card
-            if (okOn(pillInBox) < 3) fail("R17", where, `--ok-icon on --pill-bg in a ${n} box on the ${spot} ${ratio(okOn(pillInBox))} < 3`)
-            if (contrast(pillInBox, box) < (cls === "dark" ? 1.1 : 1.14))
-              fail("R21", where, `--pill-bg in a ${n} box on the ${spot} ${contrast(pillInBox, box).toFixed(3)} < ${cls === "dark" ? 1.1 : 1.14}`)
-            if (contrast(labelFg, pillInBox) < (cls === "dark" ? 6.5 : 7))
-              fail("R1", where, `--label-fg on --pill-bg in a ${n} box on the ${spot} ${ratio(contrast(labelFg, pillInBox))} < ${cls === "dark" ? 6.5 : 7}`)
+            const pillInBox = hoverInBox
+            if (okOn(pillInBox) < 3) fail("R17", where, `--ok-pill-icon on --pill-bg in a ${n} box on the ${spot} ${ratio(okOn(pillInBox))} < 3`)
+            if (contrast(pillInBox, box) < 1.1)
+              fail("R21", where, `--pill-bg in a ${n} box on the ${spot} ${contrast(pillInBox, box).toFixed(3)} < 1.1`)
+            if (contrast(set.text, pillInBox) < 6.5)
+              fail("R1", where, `text on --pill-bg in a ${n} box on the ${spot} ${ratio(contrast(set.text, pillInBox))} < 6.5`)
             if (contrast(cls === "dark" ? hoverInBox : ctrlHoverInBox, box) < 1.1)
               fail("R23", where, `a lit control in a ${n} box on the ${spot} only ${contrast(cls === "dark" ? hoverInBox : ctrlHoverInBox, box).toFixed(3)} off it`)
             if (cls === "dark" && (ctrlHoverInBox[0] <= ctrlRestInBox[0] || contrast(ctrlHoverInBox, ctrlRestInBox) < APART))
@@ -373,9 +396,11 @@ export function audit() {
               fail("R1", where, `muted text on ${token} on the ${spot} ${ratio(contrast(set.muted, as(token)))} < 4.5`)
           }
           // R1 pill ink exception (--label-fg) clears 7:1 AAA on page/card/quiet/sidebar
-          // and 6.5:1 on elevated Soft popovers across --label, --table-hover, and --pill-bg.
+          // and 6.5:1 on elevated Soft popovers across --label and --table-hover. A badge's word is --foreground.
+          if (contrast(set.text, as("--pill-bg")) < 7)
+            fail("R1", where, `text on --pill-bg on the ${spot} ${ratio(contrast(set.text, as("--pill-bg")))} < 7`)
           const minLabelFg = spot === "popover" || spot === "night popover" ? 6.5 : 7
-          for (const pillTok of ["--label", "--table-hover", "--pill-bg"]) {
+          for (const pillTok of ["--label", "--table-hover"]) {
             const labelFgRatio = contrast(labelFg, as(pillTok))
             if (labelFgRatio < minLabelFg)
               fail("R1", where, `--label-fg on ${pillTok} on the ${spot} ${ratio(labelFgRatio)} < ${minLabelFg}`)

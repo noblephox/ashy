@@ -27,7 +27,7 @@ import {
   STATUS_BOX_STEPS,
   CONTROL_REST,
   PILL,
-  PILL_LINE,
+  PILL_HELD,
   DIVIDER,
   INNER_LINE,
   ACCENT_STEP,
@@ -548,7 +548,7 @@ function iconInks(mode, name, h, solid) {
 
 /* The inks and shares a fill is laid from differ by what it stands on: one
    set for cards and everything on them, one for the page (ON names below). */
-export const ON = ["wash", "label-ink", "press-ink", "row-a", "pill-bg-a", "quiet-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "rail-a", "segment-a", "readonly-a", "overlay-band-a"]
+export const ON = ["wash", "label-ink", "press-ink", "pill-ink", "row-a", "pill-bg-a", "pill-line-a", "quiet-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "rail-a", "segment-a", "readonly-a", "overlay-band-a"]
 
 const washed = new WeakMap()
 /** The inks and shares of a set of neutrals (spec ON_SURFACE). */
@@ -566,7 +566,9 @@ function solveWash(cls, s) {
     "label-ink": w.labelInk,
     "press-ink": w.ink,
     "row-a": w.row,
-    "pill-bg-a": dark ? PILL : 0,
+    "pill-ink": s.text,
+    "pill-bg-a": PILL.fill,
+    "pill-line-a": PILL.line,
     "quiet-a": w.quiet,
     "label-a": w.label,
     "hover-a": w.hover,
@@ -613,7 +615,6 @@ function solveWash(cls, s) {
       "--line-a": w.border,
       "--divider-a": w.border * DIVIDER,
       "--inner-line-a": w.border * INNER_LINE,
-      "--pill-line-a": w.border * PILL_LINE,
       "--control-a": rest,
       "--clean-a": dark ? 0 : 1,
     },
@@ -644,6 +645,7 @@ function paints(cls, s) {
     quiet: on({ ...w.card, "control-hover-a": w.quietHover }),
     pageQuiet: on({ ...w.card, "control-hover-a": w.pageQuietHover }),
     label: on({ ...w.card, "control-hover-a": w.labelHover }),
+    control: on({ ...w.card, "pill-bg-a": PILL_HELD.fill, "pill-line-a": PILL_HELD.line }),
   })
   return painted.get(s)
 }
@@ -666,6 +668,32 @@ export function standsAs(
       ? surface
       : over === "--card" || over === "--control-ground" ? s.card : standsAs(over, cls, s, surface, spot)
   return overlay(under, set[ink], set[share])
+}
+
+const okPill = {}
+/** The green icon of what is well, on its neutral badge (`--ok-pill-icon`): the
+ *  badge is darker than a card in Light, so its icon is deeper than one beside a
+ *  plain word. In Dark they are the same. */
+export function okPillIcon(mode) {
+  if (okPill[mode]) return okPill[mode]
+  const all = statusTokens(mode)
+  if (mode === "dark") return (okPill[mode] = all.ok.icon)
+  const under = LEVELS.flatMap((lv) => BASES.flatMap((b) => {
+    const s = schemeOf(mode, lv.id, b.id)
+    return Object.values(surfacesOf(mode, s)).flatMap((ground) => {
+      const as = (name, on = ground) => standsAs(name, mode, s, on)
+      return [
+        ...[ground, as("--table-hover"), as("--accent")].map((x) => as("--pill-bg", x)),
+        ...Object.entries(all).map(([n, t]) => overlay(as(`--${n}-bg`), t.pigment, t.boxHoverAlpha)),
+      ]
+    })
+  }))
+  const hue = STATUS_LABEL.light.hues.ok
+  for (let l = all.ok.icon[0]; l > 0.1; l -= 0.002) {
+    const colour = fit([l, Math.min(STATUS_LABEL.light.chroma, maxChroma(l, hue)), hue])
+    if (Math.min(...under.map((x) => contrast(colour, x))) >= 3.02) return (okPill[mode] = colour)
+  }
+  throw new Error("no green icon clears 3:1 on a neutral badge")
 }
 
 /** The surfaces of a look that something can stand on (spec SURFACES). */

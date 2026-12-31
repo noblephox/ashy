@@ -191,3 +191,23 @@ describe("statusOptions", () => {
     expect(container).toHaveTextContent("Down")
   })
 })
+
+it("shows six picks of a form field, then how many more", () => {
+  const all = Array.from({ length: 10 }, (_, i) => `group-${i + 1}`)
+  const field = (value: string[]) => (
+    <MultiSelect
+      aria-label="Groups"
+      options={all.map((v) => ({ value: v, label: v }))}
+      value={value}
+      onChange={() => {}}
+    />
+  )
+  const { container, rerender } = render(field(all))
+  const tags = () =>
+    [...container.querySelectorAll("[data-slot=tag]")].map((t) => t.textContent)
+  expect(tags()).toHaveLength(7)
+  expect(tags().at(-1)).toBe("+4")
+  // One more than six is shown: "+1" would take its room.
+  rerender(field(all.slice(0, 7)))
+  expect(tags()).toEqual(all.slice(0, 7))
+})

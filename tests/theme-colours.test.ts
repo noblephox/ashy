@@ -371,9 +371,9 @@ describe("theme colours", () => {
           expect(ash(name)[1], name).toBeLessThan(1e-3)
         else expect(ash(name)[1], name).toBeGreaterThan(5e-4)
       }
-      // --pill-bg is accent-independent (white in Light, a tinted share of --wash in Dark).
+      // --pill-bg is accent-independent: a share of the text colour, tinted as the base is.
       expect(coral("--pill-bg"), "--pill-bg").toEqual(ash("--pill-bg"))
-      if (mode === "light" || surface === "graphite")
+      if (surface === "graphite")
         expect(ash("--pill-bg")[1], "--pill-bg").toBeLessThan(1e-3)
       else expect(ash("--pill-bg")[1], "--pill-bg").toBeGreaterThan(5e-4)
       // The sidebar is the base's in every mode, whatever the accent.
@@ -419,7 +419,6 @@ describe("theme colours", () => {
         "--secondary",
         "--accent",
         "--table-hover",
-        "--pill-bg",
         "--label",
         "--segment-track",
       ]) {

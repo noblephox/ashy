@@ -27,6 +27,7 @@ import {
   statusTokens,
   surfaces,
   tokensOf,
+  okPillIcon,
   washTokens,
 } from "./palette/build.mjs"
 import { css, fit, hex } from "./palette/color.mjs"
@@ -44,7 +45,9 @@ import {
   ON_SURFACE,
   FILL_SURFACES,
   CONTROLS,
+  PILL_HELD,
   STATUS_HUES,
+  STATUS_PILL_LINE,
   SURFACES,
 } from "./palette/spec.mjs"
 
@@ -289,7 +292,12 @@ function surfaceBlocks() {
     ...inks("card"),
     ...labels("card"),
   ])
-  place(CONTROLS, ["--surface: transparent;", ...inks("card"), ...labels("card")])
+  place(CONTROLS, [
+    "--surface: transparent;",
+    ...inks("card"),
+    ...alphaLines({ "--pill-bg-a": PILL_HELD.fill, "--pill-line-a": PILL_HELD.line }),
+    ...labels("card"),
+  ])
   // In a status box, highlights use calibrated status-ink shares (spec STATUS_BOX_STEPS)
   // so interactive controls clear >= 4.5:1 AA and Dark outline buttons keep crisp borders.
   for (const n of STATUS) {
@@ -297,11 +305,14 @@ function surfaceBlocks() {
       `--wash: var(--${n}-ink);`,
       `--label-ink: var(--${n}-ink);`,
       `--press-ink: var(--${n}-ink);`,
+      `--pill-ink: var(--${n}-ink);`,
       `--input: var(--${n}-box-input);`,
       ...ON.filter((x) => x.endsWith("-a") && x !== "overlay-band-a").map((x) => {
         const share =
           x === "pill-bg-a"
-            ? "box-pill-a"
+            ? "box-hover-a"
+            : x === "pill-line-a"
+              ? "pill-line-a"
             : x === "control-selected-a" || x === "segment-a"
               ? "on-a"
               : x === "control-hover-a" || x === "quiet-control-hover-a"
@@ -586,14 +597,17 @@ export function renderCss() {
       lines.push(`--${name}-ink: ${val(x.pigment)}`)
       lines.push(`--${name}-a: ${(x.alpha * 100).toFixed(1)}%;`)
       lines.push(`--${name}-box-hover-a: ${(x.boxHoverAlpha * 100).toFixed(1)}%;`)
-      lines.push(`--${name}-box-pill-a: ${mode === "dark" ? `${(x.boxHoverAlpha * 100).toFixed(1)}%` : "0%"};`)
       lines.push(`--${name}-box-ctrl-hover-a: ${(x.boxCtrlHoverAlpha * 100).toFixed(1)}%;`)
       lines.push(`--${name}-lit-a: ${(x.boxSelectedAlpha * 100).toFixed(1)}%;`)
       lines.push(`--${name}-on-a: ${(x.boxOnAlpha * 100).toFixed(1)}%;`)
       if (x.boxInput) lines.push(`--${name}-box-input: ${val(x.boxInput)}`)
       lines.push(`--chart-${name}: ${val(x.line)}`)
       // The soft border of a status surface (badge, alert, toast, outline).
+      // A badge's edge, as clear as a neutral badge's; it is the edge of neutral badges in a status box too.
+      lines.push(`--${name}-pill-line-a: ${STATUS_PILL_LINE[mode] * 100}%;`)
+      lines.push(`--${name}-pill-line: oklch(from ${pigment} l c h / ${STATUS_PILL_LINE[mode] * 100}%);`)
       lines.push(`--${name}-edge: oklch(from ${pigment} l c h / ${STATUS_EDGE[mode]}%);`)
+      if (name === "ok") lines.push(`--ok-pill-icon: ${val(okPillIcon(mode))}`)
       if (name === "danger") {
         // Invalid fields: the border, the focus ring, and the hovered wash.
         lines.push(`--danger: ${val(x.solid)}`)

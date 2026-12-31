@@ -37,7 +37,7 @@ describe("What is well is quiet", () => {
 
   it("gives ok the neutral pill and a green icon, and a wash to the rest", () => {
     expect(TONE_CLASS.ok.split(" ").sort()).toEqual(
-      [...TONE_CLASS.neutral.split(" "), "[&>svg]:text-ok-icon"].sort()
+      [...TONE_CLASS.neutral.split(" "), "[&>svg]:text-ok-pill-icon"].sort()
     )
     for (const tone of ["warn", "danger", "info"] as const)
       expect(TONE_CLASS[tone]).toContain(`bg-${tone}-pill`)
@@ -57,7 +57,7 @@ describe("What is well is quiet", () => {
     for (const slot of ["badge", "activity-badge", "delta"]) {
       const pill = container.querySelector(`[data-slot="${slot}"]`)!
       expect(pill.className).toContain("bg-pill")
-      expect(pill.className).toContain("[&>svg]:text-ok-icon")
+      expect(pill.className).toContain("[&>svg]:text-ok-pill-icon")
       expect(pill.className).not.toContain("bg-ok-bg")
     }
   })
