@@ -17,7 +17,7 @@ for (const tab of ["heatmap", "upcoming", "list"]) {
     const header = await box("[data-slot=page] header")
     const filters = await box("[data-slot=filter-bar]")
     const panel = await box("[data-slot=tabs-content]")
-    expect(tabs.y - (header.y + header.height)).toBe(isMobile ? 12 : 16)
+    expect(tabs.y - (header.y + header.height)).toBe(isMobile ? 8 : 12)
     expect(filters.y - (tabs.y + tabs.height)).toBe(8)
     expect(panel.y - (filters.y + filters.height)).toBe(8)
   })

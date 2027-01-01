@@ -55,7 +55,9 @@ for (const [route, width] of [
           const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
           for (let n = walk.nextNode(); n; n = walk.nextNode()) {
             if (!n.textContent?.trim()) continue
-            if (n.parentElement!.closest(".sr-only,[data-row-link]")) continue
+            // "+1 more" goes behind another tag when its cell gets less room.
+            const skip = ".sr-only,[data-row-link],[data-overflow-more]"
+            if (n.parentElement!.closest(skip)) continue
             const range = document.createRange()
             range.selectNodeContents(n)
             const { x, y, width } = range.getBoundingClientRect()

@@ -81,6 +81,9 @@ async function hitAreas(page: Page, within = "body") {
         const clipTop = scrollClip ? scrollClip.top : 0
         const clipBottom = scrollClip ? scrollClip.bottom : innerHeight
         if (r.bottom <= clipTop || r.top >= clipBottom) continue
+        // Cut by the edge of the view (under a form's bar): one scrolls it in.
+        const cut = Math.max(clipTop - r.top, r.bottom - clipBottom)
+        if (cut > r.height / 4) continue
         const style = getComputedStyle(el)
         if (style.visibility === "hidden" || style.pointerEvents === "none")
           continue
