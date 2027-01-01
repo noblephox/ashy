@@ -820,6 +820,8 @@ describe("FilterBar pills", () => {
     expect(pill).not.toHaveClass("max-w-52")
     expect(pill).toHaveTextContent("Failed")
     expect(pill).toHaveTextContent("+1")
+    // Its label keeps no room beside a shorter value.
+    expect(pill.querySelector(".invisible")).toBeNull()
     expect(document.getElementById("state")).toHaveAccessibleName(
       "State: Failed +1"
     )

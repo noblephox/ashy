@@ -203,11 +203,10 @@ it("shows six picks of a form field, then how many more", () => {
     />
   )
   const { container, rerender } = render(field(all))
-  const tags = () =>
-    [...container.querySelectorAll("[data-slot=tag]")].map((t) => t.textContent)
-  expect(tags()).toHaveLength(7)
-  expect(tags().at(-1)).toBe("+4")
+  const named = () =>
+    container.querySelector('[data-slot="select-trigger"]')!.textContent
+  expect(named()).toBe(`${all.slice(0, 6).join(", ")} +4`)
   // One more than six is shown: "+1" would take its room.
   rerender(field(all.slice(0, 7)))
-  expect(tags()).toEqual(all.slice(0, 7))
+  expect(named()).toBe(all.slice(0, 7).join(", "))
 })

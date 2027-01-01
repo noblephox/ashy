@@ -45,7 +45,9 @@ import {
   ON_SURFACE,
   FILL_SURFACES,
   CONTROLS,
-  PILL_HELD,
+  CHOICES,
+  CHOICE_OFF,
+  FIELDS,
   STATUS_HUES,
   STATUS_PILL_LINE,
   SURFACES,
@@ -68,7 +70,9 @@ function block(selectors, lines) {
 }
 
 const alphaLines = (alphas) =>
-  Object.entries(alphas).map(([name, a]) => `${name}: ${(a * 100).toFixed(2)}%;`)
+  Object.entries(alphas).map(
+    ([name, a]) => `${name}: ${(a * 100).toFixed(2)}%;`
+  )
 
 const colourLines = (tokens) =>
   Object.entries(tokens).map(([name, colour]) => `${name}: ${val(colour)}`)
@@ -79,10 +83,11 @@ const IN_SIDEBAR = ':is([data-slot="sidebar-inner"], [data-sidebar-surface])'
  *  Also handles a .light preview nested inside .dark (e.g. ThemeMatrix). */
 const ALL_NIGHT_SIDEBAR = `:is(:root:not(.dark), .light) ${IN_SIDEBAR}:not(.dark ${IN_SIDEBAR}), .dark .light ${IN_SIDEBAR}:not(.dark .light .dark ${IN_SIDEBAR})`
 
-const setLines = (spot, set) =>
-  ON.map((name) =>
-    Array.isArray(set[name]) ? `--on-${spot}-${name}: ${val(set[name])}` : `--on-${spot}-${name}: ${(set[name] * 100).toFixed(2)}%;`
-  )
+const setLine = (spot, set, name) =>
+  Array.isArray(set[name])
+    ? `--on-${spot}-${name}: ${val(set[name])}`
+    : `--on-${spot}-${name}: ${(set[name] * 100).toFixed(2)}%;`
+const setLines = (spot, set) => ON.map((name) => setLine(spot, set, name))
 
 /** What every fill of a set of neutrals is laid from: inks and shares, on
  *  cards and on the page (`surfaceBlocks` picks the set). */
@@ -92,11 +97,15 @@ function inkLines(cls, s) {
     ...setLines("card", card),
     // Dark's page takes its cards' set. Said in every block: a Light block's
     // selector has no mode in it, so it matches a Dark root too.
-    ...(page === card ? ON.map((name) => `--on-page-${name}: var(--on-card-${name});`) : setLines("page", page)),
+    ...ON.map((name) =>
+      page[name] === card[name]
+        ? `--on-page-${name}: var(--on-card-${name});`
+        : setLine("page", page, name)
+    ),
     `--on-label-control-hover-a: ${(labelHover * 100).toFixed(2)}%;`,
     `--line-ink: ${val(line)}`,
     ...alphaLines(shared),
-    // Light's overlay footer washes toward --on-card-wash; Dark's recesses toward --background.
+    // The rail beside a calendar: Light's washes toward --on-card-wash, Dark's recesses toward --background.
     `--overlay-band-ink: var(${cls === "dark" ? "--background" : "--on-card-wash"});`,
     // What a lit control is laid on: its own white. Dark's is see-through.
     `--control-ground: ${cls === "dark" ? "transparent" : "var(--card)"};`,
@@ -160,17 +169,15 @@ function literalNightInkLines(night) {
 
 /** Prefix every token name in lines with `--night-` so Light containers hand
  *  down night values by DOM proximity (avoiding nested-theme selector clashes). */
-const asNightVars = (lines) => lines.map((line) => line.replace(/^--/, "--night-"))
+const asNightVars = (lines) =>
+  lines.map((line) => line.replace(/^--/, "--night-"))
 
 /** All night-sidebar token names bound inside Light's night sidebar.
  *  `var()`-bearing tokens (--on-page-*, --control) are declared
  *  directly here so they evaluate against night's own --wash and --control-a. */
 function nightSidebarBindings(levelId, baseId) {
   const { night } = schemeOf("light", levelId, baseId)
-  const raw = [
-    ...colourLines(tokensOf(night)),
-    ...literalNightInkLines(night),
-  ]
+  const raw = [...colourLines(tokensOf(night)), ...literalNightInkLines(night)]
   return [
     ...raw.map((line) => {
       const name = line.slice(0, line.indexOf(":"))
@@ -196,14 +203,23 @@ const STATUS = Object.keys(STATUS_HUES)
 function surfaceBlocks() {
   const out = []
   const placed = []
-  const rule = (selectors, lines) => out.push(block([selectors].flat().map((x) => `:where(${x})`), lines))
+  const rule = (selectors, lines) =>
+    out.push(
+      block(
+        [selectors].flat().map((x) => `:where(${x})`),
+        lines
+      )
+    )
   const place = (selectors, lines) => {
     rule(selectors, lines)
     placed.push(...[selectors].flat())
   }
-  const inks = (spot) => ON.map((name) => `--${name}: var(--on-${spot}-${name});`)
+  const inks = (spot) =>
+    ON.map((name) => `--${name}: var(--on-${spot}-${name});`)
   const labels = (spot) =>
-    STATUS.flatMap((n) => ["label", "icon"].map((x) => `--${n}-${x}: var(--on-${spot}-${n}-${x});`))
+    STATUS.flatMap((n) =>
+      ["label", "icon"].map((x) => `--${n}-${x}: var(--on-${spot}-${n}-${x});`)
+    )
 
   for (const [token, painters] of Object.entries(SURFACES)) {
     const spot = token === "--background" ? "page" : "card"
@@ -227,7 +243,10 @@ function surfaceBlocks() {
   // inside another such fill it needs a second name, for the same reason.
   for (const [token, painters] of Object.entries(FILL_SURFACES)) {
     rule(painters.join(", "), [`--within: var(${token});`])
-    rule(`${FILLED} > :is(${painters.join(", ")})`, ["--within: inherit;", `--within-2: var(${token});`])
+    rule(`${FILLED} > :is(${painters.join(", ")})`, [
+      "--within: inherit;",
+      `--within-2: var(${token});`,
+    ])
   }
   place(`${FILLED} > *`, [
     "--surface: var(--within);",
@@ -243,12 +262,14 @@ function surfaceBlocks() {
   ])
   // On Light quiet blocks (card-laid or page-laid, including CodeMirror panels and table-hover)
   // and labels, white controls step one hover past the parent fill.
-  rule(".bg-muted, .bg-subtle, .bg-control-readonly, .bg-overlay-band, .bg-secondary, .bg-table-hover, .cm-panels", [
-    "--within-quiet-hover: var(--quiet-control-hover-a);",
-  ])
-  place(":is(.bg-muted, .bg-subtle, .bg-control-readonly, .bg-overlay-band, .bg-secondary, .bg-table-hover, .cm-panels) > *", [
-    "--control-hover-a: var(--within-quiet-hover);",
-  ])
+  rule(
+    ".bg-muted, .bg-subtle, .bg-control-readonly, .bg-overlay-band, .bg-secondary, .bg-table-hover, .cm-panels",
+    ["--within-quiet-hover: var(--quiet-control-hover-a);"]
+  )
+  place(
+    ":is(.bg-muted, .bg-subtle, .bg-control-readonly, .bg-overlay-band, .bg-secondary, .bg-table-hover, .cm-panels) > *",
+    ["--control-hover-a: var(--within-quiet-hover);"]
+  )
   place(".bg-label > *", [
     "--control-hover-a: var(--on-label-control-hover-a);",
   ])
@@ -266,16 +287,14 @@ function surfaceBlocks() {
     ...inks("card"),
     ...labels("card"),
   ])
-  place('.dark :is(.bg-popover, .bg-floating-bar) [data-slot="code-editor"].bg-control > *', [
-    "--surface: var(--popover);",
-    ...inks("card"),
-    ...labels("card"),
-  ])
-  place(`:is(${ALL_NIGHT_SIDEBAR}) :is(.bg-popover, .bg-floating-bar) [data-slot="code-editor"].bg-control > *`, [
-    "--surface: var(--popover);",
-    ...inks("card"),
-    ...labels("card"),
-  ])
+  place(
+    '.dark :is(.bg-popover, .bg-floating-bar) [data-slot="code-editor"].bg-control > *',
+    ["--surface: var(--popover);", ...inks("card"), ...labels("card")]
+  )
+  place(
+    `:is(${ALL_NIGHT_SIDEBAR}) :is(.bg-popover, .bg-floating-bar) [data-slot="code-editor"].bg-control > *`,
+    ["--surface: var(--popover);", ...inks("card"), ...labels("card")]
+  )
   // Tab/segmented tracks & active pills propagate --surface to content inside triggers
   // (e.g. count tags) without re-laying --segment-track/--segment-pill on the trigger itself.
   // Capture the parent track fill in --seg-track-bg before ON_SURFACE re-lays --segment-track
@@ -295,7 +314,6 @@ function surfaceBlocks() {
   place(CONTROLS, [
     "--surface: transparent;",
     ...inks("card"),
-    ...alphaLines({ "--pill-bg-a": PILL_HELD.fill, "--pill-line-a": PILL_HELD.line }),
     ...labels("card"),
   ])
   // In a status box, highlights use calibrated status-ink shares (spec STATUS_BOX_STEPS)
@@ -307,30 +325,43 @@ function surfaceBlocks() {
       `--press-ink: var(--${n}-ink);`,
       `--pill-ink: var(--${n}-ink);`,
       `--input: var(--${n}-box-input);`,
-      ...ON.filter((x) => x.endsWith("-a") && x !== "overlay-band-a").map((x) => {
+      ...ON.filter(
+        (x) => x.endsWith("-a") && x !== "overlay-band-a" && x !== "field-a"
+      ).map((x) => {
         const share =
           x === "pill-bg-a"
-            ? "box-hover-a"
+            ? "box-pill-a"
             : x === "pill-line-a"
               ? "pill-line-a"
-            : x === "control-selected-a" || x === "segment-a"
-              ? "on-a"
-              : x === "control-hover-a" || x === "quiet-control-hover-a"
-                ? "box-ctrl-hover-a"
-                : x === "selected-a"
-                  ? "lit-a"
-                  : x === "hover-a" || x === "again-a"
-                    ? "box-hover-a"
-                    : "a"
+              : x === "control-selected-a" || x === "segment-a"
+                ? "on-a"
+                : x === "control-hover-a" || x === "quiet-control-hover-a"
+                  ? "box-ctrl-hover-a"
+                  : x === "selected-a"
+                    ? "lit-a"
+                    : x === "hover-a" || x === "again-a"
+                      ? "box-hover-a"
+                      : "a"
         return `--${x}: var(--${n}-${share});`
       }),
     ]
     place(`.bg-${n}-bg > *`, statusInks)
-    place(`.bg-${n}-bg :is(.bg-control, .bg-control-set, .bg-chip) > *`, statusInks)
+    place(
+      `.bg-${n}-bg :is(.bg-control, .bg-control-set, .bg-chip) > *`,
+      statusInks
+    )
     place(`.bg-${n}-bg .on-control`, statusInks)
   }
-  place(IN_SIDEBAR, ["--surface: var(--sidebar);", ...inks("card"), ...labels("card")])
-  place(ROOTS, ["--surface: var(--background);", ...inks("page"), ...labels("page")])
+  place(IN_SIDEBAR, [
+    "--surface: var(--sidebar);",
+    ...inks("card"),
+    ...labels("card"),
+  ])
+  place(ROOTS, [
+    "--surface: var(--background);",
+    ...inks("page"),
+    ...labels("page"),
+  ])
   // In one rule, under its own @supports: Tailwind writes a fallback for every
   // color-mix() outside one, as a rule of its own. That made 64 copies of this
   // list, each tried on every element of a page at every restyle, and a click
@@ -353,18 +384,29 @@ function surfaceBlocks() {
     ],
     ["--label: var(--seg-track-bg);", "--table-hover: var(--seg-track-bg);"]
   )
-  // Popover rows hover to --accent (stronger than --table-hover): re-anchor --press
-  // off --accent using --press-a so nested buttons clear >= 1.15:1 everywhere (incl. Dark Soft Mist).
-  rule(
-    '[data-slot="popover-content"] .row-host',
-    ["--press: color-mix(in srgb, var(--wash) var(--press-a), var(--accent));"]
-  )
+  // A field wears its own fill under a control's name, so its classes and states
+  // are a control's (spec FIELDS).
+  rule(FIELDS, [
+    "--control: var(--field);",
+    "--control-hover: var(--field-hover);",
+  ])
+  // An option is a faint box until it is on (spec CHOICE_OFF).
+  const faint = (share) =>
+    `color-mix(in oklab, var(--muted) ${share}%, transparent)`
+  rule(CHOICES, [
+    `--control: ${faint(CHOICE_OFF.rest)};`,
+    `--control-hover: ${faint(CHOICE_OFF.hover)};`,
+  ])
   // What is disabled has no fill so it never reads as lit or resting (including
-  // decorative checkboxes inside disabled menu/listbox items, disabled choice cards,
+  // decorative checkboxes inside disabled menu/listbox items,
   // wrapped FilterField triggers like clearable DateField, and FilterToggle).
   rule(
-    ':is(.bg-control, .bg-control-set, .bg-chip):is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]), :has([data-slot="input-group-control"]:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])))), :is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])) :is(.bg-control, .bg-control-set, .bg-chip, [data-slot="option-checkbox"], [data-slot="dropdown-menu-checkbox-item-indicator"], [data-slot="context-menu-checkbox-item-indicator"]), [data-slot="field-label"]:has(> [data-slot="field"] :is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))), [data-slot="combobox-chips"]:has(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])), [data-slot="filter-field"]:is([data-disabled]:not([data-disabled="false"]), :has(:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])))), [data-slot="filter-toggle"]:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))',
-    ["--control: transparent;", "--chip: transparent;", "--control-readonly: transparent;"]
+    ':is(.bg-control, .bg-control-set, .bg-chip):is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]), :has([data-slot="input-group-control"]:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])))), :is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])) :is(.bg-control, .bg-control-set, .bg-chip, [data-slot="option-checkbox"], [data-slot="dropdown-menu-checkbox-item-indicator"], [data-slot="context-menu-checkbox-item-indicator"]), [data-slot="combobox-chips"]:has(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])), [data-slot="filter-field"]:is([data-disabled]:not([data-disabled="false"]), :has(:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])))), [data-slot="filter-toggle"]:is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))',
+    [
+      "--control: transparent;",
+      "--chip: transparent;",
+      "--control-readonly: transparent;",
+    ]
   )
   // Prevent Dark double-stacking of bg-control on inner controls inside choice cards and outline Items.
   rule(
@@ -378,13 +420,13 @@ function surfaceBlocks() {
  *  its fill in Dark a step darker than the text (spec ASH_FILL). */
 const ashFill = (l) => `oklch(from var(--foreground) ${l} c h)`
 const ashLines = (mode) => [
-        `--primary: ${mode === "light" ? "var(--foreground)" : ashFill(ASH_FILL.rest)};`,
-        "--primary-foreground: var(--card);",
-        "--primary-edge: var(--foreground);",
-        "--primary-knob: var(--card);",
-        `--primary-hover: ${mode === "light" ? "color-mix(in oklab, var(--foreground) 86%, var(--card))" : ashFill(ASH_FILL.hover)};`,
-        "--ring: var(--muted-foreground);",
-      ]
+  `--primary: ${mode === "light" ? "var(--foreground)" : ashFill(ASH_FILL.rest)};`,
+  "--primary-foreground: var(--card);",
+  "--primary-edge: var(--foreground);",
+  "--primary-knob: var(--card);",
+  `--primary-hover: ${mode === "light" ? "color-mix(in oklab, var(--foreground) 86%, var(--card))" : ashFill(ASH_FILL.hover)};`,
+  "--ring: var(--muted-foreground);",
+]
 
 function accentBlock(mode, levelId, accentId, selectors) {
   const t = accentTokens(mode, levelId, accentId)
@@ -398,7 +440,11 @@ function accentBlock(mode, levelId, accentId, selectors) {
         `--primary-edge: ${val(t.edge)}`,
         `--primary-knob: ${val(t.knob)}`,
       ]
-  lines.push(t.neutral ? "--accent-mark: var(--foreground);" : `--accent-mark: ${val(accentMark(accentId))}`)
+  lines.push(
+    t.neutral
+      ? "--accent-mark: var(--foreground);"
+      : `--accent-mark: ${val(accentMark(accentId))}`
+  )
   if (mode === "light") {
     if (t.neutral) {
       lines.push(
@@ -431,7 +477,9 @@ function accentBlock(mode, levelId, accentId, selectors) {
  *  Tailwind finishes at :root: such a copy is laid for the page and worn
  *  everywhere. Also ensures `[data-sidebar-surface]` is never combined on the
  *  same element as `.light` or `.dark`. */
-export function kitErrors(css = readFileSync(join(ROOT, "app", "kit.css"), "utf8")) {
+export function kitErrors(
+  css = readFileSync(join(ROOT, "app", "kit.css"), "utf8")
+) {
   const code = css.replace(/\/\*[\s\S]*?\*\//g, "")
   const laid = [
     ...Object.keys(ON_SURFACE),
@@ -449,22 +497,39 @@ export function kitErrors(css = readFileSync(join(ROOT, "app", "kit.css"), "utf8
   ]
   const errors = laid
     .filter((name) => new RegExp(`(^|[;{\\s])${name}\\s*:`).test(code))
-    .map((name) => `R22 app/kit.css: ${name} is generated (spec ON_SURFACE), not set here`)
+    .map(
+      (name) =>
+        `R22 app/kit.css: ${name} is generated (spec ON_SURFACE), not set here`
+    )
   const outside = code.replace(/@theme inline \{[^}]*\}/g, "")
   for (const [, name] of outside.matchAll(/var\((--color-[\w-]+)/g))
-    errors.push(`R22 app/kit.css: var(${name}) is finished at :root; use the token or @apply`)
+    errors.push(
+      `R22 app/kit.css: var(${name}) is finished at :root; use the token or @apply`
+    )
   for (const [, selector, body] of outside.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const isThemeRoot =
-      /(^|[\s,;])(:root|\.light|\.dark)(\[[^\]]+\])*\s*(,|$)/.test(selector.trim()) ||
-      /:is\(\s*(:root|\.light|\.dark)(\s*,\s*(:root|\.light|\.dark))*\s*\)/.test(selector.trim())
+      /(^|[\s,;])(:root|\.light|\.dark)(\[[^\]]+\])*\s*(,|$)/.test(
+        selector.trim()
+      ) ||
+      /:is\(\s*(:root|\.light|\.dark)(\s*,\s*(:root|\.light|\.dark))*\s*\)/.test(
+        selector.trim()
+      )
     if (isThemeRoot)
       for (const [, own, value] of body.matchAll(/(--[\w-]+)\s*:([^;]+);/g))
         // --surface-line is laid on the card; --border is translucent (no --surface).
-        for (const name of laid.filter((x) => x !== "--surface-line" && x !== "--border"))
+        for (const name of laid.filter(
+          (x) => x !== "--surface-line" && x !== "--border"
+        ))
           if (new RegExp(`var\\(${name}[\\s,)]`).test(value))
             errors.push(`R22 app/kit.css: ${own} reads ${name} at a theme root`)
-    if (/(\.(light|dark)\[data-sidebar-surface|\[data-sidebar-surface[^\]]*\]\.(light|dark))/.test(selector))
-      errors.push(`R22 app/kit.css: do not combine [data-sidebar-surface] with .light/.dark on the same element`)
+    if (
+      /(\.(light|dark)\[data-sidebar-surface|\[data-sidebar-surface[^\]]*\]\.(light|dark))/.test(
+        selector
+      )
+    )
+      errors.push(
+        `R22 app/kit.css: do not combine [data-sidebar-surface] with .light/.dark on the same element`
+      )
   }
   // R22 across components, app, lib & hooks: never read Tailwind's :root-resolved var(--color-*),
   // and never combine data-sidebar-surface with .light/.dark on the same JSX element.
@@ -503,24 +568,43 @@ export function kitErrors(css = readFileSync(join(ROOT, "app", "kit.css"), "utf8
         }
         end++
       }
-      if (src[start] === "<" && /^<[A-Za-z]/.test(src.slice(start, start + 2)) && end >= idx) {
+      if (
+        src[start] === "<" &&
+        /^<[A-Za-z]/.test(src.slice(start, start + 2)) &&
+        end >= idx
+      ) {
         tags.push(src.slice(start, end + 1))
       }
       idx = Math.max(end + 1, idx + 20)
     }
     return tags
   }
-  const roots = ["components", "app", "lib", "hooks"].flatMap((d) => walk(join(ROOT, d)))
+  const roots = ["components", "app", "lib", "hooks"].flatMap((d) =>
+    walk(join(ROOT, d))
+  )
   for (const file of roots) {
     const rel = file.slice(ROOT.length + 1)
-    if (rel === "app/kit.css" || rel === "app/globals.css" || rel === "app/themes.css") continue
+    if (
+      rel === "app/kit.css" ||
+      rel === "app/globals.css" ||
+      rel === "app/themes.css"
+    )
+      continue
     const text = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
     for (const [, name] of text.matchAll(/var\((--color-[\w-]+)/g))
-      errors.push(`R22 ${rel}: var(${name}) is finished at :root; use the semantic CSS variable`)
+      errors.push(
+        `R22 ${rel}: var(${name}) is finished at :root; use the semantic CSS variable`
+      )
     if (file.endsWith(".tsx")) {
       for (const tag of findJsxTagsWithSidebarSurface(text)) {
-        if (/className\s*=\s*(?:"[^"]*\b(light|dark)\b[^"]*"|\{[^}]*\b(light|dark)\b[^}]*\})/.test(tag))
-          errors.push(`R22 ${rel}: never combine data-sidebar-surface with .light/.dark on the same element`)
+        if (
+          /className\s*=\s*(?:"[^"]*\b(light|dark)\b[^"]*"|\{[^}]*\b(light|dark)\b[^}]*\})/.test(
+            tag
+          )
+        )
+          errors.push(
+            `R22 ${rel}: never combine data-sidebar-surface with .light/.dark on the same element`
+          )
       }
     }
   }
@@ -530,7 +614,9 @@ export function kitErrors(css = readFileSync(join(ROOT, "app", "kit.css"), "utf8
 /** The names that only repeat another token. */
 function aliasBlock(selectors) {
   return block(selectors, [
-    ...["card", "popover", "secondary", "accent"].map((x) => `--${x}-foreground: var(--foreground);`),
+    ...["card", "popover", "secondary", "accent"].map(
+      (x) => `--${x}-foreground: var(--foreground);`
+    ),
     "--chart-value: var(--chart-1);",
   ])
 }
@@ -556,8 +642,17 @@ export function renderCss() {
 }
 `)
   for (const mode of MODES) {
-    out.push(`/* ── ${mode}: surfaces, texts, outlines, highlights and sidebar of a base ── */`)
-    out.push(baseBlock(mode, DEFAULT_LEVEL, DEFAULT_BASE, mode === "light" ? [":root", ".light"] : [".dark"]))
+    out.push(
+      `/* ── ${mode}: surfaces, texts, outlines, highlights and sidebar of a base ── */`
+    )
+    out.push(
+      baseBlock(
+        mode,
+        DEFAULT_LEVEL,
+        DEFAULT_BASE,
+        mode === "light" ? [":root", ".light"] : [".dark"]
+      )
+    )
     for (const lv of LEVELS)
       for (const b of BASES)
         out.push(
@@ -569,7 +664,12 @@ export function renderCss() {
         )
   }
   out.push("/* ── Light's night sidebar bindings ── */")
-  out.push(block([ALL_NIGHT_SIDEBAR], nightSidebarBindings(DEFAULT_LEVEL, DEFAULT_BASE)))
+  out.push(
+    block(
+      [ALL_NIGHT_SIDEBAR],
+      nightSidebarBindings(DEFAULT_LEVEL, DEFAULT_BASE)
+    )
+  )
   out.push(`/* ── Statuses: generated per mode, the same for every base, level and
    accent (spec "Statuses"). --destructive is the danger solid. */`)
   for (const mode of MODES) {
@@ -593,28 +693,46 @@ export function renderCss() {
         `--on-quiet-${name}-icon: ${val(x.quietIcon)}`
       )
       // The wash: this ink at this share over the surface (spec ON_SURFACE).
-      const dangerHover = typeof DANGER_HOVER === "number" ? DANGER_HOVER : DANGER_HOVER[mode]
+      const dangerHover =
+        typeof DANGER_HOVER === "number" ? DANGER_HOVER : DANGER_HOVER[mode]
       lines.push(`--${name}-ink: ${val(x.pigment)}`)
       lines.push(`--${name}-a: ${(x.alpha * 100).toFixed(1)}%;`)
-      lines.push(`--${name}-box-hover-a: ${(x.boxHoverAlpha * 100).toFixed(1)}%;`)
-      lines.push(`--${name}-box-ctrl-hover-a: ${(x.boxCtrlHoverAlpha * 100).toFixed(1)}%;`)
+      if (name !== "ok")
+        lines.push(`--${name}-pill-a: ${(x.pillAlpha * 100).toFixed(1)}%;`)
+      lines.push(
+        `--${name}-box-hover-a: ${(x.boxHoverAlpha * 100).toFixed(1)}%;`
+      )
+      lines.push(`--${name}-box-pill-a: ${(x.boxPillAlpha * 100).toFixed(1)}%;`)
+      lines.push(
+        `--${name}-box-ctrl-hover-a: ${(x.boxCtrlHoverAlpha * 100).toFixed(1)}%;`
+      )
       lines.push(`--${name}-lit-a: ${(x.boxSelectedAlpha * 100).toFixed(1)}%;`)
       lines.push(`--${name}-on-a: ${(x.boxOnAlpha * 100).toFixed(1)}%;`)
       if (x.boxInput) lines.push(`--${name}-box-input: ${val(x.boxInput)}`)
       lines.push(`--chart-${name}: ${val(x.line)}`)
       // The soft border of a status surface (badge, alert, toast, outline).
-      // A badge's edge, as clear as a neutral badge's; it is the edge of neutral badges in a status box too.
+      // A badge's edge (spec STATUS_PILL_LINE); it is the edge of neutral badges in a status box too.
       lines.push(`--${name}-pill-line-a: ${STATUS_PILL_LINE[mode] * 100}%;`)
-      lines.push(`--${name}-pill-line: oklch(from ${pigment} l c h / ${STATUS_PILL_LINE[mode] * 100}%);`)
-      lines.push(`--${name}-edge: oklch(from ${pigment} l c h / ${STATUS_EDGE[mode]}%);`)
+      lines.push(
+        `--${name}-pill-line: oklch(from ${pigment} l c h / ${STATUS_PILL_LINE[mode] * 100}%);`
+      )
+      lines.push(
+        `--${name}-edge: oklch(from ${pigment} l c h / ${STATUS_EDGE[mode]}%);`
+      )
       if (name === "ok") lines.push(`--ok-pill-icon: ${val(okPillIcon(mode))}`)
       if (name === "danger") {
         // Invalid fields: the border, the focus ring, and the hovered wash.
         lines.push(`--danger: ${val(x.solid)}`)
-        lines.push(`--danger-line: oklch(from ${solid} l c h / ${DANGER_LINE[mode]}%);`)
+        lines.push(
+          `--danger-line: oklch(from ${solid} l c h / ${DANGER_LINE[mode]}%);`
+        )
         lines.push(`--danger-button-edge: ${val(x.buttonEdge)}`)
-        lines.push(`--danger-ring: oklch(from ${solid} l c h / ${DANGER_RING[mode]}%);`)
-        lines.push(`--danger-hover-a: ${(Math.min(0.95, x.alpha * dangerHover) * 100).toFixed(1)}%;`)
+        lines.push(
+          `--danger-ring: oklch(from ${solid} l c h / ${DANGER_RING[mode]}%);`
+        )
+        lines.push(
+          `--danger-hover-a: ${(Math.min(0.95, x.alpha * dangerHover) * 100).toFixed(1)}%;`
+        )
       }
     }
     out.push(
@@ -639,7 +757,9 @@ export function renderCss() {
     for (const a of ACCENTS) {
       out.push(
         accentBlock(mode, DEFAULT_LEVEL, a.id, [
-          mode === "light" ? `[data-theme="${a.id}"]:not(.dark)` : `.dark[data-theme="${a.id}"]`,
+          mode === "light"
+            ? `[data-theme="${a.id}"]:not(.dark)`
+            : `.dark[data-theme="${a.id}"]`,
         ])
       )
     }
@@ -685,7 +805,12 @@ export function renderTs() {
     return { fill: css(accentMark(a.id)), ink: css(t.ink) }
   }
   const perLevel = (fn) =>
-    Object.fromEntries(MODES.map((m) => [m, Object.fromEntries(LEVELS.map((lv) => [lv.id, fn(m, lv)]))]))
+    Object.fromEntries(
+      MODES.map((m) => [
+        m,
+        Object.fromEntries(LEVELS.map((lv) => [lv.id, fn(m, lv)])),
+      ])
+    )
   const accents = ACCENTS.map((a) => ({
     id: a.id,
     label: a.label,
@@ -702,7 +827,11 @@ export function renderTs() {
       ink: css([0.2, 0, 0]),
     })),
   }))
-  const levels = LEVELS.map((l) => ({ id: l.id, label: l.label, description: l.description }))
+  const levels = LEVELS.map((l) => ({
+    id: l.id,
+    label: l.label,
+    description: l.description,
+  }))
   const pageBg = Object.fromEntries(
     LOOKS.map((m) => [
       m,
@@ -750,12 +879,16 @@ function report() {
       console.log(`\n${mode} / ${lv.id}`)
       for (const b of BASES)
         console.log(
-          `  ${b.id.padEnd(9)} ${Object.entries(surfaces(mode, lv.id, b.id)).map(([name, x]) => `${name.slice(2)} ${hex(x)}`).join("  ")}`
+          `  ${b.id.padEnd(9)} ${Object.entries(surfaces(mode, lv.id, b.id))
+            .map(([name, x]) => `${name.slice(2)} ${hex(x)}`)
+            .join("  ")}`
         )
       for (const a of ACCENTS) {
         const t = accentTokens(classOf(mode), lv.id, a.id)
         if (!t.neutral)
-          console.log(`  ${a.id.padEnd(9)} fill ${hex(t.primary)} ink ${hex(t.ink)} hover ${hex(t.hover)} ring ${hex(t.ring)}`)
+          console.log(
+            `  ${a.id.padEnd(9)} fill ${hex(t.primary)} ink ${hex(t.ink)} hover ${hex(t.hover)} ring ${hex(t.ring)}`
+          )
       }
     }
 }
@@ -771,7 +904,9 @@ if (isCliEntry) {
     report()
   } else if (command === "write") {
     if (errors.length) {
-      console.error(`Palette breaks ${errors.length} rule(s); nothing written:\n${errors.join("\n")}`)
+      console.error(
+        `Palette breaks ${errors.length} rule(s); nothing written:\n${errors.join("\n")}`
+      )
       process.exit(1)
     }
     writeFileSync(CSS_FILE, renderCss())
@@ -790,8 +925,12 @@ if (isCliEntry) {
         }
       })
       .map(([file]) => file.slice(ROOT.length + 1))
-    if (errors.length) console.error(`Palette breaks ${errors.length} rule(s):\n${errors.join("\n")}`)
-    if (stale.length) console.error(`Stale (run npm run palette): ${stale.join(", ")}`)
+    if (errors.length)
+      console.error(
+        `Palette breaks ${errors.length} rule(s):\n${errors.join("\n")}`
+      )
+    if (stale.length)
+      console.error(`Stale (run npm run palette): ${stale.join(", ")}`)
     if (errors.length || stale.length) process.exit(1)
     console.log(
       `Palette OK: ${BASES.length} bases x ${ACCENTS.length} accents x ${LEVELS.length} levels x ${LOOKS.length} modes pass every rule.`

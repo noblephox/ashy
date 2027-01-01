@@ -135,7 +135,7 @@ test("a chart has the same axis labels in the same places with reduced motion", 
   expect(await settled("reduce")).toEqual(moving)
 })
 
-test("a card's control is level with its title, and moves no title out of its row", async ({
+test("a card's control stands on its padding or its title's line, and moves no title", async ({
   page,
 }) => {
   for (const route of [
@@ -159,6 +159,10 @@ test("a card's control is level with its title, and moves no title out of its ro
           "[data-slot=card-action]"
         )!.firstElementChild!
         return {
+          top:
+            control.getBoundingClientRect().top -
+            card.getBoundingClientRect().top -
+            parseFloat(getComputedStyle(card).paddingTop),
           offLine:
             middle(control.getBoundingClientRect()) -
             middle(line.getClientRects()[0]!),
@@ -170,10 +174,10 @@ test("a card's control is level with its title, and moves no title out of its ro
         }
       })
     )
-    for (const { offLine, titleTop, small } of gaps) {
-      expect(Math.abs(offLine), route).toBeLessThanOrEqual(1.5)
-      // The title goes down with a full-size control only.
-      if (small) expect(Math.abs(titleTop), route).toBeLessThanOrEqual(0.5)
+    for (const { top, offLine, titleTop, small } of gaps) {
+      expect(Math.abs(titleTop), route).toBeLessThanOrEqual(0.5)
+      // What fits the line is centred on it, a full-size control starts with it.
+      expect(Math.abs(small ? offLine : top), route).toBeLessThanOrEqual(1.5)
     }
   }
 })

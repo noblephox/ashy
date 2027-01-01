@@ -297,7 +297,9 @@ export function ExecutionsScreen({
         header: "Region",
         priority: 2,
         width: "fit",
-        cell: (row) => <Tag mono>{row.region}</Tag>,
+        cell: (row) => (
+          <span className="font-mono text-xs text-muted-foreground">{row.region}</span>
+        ),
       },
       {
         id: "firedChecks",

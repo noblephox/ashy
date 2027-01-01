@@ -333,7 +333,9 @@ export function ItemsScreen({
         header: "Category",
         priority: 4,
         width: "fit",
-        cell: (row) => <Tag>{row.category}</Tag>,
+        cell: (row) => (
+          <span className="text-muted-foreground">{row.category}</span>
+        ),
       },
       {
         id: "owner",

@@ -25,8 +25,10 @@ import {
   LEVELS,
   NIGHT,
   OUTLINE,
+  STEPS,
   TINT,
   WEIGHT,
+  badgeStep,
 } from "./spec.mjs"
 
 /** The two modes: Light (with the base's night sidebar) and Dark. */
@@ -115,7 +117,7 @@ function neutrals(cls, i, base, card, t, look = FILLS[cls], maxC = Infinity) {
   const rung = (spec, dir = way) => {
     const [rawN, weight] = Array.isArray(spec) ? spec : [spec, hoverWeight]
     const n = Array.isArray(rawN) ? rawN[i] : rawN
-    return off(card, step ** n, dir, base, t * weight, maxC)
+    return off(card, typeof n === "string" ? STEPS[cls][n][i] : step ** n, dir, base, t * weight, maxC)
   }
   const ink = (ratio) => off(card, ratio, way, base, t * WEIGHT.ink, maxC)
   const line = (ratio, weight = WEIGHT.line) =>
@@ -126,7 +128,7 @@ function neutrals(cls, i, base, card, t, look = FILLS[cls], maxC = Infinity) {
   const muted = ink((Array.isArray(k.muted) ? k.muted : k.muted[cls])[i])
   const border = line(k.line[i])
   const hover = rung(own.hover)
-  // Dark's menus float cleanly on monotonic rung +1.75 above the card and quiet footers;
+  // Dark's menus lie just above the card (spec FILLS.popover); their shadow lifts them;
   // Dark's tooltip sits on monotonic rung +2.75 above popovers while clearing AAA text.
   const popover = dark ? rung(own.popover) : card
   const tooltip = dark ? rung(own.tooltip) : text
@@ -160,15 +162,13 @@ function neutrals(cls, i, base, card, t, look = FILLS[cls], maxC = Infinity) {
     set: line(strong),
     box: line(boxRatio),
     boxHover: line(boxRatio * OUTLINE.boxHover),
-    placeholder: ink(k.placeholder[i]),
+    placeholder: ink((Array.isArray(k.placeholder) ? k.placeholder : k.placeholder[cls])[i]),
     muted,
     text,
     /** A resting sidebar item. */
     nav: ink(k.nav[i]),
     /** The empty part of a meter: a fill on the surface ladder. */
     empty: rung(own.empty),
-    /** The track of tabs and segmented switches. */
-    rail: rung(own.rail ?? own.label),
     off: line((Array.isArray(OUTLINE.off) ? OUTLINE.off : OUTLINE.off[cls])[i], WEIGHT.off),
     offHover: line((Array.isArray(OUTLINE.offHover) ? OUTLINE.offHover : OUTLINE.offHover[cls])[i], WEIGHT.off),
     /** Data marks and heat: greys of the base, never the accent. */
@@ -179,15 +179,15 @@ function neutrals(cls, i, base, card, t, look = FILLS[cls], maxC = Infinity) {
 }
 
 /** The sidebar is part of the frame, so it always takes the base. A hovered
- *  item and the current one share one fill (`item`, selected step); `actionHover`
- *  steps one hover rung above `item` for `SidebarMenuAction`. */
+ *  item and the current one share one fill (`item`, the clear step); `actionHover`
+ *  steps a quiet step above `item` for `SidebarMenuAction`. */
 function sidebar(mode, levelId, base, s) {
   const i = levelIndex(levelId)
   if (mode === "light") {
-    const item = s.night.selected
+    const item = s.night.hover
     const actionHover = off(
       item,
-      contrast(s.night.hover, s.night.card),
+      contrast(s.night.quiet, s.night.card),
       1,
       base,
       NIGHT.tint[i] * FILLS.dark.hover[1],
@@ -206,8 +206,8 @@ function sidebar(mode, levelId, base, s) {
   const step = LADDER.dark[i]
   const [sbRung, sbWeight] = FILLS.dark.sidebar
   const fill = off(s.card, step ** sbRung, -1, base, TINT[i] * sbWeight)
-  const item = off(fill, contrast(s.selected, s.card), 1, base, TINT[i] * FILLS.dark.hover[1])
-  const actionHover = off(item, contrast(s.hover, s.card), 1, base, TINT[i] * FILLS.dark.hover[1])
+  const item = off(fill, contrast(s.hover, s.card), 1, base, TINT[i] * FILLS.dark.hover[1])
+  const actionHover = off(item, contrast(s.quiet, s.card), 1, base, TINT[i] * FILLS.dark.hover[1])
   return {
     night: false,
     fill,
@@ -259,7 +259,6 @@ export function washOf(mode, s) {
     quiet: share("quiet"),
     label: shareFor(labelInk, s.card, contrast(s.label, s.card)),
     empty: share("empty"),
-    rail: share("rail"),
     hover: share("hover"),
     /** A lit white control on a pale page / quiet block / page-laid quiet block / label: one hover step past it. */
     pageLit: shareFor(ink, s.card, contrast(overlay(s.page, ink, share("hover")), s.card)),
@@ -280,6 +279,10 @@ export function washOf(mode, s) {
           })(),
     labelLit: shareFor(ink, s.card, contrast(overlay(s.label, ink, share("hover")), s.card)),
     selected: share("selected"),
+    /** One step more, on a quiet fill: it lands on the clear one. */
+    next: shareFor(ink, s.quiet, contrast(s.hover, s.card) / contrast(s.quiet, s.card)),
+    /** A badge: its own step (spec `badgeStep`) in the text's ink. */
+    pill: shareFor(s.text, s.card, badgeStep(classOf(mode), s.levelIndex)),
     border: shareFor(line, s.card, contrast(s.border, s.card)),
   }
 }

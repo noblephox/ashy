@@ -162,6 +162,26 @@ describe("widgets", () => {
     ).toEqual(["/bills/1"])
   })
 
+  it("an ItemList badge stands right after its title, a value at the row's end", () => {
+    render(
+      <ItemList
+        label="Servers"
+        items={[
+          {
+            key: "a",
+            icon: HomeIcon,
+            title: "office",
+            badge: <span>Expired</span>,
+            value: "3",
+          },
+        ]}
+      />
+    )
+    const badge = screen.getByText("Expired")
+    expect(badge.previousElementSibling?.textContent).toBe("office")
+    expect(badge.parentElement!.contains(screen.getByText("3"))).toBe(false)
+  })
+
   it("the quote carousel steps through and wraps around", async () => {
     render(
       <QuoteCarousel

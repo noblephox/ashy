@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button"
 import {
   SEGMENTED_ITEM,
   SEGMENTED_PILL,
+  SEGMENTED_SELECTED,
   SEGMENTED_TRACK,
 } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
@@ -28,7 +29,7 @@ describe("control family", () => {
     expect(clipped).toEqual([])
   })
 
-  it("the chosen part of a switch is a filter pill as high as its rail (review 9, fourth look 5)", () => {
+  it("the chosen part of a switch is a fill without a line, 2px inside its rail", () => {
     const outlined = tokens(buttonVariants({ variant: "outline" }))
     const [track, item, pill] = [
       SEGMENTED_TRACK,
@@ -36,13 +37,20 @@ describe("control family", () => {
       SEGMENTED_PILL,
     ].map(tokens)
     for (const token of ["h-8", "rounded-lg"])
-      for (const part of [outlined, track, item]) expect(part).toContain(token)
-    for (const token of ["rounded-lg", "border", "border-input"])
-      expect(pill).toContain(token)
-    // The rail has neither an outline nor room round what stands on it.
-    expect(
-      track.filter((c) => /^(p-|border|inset-ring|shadow)/.test(c))
-    ).toEqual([])
+      for (const part of [outlined, track]) expect(part).toContain(token)
+    // 32px less 2px on each side, and a 10px corner less the same 2px.
+    expect(track).toContain("p-0.5")
+    expect(item).toContain("h-7")
+    // Text of its own colour, brighter in Dark, or it would be too faint there.
+    expect(tokens(SEGMENTED_SELECTED)).toContain("text-segment-fg")
+    for (const part of [item, pill]) {
+      expect(part).toContain("rounded-md")
+      expect(part).toContain("border-transparent")
+      expect(part).not.toContain("border-input")
+    }
+    expect(track.filter((c) => /^(border|inset-ring|shadow)/.test(c))).toEqual(
+      []
+    )
   })
 
   it("a frameless button is lit over its whole size (fourth look 4)", () => {
@@ -130,7 +138,10 @@ describe("control family", () => {
       "ui/drawer",
     ]) {
       const footer = source(file).split(/data-slot="[a-z-]+-footer"/)[1]
-      expect(footer, file).toMatch(/bg-overlay-band p-\(--overlay-px\) /)
+      // A line and the quiet fill, as a card's foot.
+      expect(footer, file).toMatch(
+        /border-t (border-border )?bg-subtle p-\(--overlay-px\) /
+      )
     }
   })
 })

@@ -178,7 +178,7 @@ When creating a new project from the `noblephox/ashy` template:
 ## 4. CI Enforcement (`.github/workflows/release.yml`)
 
 GitHub Actions (free tier) validates every PR and `v*` tag push on `noblephox/ashy`:
-- `npm run palette:check` (verifies all generated palette rules R1–R23)
+- `npm run palette:check` (verifies all generated palette rules R1–R24)
 - `npm run typecheck`
 - `npm run lint`
 - `npm test`

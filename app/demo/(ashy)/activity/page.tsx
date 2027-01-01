@@ -1,5 +1,6 @@
 import { cookies } from "next/headers"
 
+import { activityScopes } from "@/app/demo/_lib/activity-scopes"
 import { ActivityScreen } from "@/app/demo/(ashy)/_components/activity-screen"
 import { serverDemoApi } from "@/app/demo/_lib/server-api"
 import { ACTIVITY_SORT_FIELDS } from "@/app/demo/_lib/store"
@@ -23,9 +24,7 @@ export default async function DemoActivityPage({
     const val = sp[key]
     return Array.isArray(val) ? val[0] : val
   }
-  const rawScope = one("scope")
-  const scope =
-    rawScope === "errors" || rawScope === "changes" ? rawScope : "all"
+  const scope = activityScopes(one("scope")).join(",")
   const rawUrlSize = one("pageSize") ? Number(one("pageSize")) : undefined
   const urlPageSize =
     rawUrlSize && Number.isFinite(rawUrlSize)
@@ -47,7 +46,7 @@ export default async function DemoActivityPage({
     q: q || undefined,
     severity: severity || undefined,
     actor: actor || undefined,
-    scope,
+    scope: scope || undefined,
     from: from || undefined,
     to: to || undefined,
     highImpact,

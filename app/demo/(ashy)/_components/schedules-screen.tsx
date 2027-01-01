@@ -436,13 +436,19 @@ export function SchedulesScreen({
         accessorKey: "region",
         header: "Region",
         meta: { width: "fit", priority: 2 },
-        cell: ({ row }) => <Tag mono>{row.original.region}</Tag>,
+        cell: ({ row }) => (
+          <span className="font-mono text-xs text-muted-foreground">
+            {row.original.region}
+          </span>
+        ),
       },
       {
         accessorKey: "kind",
         header: "Kind",
         meta: { width: "fit", priority: 3 },
-        cell: ({ row }) => <Tag>{row.original.kind}</Tag>,
+        cell: ({ row }) => (
+          <span className="text-muted-foreground">{row.original.kind}</span>
+        ),
       },
       {
         accessorKey: "cron",

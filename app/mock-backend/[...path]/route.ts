@@ -177,15 +177,12 @@ async function handle(
 
   if (resource === "activity" && !id && method === "GET") {
     const sp = request.nextUrl.searchParams
-    const rawScope = sp.get("scope")
-    const scope =
-      rawScope === "errors" || rawScope === "changes" ? rawScope : "all"
     return NextResponse.json(
       listActivity({
         q: sp.get("q") ?? undefined,
         severity: sp.get("severity") ?? undefined,
         actor: sp.get("actor") ?? undefined,
-        scope,
+        scope: sp.get("scope") ?? undefined,
         from: sp.get("from") ?? undefined,
         to: sp.get("to") ?? undefined,
         highImpact: sp.get("highImpact") === "1",

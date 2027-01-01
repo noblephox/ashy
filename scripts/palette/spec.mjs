@@ -54,14 +54,15 @@ export const HOLD = { l: 0.95, full: 0.0328, ramp: [0.65, 0.92] }
    primary/secondary hierarchy; Dark stays brighter because Dark popovers +
    labels stack higher). */
 export const CONTRAST = {
-  text: { light: [16.0, 14.0, 12.2], dark: [14.76, 13.4, 12.15] },
+  text: { light: [16.0, 14.0, 12.2], dark: [14.76, 14.2, 12.8] },
   // Light and Dark both maintain >= 1.55:1 primary-vs-muted hierarchy
   // while clearing 4.5:1 AA on every fill, popover, and status box (and 10%+ level steps).
   muted: { light: [8.6, 7.1, 6.2], dark: [9.03, 8.16, 7.38] },
   // Resting sidebar items, on Dark and on Light's night sidebar: a step under
   // `text`, so the current item stands out by its ink as well as its fill.
   nav: [11.2, 10.1, 9.05],
-  placeholder: [6, 4.6, 3.6],
+  // Dark's stand on popups and dialogs too, which are lighter than a card.
+  placeholder: { light: [6, 4.6, 3.6], dark: [6.4, 5.2, 4.2] },
   line: [1.62, 1.42, 1.28],
   control: [3, 2.25, 2.02],
 }
@@ -78,43 +79,68 @@ export const LADDER = {
   dark: [1.102, 1.094, 1.084],
 }
 
-/* Fills, as rung on LADDER (or [rung, tint weight] where a role defines its own
-   surface or ink vector: page, hover, label, popover, tooltip).
-     row       a hovered table row or clickable card: wide, strictly below quiet (1.5)
-     quiet     muted blocks, secondary buttons, read-only fields
+/* ── The three steps ───────────────────────────────────────────────────────
+   Every fill a thing can have is one of three contrasts off what it lies on,
+   as [crisp, balanced, soft]. There were nine, most of them 1.02 to 1.07 from
+   the next, which no eye tells apart, so outlines had to do their work. The
+   larger the area, the softer the step:
+     quiet   what is wide or only holds: a ticked option, a read-only
+             field, code
+     clear   what is small: a menu item or a button you point at, the
+             open page in the side menu, the empty part of a meter
+     strong  the one that is on among its neighbours: a pressed toggle, a
+             calendar range
+   Each stands clearly off the one before it (R24). Light's quiet stays between
+   the card and the page, or a lit row would be a hole in its card. */
+export const STEPS = {
+  light: {
+    quiet: [1.105, 1.1, 1.085],
+    clear: [1.275, 1.255, 1.225],
+    strong: [1.46, 1.42, 1.36],
+  },
+  dark: {
+    quiet: [1.2, 1.18, 1.165],
+    clear: [1.44, 1.4, 1.36],
+    strong: [1.71, 1.65, 1.58],
+  },
+}
+
+/* Fills: a step of STEPS, or for a ground its rung on LADDER; with a weight,
+   how much of the tint it takes.
      page      Light: airy tinted canvas below white cards; Dark: below the card (-1.44 / -1.735 / -1.89 rung by level)
-     table     Dark: full-width tables, a little below the card so rows of text sit calmer; Light: the card
-     popover   Dark: monotonic rung +1 above cards (0), closer to page/card yet cleanly lifted
-     tooltip   Dark: monotonic rung +2.5, above popovers (+1) while clearing AAA text
-     hover     anything small you point at (menu item, button)
-     label     tags, neutral badges: clear even on hovered table rows
-     selected  latched toggles, calendar ranges, and sidebar active/hover fills (`--sidebar-accent`)
+     table     Dark: full-width tables, a little below the card, so rows of text sit calmer under their lit head
+     popover   Dark: just above a card (0): its line and its shadow set it off, not its fill *(picked)*
+     tooltip   Dark: monotonic rung +2.5, above popovers while clearing AAA text
+     row       a hovered table row or clickable card, and a table's head: softer than quiet,
+               it is the widest of all and moves with the pointer *(picked)*
+     quiet     muted blocks, secondary buttons, read-only fields
+     hover     anything small you point at (menu item, button), and the open page in the side menu
+     label     labels you can press (a badge has a step of its own, `badgeStep`)
      empty     unfilled part of meters, progress bars, sliders
-     rail      Dark: the track of tabs and segmented switches, a step over quiet; Light: a label's
+     selected  latched toggles, calendar ranges
    Highlights always take the base, never the accent, in every mode. */
 export const FILLS = {
   light: {
-    row: 1.2,
-    quiet: 1.5,
     page: [2.2, 1.45],
-    hover: [3, 1.7],
-    label: [3.5, 0.85],
-    selected: 4,
-    empty: 5,
+    row: 1.2,
+    quiet: "quiet",
+    hover: ["clear", 1.7],
+    label: ["clear", 0.85],
+    empty: "clear",
+    selected: "strong",
   },
   dark: {
     page: [[1.44, 1.735, 1.89], 1],
     table: [[0.335, 0.42, 0.54], 1.1],
     sidebar: [0.83, 1.15],
-    row: 1.2,
-    quiet: 1.5,
-    popover: [1, 1.2],
-    hover: [2.5, 1.5],
-    selected: 3.45,
-    empty: 3,
-    rail: 2.25,
+    popover: [0.35, 1.2],
     tooltip: [2.5, 1.2],
-    label: [4.1, 1.6],
+    row: 1.2,
+    quiet: "quiet",
+    hover: ["clear", 1.5],
+    label: ["clear", 1.6],
+    empty: "clear",
+    selected: "strong",
   },
 }
 
@@ -144,26 +170,40 @@ export const OUTLINE = {
 export const DARK_CARD = { crisp: 0.214, balanced: 0.235, soft: 0.258 }
 
 /* Light's sidebar: the base's night colour. Its lightness by level and its tint,
-   capped so every stacked Night sub-surface stays <= 0.045 chroma (R20). Item fill is derived
-   from the night neutrals' selected step (rung 3.45) so contrast descends crisp -> soft. */
+   capped so every stacked Night sub-surface stays <= 0.045 chroma (R20). Item fill is
+   the night neutrals' clear step (`hover`), so contrast descends crisp -> soft. */
 export const NIGHT = {
   l: { crisp: 0.215, balanced: 0.235, soft: 0.265 },
   tint: [0.25, 0.72, 0.92],
   maxChroma: 0.032,
 }
 
-/* The resting wash of a control (input, select, outlined button) in Dark,
-   as a share of --wash; the states stack on it. Light's rest on the card. */
-export const CONTROL_REST = 0.095
+/* The resting wash of a Dark button, as a share of --wash: between quiet and
+   clear, as a badge, or it would be no stronger than the row it stands in.
+   Light's rests on the card's white. A field has none on a card (`FIELDS`). */
+export const CONTROL_REST = 0.12
 
-/* A neutral badge or tag, in both modes: its fill and its edge as shares of the
-   text colour, which its word wears at full strength. See-through, so it stands
-   as far off a lit row as off a resting one. `held`: a value that stands in a
-   control (a pick in a field), which has a fill of its own to stand off. */
-export const PILL = { fill: 0.09, line: 0.24 }
-export const PILL_HELD = { fill: 0.15, line: 0.31 }
-/* The edge of a status badge, as a share of its status ink: never weaker than a neutral one's. */
-export const STATUS_PILL_LINE = { light: 0.46, dark: 0.35 }
+/* The chosen part of a switch or tabs, as a share of the press ink over its
+   rail. It has no line, so its fill alone must tell it from the rail *(picked)*. */
+export const CHOSEN = { light: 0.13, dark: 0.22 }
+
+/* The wash of a Dark field on the page itself (search, filters): darker than a
+   button's, so what one types or picks in lies back *(picked)*. */
+export const PAGE_FIELD = 0.07
+
+/** A badge's fill off its card: halfway between quiet and clear. There can be a
+ *  dozen in a row, and at the clear step they were louder than the text beside
+ *  them; its soft edge does the rest. In a status box it stays clear. */
+export const badgeStep = (cls, i) =>
+  Math.max(1.172, Math.sqrt(STEPS[cls].quiet[i] * STEPS[cls].clear[i]))
+
+/* The edge of a neutral badge, as a share of its ink. Soft: it finishes the
+   shape, and stays well under the outline of what can be pressed. */
+export const PILL_LINE = 0.06
+
+/* The edge of a status badge, as a share of its status ink: as soft. In Light
+   it is stronger, or a badge is lost in a box of its own colour. */
+export const STATUS_PILL_LINE = { light: 0.46, dark: 0.1 }
 
 /* `--divider`: the hairline inside a card or between table rows, as a share of
    the separator's strength. A table head's own rule stays a full `--border`. */
@@ -198,6 +238,9 @@ export const ASH_FILL = { rest: 0.875, hover: 0.93 }
 export const ON_SURFACE = {
   "--control": ["--wash", "--control-a", "--control-ground"],
   "--chip": ["--wash", "--control-a", "--control-ground"],
+  // A field: on a card only its line, on the page a button's fill.
+  "--field": ["--wash", "--field-a", "--control-ground"],
+  "--field-hover": ["--press-ink", "--field-hover-a", "--control-ground"],
   "--state-hover": ["--wash", "--hover-a", null],
   "--state-selected": ["--press-ink", "--selected-a", null],
   "--control-hover": ["--press-ink", "--control-hover-a", "--control-ground"],
@@ -211,24 +254,23 @@ export const ON_SURFACE = {
   // A badge of a status: the same in Dark. In Light on white wherever it
   // stands: its colour over a tinted page goes brown.
   "--pill-ground": ["--card", "--clean-a", null],
-  "--warn-pill": ["--warn-ink", "--warn-a", "--pill-ground"],
-  "--info-pill": ["--info-ink", "--info-a", "--pill-ground"],
-  "--danger-pill": ["--danger-ink", "--danger-a", "--pill-ground"],
+  "--warn-pill": ["--warn-ink", "--warn-pill-a", "--pill-ground"],
+  "--info-pill": ["--info-ink", "--info-pill-a", "--pill-ground"],
+  "--danger-pill": ["--danger-ink", "--danger-pill-a", "--pill-ground"],
   "--press": ["--wash", "--press-a", "--table-hover"],
   "--muted": ["--wash", "--quiet-a", "--surface"],
   "--secondary": ["--wash", "--quiet-a", "--surface"],
   "--secondary-hover": ["--wash", "--again-a", "--secondary"],
   "--control-readonly": ["--wash", "--readonly-a", "--surface"],
   "--overlay-band": ["--overlay-band-ink", "--overlay-band-a", "--surface"],
-  // Tabs and Segmented: a rail, and on it the chosen part, white in Light and
-  // lit in Dark. Solid: what stands in one is laid on it.
+  // Tabs and Segmented: a rail, and in it the chosen part (`CHOSEN`).
   "--segment-track": ["--wash", "--rail-a", "--surface"],
-  "--segment-ground": ["--card", "--clean-a", "--segment-track"],
-  "--segment-pill": ["--press-ink", "--segment-a", "--segment-ground"],
+  "--segment-pill": ["--press-ink", "--segment-a", "--segment-track"],
   "--label": ["--label-ink", "--label-a", "--surface"],
   "--label-hover": ["--wash", "--again-a", "--label"],
-  // The empty part of a meter, a slider, a progress bar.
-  "--track": ["--wash", "--track-a", "--surface"],
+  // The empty part of a meter, a slider, a progress bar: see-through, so it
+  // stands off a lit row as off a resting one.
+  "--track": ["--wash", "--track-a", null],
   "--skeleton": ["--wash", "--quiet-a", null],
   "--heat-empty": ["--wash", "--quiet-a", "--card"],
   "--code-highlight": ["--wash", "--quiet-a", null],
@@ -284,6 +326,17 @@ export const CONTROLS = [
   ':is(.bg-control, .bg-control-set, .bg-chip):not([data-slot="code-editor"], [data-slot="item"]) > *',
   ".on-control",
 ]
+/** What one types or picks in. On a card, in a table and in a popup it wears
+ *  --field for --control: a line alone says "write here", a line and a fill
+ *  "press here". */
+export const FIELDS =
+  ':is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"], [data-slot="select-trigger"], [data-slot="number-field"], [data-slot="date-field"], [data-slot="date-range-field"], [data-slot="combobox-chips"], [data-slot="code-editor"], [data-slot="filter-field"], [data-slot="filter-toggle"], [data-slot="filter-chip"])'
+/** An option to tick, as wide as its card. */
+export const CHOICES = '[data-slot="field-label"]:has(> [data-slot="field"])'
+/** While it is off it has no line but a faint box: this much of the quiet step
+ *  that it takes when it is on, and more, yet never all of it, under the
+ *  pointer, or it would look ticked. */
+export const CHOICE_OFF = { rest: 45, hover: 72 }
 /** In Light, a label on the page takes this much of its share there: the full
  *  one looks dirty beside the status badges. */
 export const STILL_ON_PAGE = 0.65

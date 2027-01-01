@@ -490,8 +490,10 @@ describe("theme colours", () => {
         "--placeholder",
         "--input",
       ]) {
+        // Crisp's text in Dark is at the glare limit on the page (R2), so the next is closer.
+        const capped = mode === "dark" && name === "--foreground"
         expect(at("crisp", name), name).toBeGreaterThan(
-          at("balanced", name) * 1.1
+          at("balanced", name) * (capped ? 1.03 : 1.1)
         )
         expect(at("balanced", name), name).toBeGreaterThan(
           at("soft", name) * 1.1
@@ -501,7 +503,7 @@ describe("theme colours", () => {
   )
 
   it.each(MODES.flatMap((mode) => THEME_IDS.map((id) => [mode, id] as const)))(
-    "%s %s: no selection fill on rows or choice cards (checkbox/outline carries selection)",
+    "%s %s: no selection fill on rows: the checkbox says it",
     (mode, id) => {
       const token = tokensOf(id, mode)
       expect(() => token("--table-selected")).toThrow()

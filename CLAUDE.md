@@ -20,7 +20,7 @@ says **ready**. Without that, say "not aligned yet", not "done".
 - **[docs/DESIGN_GUIDELINES.md](./docs/DESIGN_GUIDELINES.md)** — Typography, fonts, sizes,
   buttons, labels, badges, tables, forms, states, motion, and accessibility rules.
 - **[docs/COLOR.md](./docs/COLOR.md)** & **[.agents/skills/ashy-color/SKILL.md](./.agents/skills/ashy-color/SKILL.md)** —
-  The colour rulebook (strict rules R1–R23, tunable knobs, never-list) and the colour designer
+  The colour rulebook (strict rules R1–R24, tunable knobs, never-list) and the colour designer
   skill. The palette is generated from `scripts/palette/spec.mjs` (`npm run palette`); never
   edit `app/themes.css` by hand.
 - **[docs/THEMES.md](./docs/THEMES.md)** — The theme axes (contrast level, base, accent, light/dark)

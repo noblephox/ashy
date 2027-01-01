@@ -485,7 +485,9 @@ export function LiveStreamScreen({
           width: "w-24",
           priority: 4,
         },
-        cell: ({ row }) => <Tag mono>{row.original.region}</Tag>,
+        cell: ({ row }) => (
+          <span className="font-mono text-xs text-muted-foreground">{row.original.region}</span>
+        ),
       },
       {
         accessorKey: "code",

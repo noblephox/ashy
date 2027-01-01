@@ -90,6 +90,40 @@ describe("SortableList", () => {
     expect(outside).toHaveBeenCalledOnce()
   })
 
+  it("one row has no handle and keeps no room for one", () => {
+    const list = (items: string[]) => (
+      <SortableList
+        label="Paths"
+        items={items}
+        itemKey={(item) => item}
+        itemLabel={(item) => item}
+        onReorder={() => {}}
+        last={<span>others</span>}
+      >
+        {(item) => <span>{item}</span>}
+      </SortableList>
+    )
+    const { container, rerender } = render(list(["/a"]))
+    const rows = () => [...container.querySelectorAll("li")].map((row) => row.children.length)
+    expect(rows()).toEqual([1, 1])
+    // Nothing moves on arrival; every row glides when the room opens or closes.
+    const animate = vi.fn(() => ({ pause() {}, play() {} }))
+    Element.prototype.animate = animate as unknown as Element["animate"]
+    rerender(list(["/a", "/b"]))
+    expect(rows()).toEqual([2, 2, 2])
+    const from = () =>
+      (animate.mock.calls as unknown as [Keyframe[]][]).flatMap(
+        ([[first]]) => first.marginLeft ?? []
+      )
+    expect(from()).toEqual(["-32px", "-32px", "-32px"])
+    animate.mockClear()
+    rerender(list(["/a", "/b", "/c"]))
+    expect(animate).not.toHaveBeenCalled()
+    rerender(list(["/a"]))
+    expect(from()).toEqual(["32px", "32px"])
+    Reflect.deleteProperty(Element.prototype, "animate")
+  })
+
   it("the last row has no handle and stays last", () => {
     render(<Rules />)
     const rows = screen.getAllByRole("listitem")

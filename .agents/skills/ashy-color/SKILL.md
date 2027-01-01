@@ -20,7 +20,7 @@ accent?"), never "which of these three blues do you like?". (Exception: when
 running inside `.agents/skills/ashy-iterate`, `ashy-iterate`'s `/studio`
 multi-option flow governs `better-option` design explorations.)
 
-The rulebook is `docs/COLOR.md`. Read it before any change. Rule ids (R1–R23)
+The rulebook is `docs/COLOR.md`. Read it before any change. Rule ids (R1–R24)
 there are the same ids `npm run palette:check` prints.
 
 ## 1. Classify the request
@@ -29,9 +29,9 @@ there are the same ids `npm run palette:check` prints.
 |---|---|
 | A screen looks too busy, loud, flat, low-contrast | the screen's token use (§3), almost never the palette |
 | A colour of a button, tick, switch, or focus ring | buttons, ticks & switches: the accent in `scripts/palette/spec.mjs` (`--primary-edge` = `--primary`, `--primary-knob` = `--primary-foreground`); keyboard focus rings (`--ring` = `var(--muted-foreground)`, `--halo` / `--halo-field`) are neutral across all accents (`CONTRAST.muted` + `app/kit.css`) |
-| The overall darkness, tint, "too purple/grey/black" | `TINT` (how coloured each level is), `LADDER` & `FILLS` (per-level geometric contrast step and monotonic rungs: `row` 1.2, Dark `page` -1.735 and `table` -0.42 at balanced, Dark `popover` 1, Dark `tooltip` 2.5), `STILL_ON_PAGE` (Light page damping for static labels/tracks), `DARK_CARD`, Dark `34%` `--overlay-band` recessed wash |
+| The overall darkness, tint, "too purple/grey/black" | `TINT` (how coloured each level is), `LADDER` & `FILLS` (per-level geometric contrast step and the rungs of the grounds: Dark `page` -1.735 at balanced, Dark `popover` 1, Dark `tooltip` 2.5), `STILL_ON_PAGE` (Light page damping for static labels), `DARK_CARD`, Dark `34%` `--overlay-band` recessed wash |
 | Status colours (ok/warn/info/danger), chart greys, heat | `STATUS_*`, `CHART_INK`, `HEAT_INK` in `scripts/palette/spec.mjs` (green `text-ok-icon` copy ticks ONLY on neutral buttons over neutral surfaces; `text-current` on colored/status buttons & inside status frames) |
-| A hover or pressed fill: too strong, weak, grey or muddy | `LADDER` & `FILLS` (its rung and tint weight), `ON_SURFACE` (which role a fill takes, unified `bg-table-hover` for rows & clickable cards, `--press` via `--press-a`, rounded bordered neutral pills `bg-pill` / `--pill-bg` with `border-pill-line bg-clip-border text-foreground`; `PILL`, and `PILL_HELD` for a value in a field), and container propagation in `SURFACES` / `FILL_SURFACES` / `CONTROLS` |
+| A hover or pressed fill: too strong, weak, grey or muddy | `STEPS` (the three fills) & `FILLS` (which step a role takes, and its tint weight), `ON_SURFACE` (which role a fill takes, unified `bg-table-hover` for rows & clickable cards, `--press` via `--press-a`, rounded bordered neutral pills `bg-pill` / `--pill-bg` with `border-pill-line bg-clip-border text-foreground`; `badgeStep` is their fill, `PILL_LINE` / `STATUS_PILL_LINE` their line), and container propagation in `SURFACES` / `FILL_SURFACES` / `CONTROLS` |
 | An outline or text: too strong, weak or grey | `CONTRAST` by level (`fg/mut >= 1.55:1` R1); `WEIGHT`, `OUTLINE` (`set: 1.3`, `box: [4.2, 3.3, 2.85]`) |
 | A sidebar | the mode (Light night, Dark rung `-0.83`); always the base's hue; Light's is `NIGHT` (`tint[0] = 0.25`, `maxChroma = 0.032`) in the spec and propagates via `[data-slot="sidebar-inner"]` / `[data-sidebar-surface]` |
 | Skeletons, scrollbars, code colours, shadows | `app/kit.css` (hand-set; recipes in `docs/COLOR.md` §1) |

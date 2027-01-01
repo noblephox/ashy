@@ -419,6 +419,16 @@ describe("generic workspace demo store", () => {
         (e) => e.severity === "danger" || e.severity === "warn"
       )
     ).toBe(true)
+    // Several picks mean any of them, and an unknown one means nothing.
+    const total = (scope?: string) => listActivity({ scope }).total
+    expect(total("errors,changes")).toBeGreaterThanOrEqual(
+      Math.max(total("errors"), total("changes"))
+    )
+    for (const odd of ["all", "__proto__", "toString"])
+      expect(total(odd), odd).toBe(total())
+    expect(total("errors,changes")).toBeLessThanOrEqual(
+      total("errors") + total("changes")
+    )
   })
   it("writes stamp the demo clock, so a fresh change reads 'just now'", () => {
     const at = Date.parse(demoNow())

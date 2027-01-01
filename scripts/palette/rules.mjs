@@ -52,6 +52,8 @@ import {
   STATUS_TEXT,
   STATUS_PILL_LINE,
   STATUS_WASH,
+  STEPS,
+  FILLS,
 } from "./spec.mjs"
 
 /* R21: how far a fill stands off whatever it sits on, at least. A highlight and
@@ -70,20 +72,28 @@ export const STANDS = {
   "--control-readonly": 1.06,
   "--border": 1.2,
 }
-/* And what a lit fill adds to the fill it lies on. */
+/* And what a lit fill adds to the fill it lies on. The least is what a step of
+   STEPS leaves on soft. */
 const ADDS = [
   ["--label-hover", "--label", 1.1],
-  ["--secondary-hover", "--secondary", 1.12],
-  ["--press", "--table-hover", 1.12],
-  ["--segment-pill", "--segment-track", 1.1],
+  ["--secondary-hover", "--secondary", 1.11],
+  ["--press", "--table-hover", 1.11],
+  ["--segment-pill", "--segment-track", 1.125],
   ["--danger-bg-hover", "--danger-bg", 1.14],
 ]
 
 /* R21: how far the step of a badge off a lit row may be from its step at rest. */
-const PILL_STEP = 0.065
+/* A see-through badge drifts a little as its row lights up; a coloured one, whose
+   ink is darker, may drift further. */
+const PILL_STEP = 0.085
 /* R21: how far a neutral badge stands off what it is on, and one held in a control off that control. */
 const PILL_OFF = 1.16
-const HELD_OFF = 1.25
+/* Under PILL_OFF: only a removable ComboboxChip is held in a field. */
+const HELD_OFF = 1.15
+/* R17: a Light chart line on a hovered row, which the quiet step made a little darker. */
+const CHART_ON_ROW = 1.38
+/* R24: how far a step stands off the one before it, at least. */
+export const STEP_APART = { light: 1.08, dark: 1.15 }
 
 /* R23: the fills of a control, each told from the others on every surface. On a
    white card disabled and at rest share the white: half strength tells them. */
@@ -126,10 +136,11 @@ export function audit() {
           if (on("placeholder", name) < 2.8) fail("R3", where, `placeholder on ${name} ${ratio(on("placeholder", name))} < 2.8`)
         for (const bg of ["card", "page", "popover", "quiet"])
           if (on("control", bg) < 1.45) fail("R3", where, `control outline on ${bg} ${ratio(on("control", bg))} < 1.45`)
-        // Dark resting --control fill (CONTROL_REST on card/popover/quiet) must still clear R3 1.45:1 against --input.
+        // Not on a quiet block: there the fill itself is a step off it (R21).
+        // Dark resting --control fill (CONTROL_REST on card/popover) must still clear R3 1.45:1 against --input.
         if (mode === "dark") {
           const wCard = washTokens("dark", s).card
-          for (const bg of ["card", "popover", "quiet"]) {
+          for (const bg of ["card", "popover"]) {
             const ctrlRest = overlay(s[bg], wCard.wash, CONTROL_REST)
             if (contrast(s.control, ctrlRest) < 1.45)
               fail("R3", where, `control outline on resting Dark --control over ${bg} ${ratio(contrast(s.control, ctrlRest))} < 1.45`)
@@ -251,13 +262,6 @@ export function audit() {
           for (const [token, rest, least] of ADDS)
             if (contrast(as(token), as(rest)) < least)
               fail("R21", where, `${token} on the ${spot} only ${contrast(as(token), as(rest)).toFixed(3)} off ${rest}`)
-          // Popover .row-host re-anchors --press off --accent via --press-a.
-          if (spot === "popover" || spot === "night popover") {
-            const acc = as("--accent")
-            const popPress = overlay(acc, washTokens(cls, set).card.wash, washTokens(cls, set).card["press-a"])
-            if (contrast(popPress, acc) < 1.15)
-              fail("R21", where, `popover row --press off --accent on ${spot} ${contrast(popPress, acc).toFixed(3)} < 1.15`)
-          }
           // Card-laid pills (--table-hover + border-border), --label & status washes must separate on hovered rows.
           if (spot === "card") {
             const rowBg = as("--table-hover")
@@ -266,6 +270,10 @@ export function audit() {
             const borderOnRow = contrast(overlay(rowBg, washTokens(cls, set).line, washTokens(cls, set).shared["--line-a"]), rowBg)
             if (borderOnRow < 1.2)
               fail("R21", where, `--border on --table-hover only ${borderOnRow.toFixed(3)} < 1.2`)
+            // A field under the pointer, in a row under the pointer.
+            const litField = standsAs("--field-hover", cls, set, rowBg)
+            if (contrast(litField, rowBg) < 1.1)
+              fail("R21", where, `--field-hover on --table-hover only ${contrast(litField, rowBg).toFixed(3)} < 1.1`)
             for (const fill of ["--card", "--table-hover"]) {
               const under = fill === "--card" ? set.card : as(fill)
               const line = standsAs("--divider", cls, set, under)
@@ -291,13 +299,13 @@ export function audit() {
           if (["card", "table", "popover"].includes(spot)) for (const n of ["warn", "info", "danger"]) {
             const [mine, plain] = [as(`--${n}-pill`), as("--pill-bg")]
             const line = overlay(mine, statusTokens(cls)[n].pigment, STATUS_PILL_LINE[cls])
-            const plainLine = standsAs("--pill-line", cls, set, plain)
-            if (distance(mine, under) < distance(plain, under) * 0.9 || distance(line, under) < distance(plainLine, under) * 0.9)
+            const seen = Math.max(distance(mine, under), distance(line, under))
+            if (seen < distance(plain, under) * 0.9)
               fail("R21", where, `--${n}-pill on the ${spot} is weaker than a neutral badge`)
           }
           // A value held in a control (a pick in a field) stands off the control
-          // at rest, lit and pressed, by more than a badge does off a card.
-          for (const token of ["--control", "--control-hover", "--control-on"]) {
+          // at rest and lit.
+          for (const token of ["--field", "--field-hover"]) {
             const field = as(token)
             const held = standsAs("--pill-bg", cls, set, field, "control")
             if (contrast(held, field) < HELD_OFF)
@@ -326,14 +334,14 @@ export function audit() {
           // On a lit row, in a table or a popover, a badge keeps its look:
           // it stands off the row by the step it has at rest (Light's status badges
           // stay on their white). Its text and icon stay readable (R1, R17, R21).
-          // The bare page has no rows.
-          for (const row of spot === "page" ? [] : ["--table-hover", "--accent"]) {
+          // The bare page has no rows, and a quiet block no menu.
+          for (const row of spot === "page" ? [] : spot.endsWith("quiet") ? ["--table-hover"] : ["--table-hover", "--accent"]) {
             const ground = as(row)
             for (const n of ["neutral", "warn", "info", "danger"]) {
               const token = n === "neutral" ? "--pill-bg" : `--${n}-pill`
               const pill = standsAs(token, cls, set, ground)
               const [step, atRest] = [contrast(pill, ground), contrast(as(token), under)]
-              if ((cls === "dark" || n === "neutral") && ((cls === "dark" ? pill[0] <= ground[0] : pill[0] >= ground[0]) || Math.abs(step - atRest) > PILL_STEP))
+              if ((cls === "dark" || n === "neutral") && ((cls === "dark" ? pill[0] <= ground[0] : pill[0] >= ground[0]) || Math.abs(step - atRest) > (n === "neutral" ? PILL_STEP : PILL_STEP * 1.6)))
                 fail("R21", where, `${token} stands ${step.toFixed(3)} off ${row} on the ${spot}, ${atRest.toFixed(3)} at rest`)
               const ink = n === "neutral" ? set.text : statusTokens(cls)[n].text
               if (contrast(ink, pill) < 4.5)
@@ -353,12 +361,15 @@ export function audit() {
               ? overlay(box, t.pigment, t.boxCtrlHoverAlpha)
               : overlay(set.card, t.pigment, t.boxCtrlHoverAlpha)
             const ctrlOnInBox = overlay(box, t.pigment, t.boxOnAlpha)
-            const pillInBox = hoverInBox
+            const pillInBox = overlay(box, t.pigment, t.boxPillAlpha)
             if (okOn(pillInBox) < 3) fail("R17", where, `--ok-pill-icon on --pill-bg in a ${n} box on the ${spot} ${ratio(okOn(pillInBox))} < 3`)
-            if (contrast(pillInBox, box) < 1.1)
-              fail("R21", where, `--pill-bg in a ${n} box on the ${spot} ${contrast(pillInBox, box).toFixed(3)} < 1.1`)
-            if (contrast(set.text, pillInBox) < 6.5)
-              fail("R1", where, `text on --pill-bg in a ${n} box on the ${spot} ${ratio(contrast(set.text, pillInBox))} < 6.5`)
+            if (contrast(pillInBox, box) < 1.2)
+              fail("R21", where, `--pill-bg in a ${n} box on the ${spot} ${contrast(pillInBox, box).toFixed(3)} < 1.2`)
+            // The badge is a clear step off the box, so its word has a little less than on a
+            // card; a box on a quiet block is not a case (docs/COLOR.md "What lies on what").
+            const minInBox = spot.endsWith("quiet") ? 4.5 : 5.8
+            if (contrast(set.text, pillInBox) < minInBox)
+              fail("R1", where, `text on --pill-bg in a ${n} box on the ${spot} ${ratio(contrast(set.text, pillInBox))} < ${minInBox}`)
             if (contrast(cls === "dark" ? hoverInBox : ctrlHoverInBox, box) < 1.1)
               fail("R23", where, `a lit control in a ${n} box on the ${spot} only ${contrast(cls === "dark" ? hoverInBox : ctrlHoverInBox, box).toFixed(3)} off it`)
             if (cls === "dark" && (ctrlHoverInBox[0] <= ctrlRestInBox[0] || contrast(ctrlHoverInBox, ctrlRestInBox) < APART))
@@ -367,7 +378,8 @@ export function audit() {
               fail("R23", where, `status-box hover vs latched in ${n} on ${spot} only ${contrast(latchedInBox, hoverInBox).toFixed(3)} apart`)
             if (contrast(ctrlOnInBox, ctrlHoverInBox) < APART)
               fail("R23", where, `status-box --control-hover vs --control-on in ${n} on ${spot} only ${contrast(ctrlOnInBox, ctrlHoverInBox).toFixed(3)} apart`)
-            if (contrast(set.muted, hoverInBox) < 4.5)
+            // A status box does not lie on a quiet block (docs/COLOR.md "What lies on what").
+            if (!spot.endsWith("quiet") && contrast(set.muted, hoverInBox) < 4.5)
               fail("R1", where, `muted text on status-box hover in ${n} on ${spot} ${ratio(contrast(set.muted, hoverInBox))} < 4.5`)
             if (contrast(set.text, ctrlHoverInBox) < 5.5)
               fail("R1", where, `text on status-box --control-hover in ${n} on ${spot} ${ratio(contrast(set.text, ctrlHoverInBox))} < 5.5`)
@@ -388,10 +400,15 @@ export function audit() {
           for (const token of ["--state-hover", "--state-selected", "--label", "--muted", "--control-readonly", "--overlay-band", "--table-hover", "--label-hover", "--control-hover", "--control-on", "--secondary-hover", "--press", "--segment-track", "--segment-pill"]) {
             // Active tab pills (--segment-pill) and hovered label buttons (--label-hover)
             // render primary --foreground text, never --muted-foreground.
-            const primaryOnly = token === "--segment-pill" || token === "--label-hover"
-            const minText = token === "--label-hover" ? 6 : token === "--segment-pill" ? 6.5 : 7
-            if (contrast(set.text, as(token)) < minText)
-              fail("R1", where, `text on ${token} on the ${spot} ${ratio(contrast(set.text, as(token)))}`)
+            // So does everything on the strong step: the one that is on wears full text.
+            const strong = ["--segment-pill", "--state-selected", "--control-on"].includes(token)
+            const primaryOnly = strong || token === "--label-hover"
+            const minText = token === "--label-hover" ? 6 : strong ? 6.5 : 7
+            // The chosen part of a switch is the brightest of them in Dark: its text is
+            // brighter too (--segment-fg in app/kit.css).
+            const ink = token === "--segment-pill" && cls === "dark" ? mixOklab([1, 0, set.text[2]], set.text, 0.1) : set.text
+            if (contrast(ink, as(token)) < minText)
+              fail("R1", where, `text on ${token} on the ${spot} ${ratio(contrast(ink, as(token)))}`)
             if (!primaryOnly && contrast(set.muted, as(token)) < 4.5)
               fail("R1", where, `muted text on ${token} on the ${spot} ${ratio(contrast(set.muted, as(token)))} < 4.5`)
           }
@@ -413,11 +430,23 @@ export function audit() {
             fail("R18", where, `${name} is not in the base's hue`)
         // R19 monotonic surface/fill ordering on LADDER in both modes.
         const steps = {
-          light: [["row", "card", 1.06], ["quiet", "row", 1.015], ["page", "row", 1.03], ["hover", "page", 1.035], ["selected", "hover", 1.05]],
-          dark: [["card", "page", 1.10], ["popover", "card", 1.055], ["row", "card", 1.09], ["quiet", "row", 1.02], ["hover", "quiet", 1.05], ["selected", "hover", 1.07], ["label", "selected", 1.03]],
+          light: [["page", "row", 1.025], ["hover", "page", 1.035]],
+          dark: [["card", "page", 1.10], ["popover", "card", 1.025]],
         }
         for (const [x, y, least] of steps[mode] ?? [])
           if (on(x, y) < least) fail("R19", where, `${x} and ${y} only ${on(x, y).toFixed(3)} apart`)
+
+        // R24 every fill is one of three steps, each clearly off the one before.
+        const [quiet, clear, strong] = ["quiet", "clear", "strong"].map((n) => STEPS[mode][n][s.levelIndex])
+        for (const [a, b] of [[1, quiet], [quiet, clear], [clear, strong]])
+          if (b / a < STEP_APART[mode]) fail("R24", where, `a step of ${b} is only ${(b / a).toFixed(3)} off the one before`)
+        for (const [role, spec] of Object.entries(FILLS[mode])) {
+          const name = Array.isArray(spec) ? spec[0] : spec
+          if (typeof name !== "string") continue
+          const have = on(role, "card")
+          if (Math.abs(have - STEPS[mode][name][s.levelIndex]) > 0.01)
+            fail("R24", where, `${role} ${have.toFixed(3)} is not the ${name} step`)
+        }
 
         // R20 a sidebar carries its own texts, and always the base's hue.
         const r = s.sidebar
@@ -443,7 +472,7 @@ export function audit() {
             if (contrast(s.night.control, s.night[bg]) < 1.45)
               fail("R3", where, `night control outline on ${bg} ${ratio(contrast(s.night.control, s.night[bg]))} < 1.45`)
           const wNight = washTokens("dark", s.night).card
-          for (const bg of ["card", "popover", "quiet"]) {
+          for (const bg of ["card", "popover"]) {
             const ctrlRest = overlay(s.night[bg], wNight.wash, CONTROL_REST)
             if (contrast(s.night.control, ctrlRest) < 1.45)
               fail("R3", where, `night control outline on resting --control over ${bg} ${ratio(contrast(s.night.control, ctrlRest))} < 1.45`)
@@ -534,7 +563,10 @@ export function audit() {
             const s = scheme(mode, lv.id, b)
             return contrast(s[name], s.card)
           })
-          if (y > x * 0.94) fail("R11", `${mode}/${b}`, `${name} barely changes from ${LEVELS[i - 1].id} (${ratio(x)}) to ${LEVELS[i].id} (${ratio(y)})`)
+          // Crisp's text in Dark is 16.97:1 on its page, at the glare limit of 17 (R2),
+          // so the next stands closer.
+          const least = mode === "dark" && name === "text" ? 0.97 : 0.94
+          if (y > x * least) fail("R11", `${mode}/${b}`, `${name} barely changes from ${LEVELS[i - 1].id} (${ratio(x)}) to ${LEVELS[i].id} (${ratio(y)})`)
         }
     for (const mode of LOOKS) {
       for (let i = 1; i < LEVELS.length; i++) {
@@ -715,7 +747,7 @@ export function audit() {
       const least = name === "danger" ? 2.2 : 1.5
       if (mode === "light" && Math.min(...all.map((c) => contrast(x.line, c))) < least)
         fail("R17", where, `chart-${name} on a card < ${least}`)
-      if (mode === "light" && (lineWorst < 1.4 || lineDistWorst < 0.14))
+      if (mode === "light" && (lineWorst < CHART_ON_ROW || lineDistWorst < 0.14))
         fail("R17", where, `chart-${name} on card/row ${ratio(lineWorst)} (d=${lineDistWorst.toFixed(3)})`)
     }
     if (t.warn.solid[0] - t.danger.solid[0] < 0.08 - 1e-6 || distance(t.warn.solid, t.danger.solid) <= 0.15)

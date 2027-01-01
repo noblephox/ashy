@@ -33,7 +33,7 @@ export const ACTIVITY_FILTER_DEFAULTS = {
   q: "",
   severity: "",
   actor: "",
-  scope: "all",
+  scope: "",
   from: "",
   to: "",
   highImpact: "",

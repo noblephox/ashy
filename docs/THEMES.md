@@ -104,7 +104,7 @@ Follow [COLOR.md](./COLOR.md) §7 (or ask an agent to use the `ashy-color` skill
 # edit scripts/palette/spec.mjs, then:
 npm run palette          # regenerates; refuses and lists any broken rule
 npm run palette:check    # rules + generated files up to date (CI)
-npm test                 # tests/theme-colours.test.ts (R1–R23 incl. R22) + tests/color-docs.test.ts
+npm test                 # tests/theme-colours.test.ts (R1–R24 incl. R22) + tests/color-docs.test.ts
 ```
 
 `lib/themes.ts` reads ids, labels and swatches from the generated `lib/palette.generated.ts`, so

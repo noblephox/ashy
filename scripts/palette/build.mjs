@@ -25,11 +25,12 @@ import {
   STATUS_TEXT_STEP,
   STATUS_WASH,
   STATUS_BOX_STEPS,
+  CHOSEN,
   CONTROL_REST,
-  PILL,
-  PILL_HELD,
+  PAGE_FIELD,
   DIVIDER,
   INNER_LINE,
+  PILL_LINE,
   ACCENT_STEP,
   ACCENT_DARK_LIFT,
   ACCENT_HOVER_STEP,
@@ -37,6 +38,8 @@ import {
   ON_SURFACE,
   STATUS_LABEL,
   STILL_ON_PAGE,
+  STEPS,
+  badgeStep,
   DANGER_HOVER,
   DANGER_BUTTON_EDGE,
 } from "./spec.mjs"
@@ -386,8 +389,13 @@ function solveStatuses(mode) {
       while (alpha < 0.5 && contrast(overlay(graphite, pigment, alpha), graphite) < STATUS_WASH[mode])
         alpha += 0.0025
       const wash = overlay(graphite, pigment, alpha)
+      // A badge of a status, as a neutral one: Dark's stands off by the badge's
+      // step; Light's is the wash, and its line does the rest.
+      const pillAlpha = mode === "dark" ? shareFor(pigment, graphite, badgeStep("dark", 1)) : alpha
       // Calibrated interactive shares inside status boxes (Alert / ErrorState).
       const boxHoverAlpha = shareFor(pigment, wash, steps.hover)
+      // A neutral badge in the box: the clear step, or it is lost on the colour.
+      const boxPillAlpha = shareFor(pigment, wash, STEPS[mode].clear[1])
       const boxSelectedAlpha = shareFor(pigment, wash, steps.selected)
       let boxCtrlHoverAlpha
       let boxOnAlpha
@@ -472,7 +480,9 @@ function solveStatuses(mode) {
           solid,
           text,
           alpha,
+          pillAlpha,
           boxHoverAlpha,
+          boxPillAlpha,
           boxCtrlHoverAlpha,
           boxSelectedAlpha,
           boxOnAlpha,
@@ -548,7 +558,7 @@ function iconInks(mode, name, h, solid) {
 
 /* The inks and shares a fill is laid from differ by what it stands on: one
    set for cards and everything on them, one for the page (ON names below). */
-export const ON = ["wash", "label-ink", "press-ink", "pill-ink", "row-a", "pill-bg-a", "pill-line-a", "quiet-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "rail-a", "segment-a", "readonly-a", "overlay-band-a"]
+export const ON = ["wash", "label-ink", "press-ink", "pill-ink", "row-a", "pill-bg-a", "pill-line-a", "quiet-a", "label-a", "hover-a", "again-a", "press-a", "track-a", "selected-a", "field-a", "field-hover-a", "control-hover-a", "quiet-control-hover-a", "control-selected-a", "rail-a", "segment-a", "readonly-a", "overlay-band-a"]
 
 const washed = new WeakMap()
 /** The inks and shares of a set of neutrals (spec ON_SURFACE). */
@@ -567,37 +577,39 @@ function solveWash(cls, s) {
     "press-ink": w.ink,
     "row-a": w.row,
     "pill-ink": s.text,
-    "pill-bg-a": PILL.fill,
-    "pill-line-a": PILL.line,
+    "pill-bg-a": w.pill,
+    "pill-line-a": PILL_LINE,
     "quiet-a": w.quiet,
     "label-a": w.label,
     "hover-a": w.hover,
-    "again-a": w.hover,
-    "press-a": dark ? w.selected : w.hover * 1.18,
+    "again-a": w.next,
+    "press-a": w.next,
     "track-a": w.empty,
     "selected-a": w.selected,
-    "control-hover-a": stack(rest, w.hover),
-    "quiet-control-hover-a": dark ? stack(rest, w.hover) : w.quietLit,
-    "control-selected-a": stack(rest, w.selected),
-    // The rail of tabs is a label's step in Light, so white stands on it; a step over a quiet block in Dark.
-    "rail-a": dark ? w.rail : w.label,
-    // One hover step on the rail: any stronger and the chosen tab hides its own outline.
-    "segment-a": dark ? w.hover : 0,
+    "field-a": 0,
+    // Light's quiet step is what a lit row or block has: a field in one goes past it.
+    "field-hover-a": dark ? w.quiet : w.hover,
+    "control-hover-a": w.hover,
+    "quiet-control-hover-a": dark ? w.hover : w.quietLit,
+    "control-selected-a": w.selected,
+    // The rail of a switch is as strong as the button beside it; on Light's white
+    // card it takes the clear step.
+    "rail-a": dark ? rest : w.empty,
+    "segment-a": CHOSEN[cls],
     // Read-only fields and CodeBlock take the full quiet fill in every mode;
-    // popup footers (--overlay-band) take quiet wash in Light and a subtle recessed
-    // step toward --background in Dark (~1.06-1.08:1 off --popover) so footers and
-    // calendar rails frame cleanly while preserving button/text contrast.
+    // the rail beside a calendar (--overlay-band) takes the quiet wash in Light and a
+    // recessed step toward --background in Dark (~1.1:1 off --popover).
     "readonly-a": w.quiet,
     "overlay-band-a": dark ? 0.34 : w.quiet,
   }
   // A lit control goes past the pale page, quiet blocks, page-laid quiet blocks, and labels too, or it blends/inverts.
   const page = dark
-    ? card
+    ? { ...card, "field-a": PAGE_FIELD, "field-hover-a": w.hover }
     : {
         ...card,
+        "field-hover-a": w.pageLit,
+        "rail-a": w.quiet,
         "label-a": w.label * STILL_ON_PAGE,
-        "rail-a": w.label * STILL_ON_PAGE,
-        "press-a": w.hover,
         "control-hover-a": w.pageLit,
         "quiet-control-hover-a": w.pageQuietLit,
       }
@@ -636,6 +648,7 @@ function paints(cls, s) {
     const dangerHover = typeof DANGER_HOVER === "number" ? DANGER_HOVER : DANGER_HOVER[cls]
     same[`--${n}-ink`] = x.pigment
     same[`--${n}-a`] = x.alpha
+    same[`--${n}-pill-a`] = x.pillAlpha
     if (n === "danger") same["--danger-hover-a"] = Math.min(0.95, x.alpha * dangerHover)
   }
   const on = (set) => ({ ...same, ...Object.fromEntries(Object.entries(set).map(([k, v]) => [`--${k}`, v])) })
@@ -645,7 +658,7 @@ function paints(cls, s) {
     quiet: on({ ...w.card, "control-hover-a": w.quietHover }),
     pageQuiet: on({ ...w.card, "control-hover-a": w.pageQuietHover }),
     label: on({ ...w.card, "control-hover-a": w.labelHover }),
-    control: on({ ...w.card, "pill-bg-a": PILL_HELD.fill, "pill-line-a": PILL_HELD.line }),
+    control: on(w.card),
   })
   return painted.get(s)
 }
@@ -684,7 +697,7 @@ export function okPillIcon(mode) {
       const as = (name, on = ground) => standsAs(name, mode, s, on)
       return [
         ...[ground, as("--table-hover"), as("--accent")].map((x) => as("--pill-bg", x)),
-        ...Object.entries(all).map(([n, t]) => overlay(as(`--${n}-bg`), t.pigment, t.boxHoverAlpha)),
+        ...Object.entries(all).map(([n, t]) => overlay(as(`--${n}-bg`), t.pigment, t.boxPillAlpha)),
       ]
     })
   }))

@@ -414,7 +414,7 @@ export default function LayoutPage() {
             stay flush on the card (<code>bg-table-head</code>), footers use{" "}
             <code>bg-subtle</code>, quiet inset blocks use <code>bg-muted</code>
             , read-only fields &amp; code blocks use{" "}
-            <code>bg-control-readonly</code>, overlay footers use{" "}
+            <code>bg-control-readonly</code>, the rail beside a calendar uses{" "}
             <code>bg-overlay-band</code>, and hovered rows use{" "}
             <code>bg-table-hover</code>.
           </>
@@ -480,7 +480,7 @@ export default function LayoutPage() {
                   </span>
                 </div>
                 <div className="rounded-md border border-border bg-overlay-band px-2.5 py-1.5 text-xs text-foreground">
-                  <code>bg-overlay-band</code> · overlay footer / side rail
+                  <code>bg-overlay-band</code> · side rail of a popup
                 </div>
               </div>
             </CardGrid>

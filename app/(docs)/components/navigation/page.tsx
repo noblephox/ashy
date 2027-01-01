@@ -154,8 +154,8 @@ export default function NavigationPage() {
             <code>Tabs</code> split one record into views; they never move
             between records. <code>Segmented</code> switches a mode or a
             density: a radiogroup with a roving tab stop. Both share one
-            look: a quiet rail without an outline, and on it the chosen part as an
-            outlined button as high as the rail. Hover only brightens the text.
+            look: a rail as strong as a button, and in it the chosen part as a
+            stronger fill, without outlines. Hover only brightens the text.
           </>
         }
       >

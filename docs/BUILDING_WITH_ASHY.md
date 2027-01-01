@@ -144,7 +144,7 @@ Once `app/demo/` and `components/examples/` are deleted, use these exact prop co
 
 ```bash
 npm run dev                                  # Dev server on :3000 with mock backend
-npm run palette:check                        # Verify generated palette rules (R1–R23)
+npm run palette:check                        # Verify generated palette rules (R1–R24)
 npm run typecheck                            # Strict TypeScript check
 npm run lint                                 # ESLint + design-rule checks
 npm test                                     # Vitest + Testing Library unit suite

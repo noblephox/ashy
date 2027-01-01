@@ -336,9 +336,9 @@ export default function ListsPage() {
               state: "Nothing to put in order",
               what: (
                 <>
-                  A <code>SortableList</code> with one row, or with{" "}
-                  <code>disabled</code>, shows no handles; the rows keep their
-                  place, so nothing shifts when a second one is added.
+                  A <code>SortableList</code> with one row has no handle and
+                  keeps no room for one. With <code>disabled</code> the handles
+                  go and their room stays, so nothing shifts.
                 </>
               ),
             },

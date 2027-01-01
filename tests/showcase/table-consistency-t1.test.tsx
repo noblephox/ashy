@@ -419,12 +419,13 @@ describe("T1 table consistency guards", () => {
     expect(defaultOpt2).toHaveAttribute("aria-selected", "true")
   })
 
-  it("T1-16: app/themes.css unifies .row-host hover onto --table-hover and re-anchors popover rows' --press off --accent", () => {
+  it("T1-16: app/themes.css unifies .row-host hover onto --table-hover, in a popover too", () => {
     const themes = readFileSync(join(process.cwd(), "app/themes.css"), "utf8")
     const kit = readFileSync(join(process.cwd(), "app/kit.css"), "utf8")
-    expect(themes).toContain('[data-slot="popover-content"] .row-host')
+    // A popover's rows are lit as any row (the quiet step): no rule of their own.
+    expect(themes).not.toContain('[data-slot="popover-content"] .row-host')
     expect(themes).toContain(
-      "--press: color-mix(in srgb, var(--wash) var(--press-a), var(--accent));"
+      "--press: color-mix(in srgb, var(--wash) var(--press-a), var(--table-hover));"
     )
     expect(kit).not.toContain("--color-press-selected")
   })

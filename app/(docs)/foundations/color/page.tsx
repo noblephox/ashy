@@ -26,7 +26,7 @@ const GROUPS: {
     id: "surfaces",
     title: "Surfaces, overlays and outlines",
     description:
-      "Tinted surfaces from the active base (data-gray), lifted on the geometric surface ladder (LADDER) by mode (data-mode) and contrast level (data-contrast). Light cards sit on the background with --card-edge; Dark cards stand out by fill alone and restore --border when nested. Floating overlays step onto --popover with --popup-line, --overlay-band footers, and --tooltip / --tooltip-fg / --tooltip-edge bubbles. Outlines step by job (--border, --input, --control-set-line, --box-line, --ring, --halo). Values are resolved on each token's matching surface; translucent tokens show their composited hex and alpha.",
+      "Tinted surfaces from the active base (data-gray), lifted on the surface ladder (LADDER), every fill one of three steps off them (STEPS), by mode (data-mode) and contrast level (data-contrast). Light cards sit on the background with --card-edge; Dark cards stand out by fill alone and restore --border when nested. Floating overlays step onto --popover with --popup-line, --overlay-band rails, and --tooltip / --tooltip-fg / --tooltip-edge bubbles. Outlines step by job (--border, --input, --control-set-line, --box-line, --ring, --halo). Values are resolved on each token's matching surface; translucent tokens show their composited hex and alpha.",
     names: [
       "background",
       "foreground",
@@ -93,7 +93,7 @@ const GROUPS: {
     id: "highlights",
     title: "Highlights and sidebar",
     description:
-      "One hover fill for menus and controls, a calmer unified row and clickable-card hover (--table-hover, rung 1.2), a stacked step (--press) for buttons inside lit rows, and one latched selection fill — always in the base's tint, never the accent. A clicked, open or ticked row and a choice card wear no background fill. The sidebar comes with the mode: the base's dark night color in Light, and rung -0.83 off the card in Dark, framed by --sidebar-float-edge when floating or in a mobile sheet.",
+      "One hover fill for menus and controls, a calmer unified row and clickable-card hover (--table-hover, the quiet step), a stacked step (--press) for buttons inside lit rows, and one latched selection fill — always in the base's tint, never the accent. A clicked, open or ticked row wears no fill; a ticked choice card wears the quiet one. The sidebar comes with the mode: the base's dark night color in Light, and rung -0.83 off the card in Dark, framed by --sidebar-float-edge when floating or in a mobile sheet.",
     names: [
       "state-hover",
       "state-selected",

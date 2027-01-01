@@ -131,7 +131,7 @@ Full step-by-step guide: [docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.
 ```bash
 npm run dev                                  # Dev server at http://127.0.0.1:3000 (mock backend)
 npm run palette                              # Regenerate app/themes.css & lib/palette.generated.ts
-npm run palette:check                        # Verify palette rules (R1–R23)
+npm run palette:check                        # Verify palette rules (R1–R24)
 npm run typecheck                            # Strict TypeScript check (tsc --noEmit)
 npm run lint                                 # ESLint + AST design-rule guardrails
 npm test                                     # Vitest + Testing Library unit suite
@@ -150,7 +150,7 @@ npm run e2e                                  # Playwright + axe-core + cell-geom
 ## Documentation
 
 - **[docs/DESIGN_GUIDELINES.md](./docs/DESIGN_GUIDELINES.md)** — Typography, surfaces, 4-tier outlines, buttons, badges, tables, forms, 3-tier anti-blink motion, and copy restraint.
-- **[docs/COLOR.md](./docs/COLOR.md)** — The colour guide: strict rules (R1–R23), what is free to tune, what is never done, and how to add an accent or base (`npm run palette`).
+- **[docs/COLOR.md](./docs/COLOR.md)** — The colour guide: strict rules (R1–R24), what is free to tune, what is never done, and how to add an accent or base (`npm run palette`).
 - **[docs/THEMES.md](./docs/THEMES.md)** — Theme axes and the zero-FOUC SSR cookie architecture.
 - **[docs/BUILDING_WITH_ASHY.md](./docs/BUILDING_WITH_ASHY.md)** — New-panel checklist, Next.js 16 / Base UI / TanStack Table v9 gotchas, and snippet index.
 - **[docs/AUTH.md](./docs/AUTH.md)** — The four `AUTH_MODE` flows (`public`, `headers`, `proxy`, scoped SSO), `/login`, `<OperatorBadge>` logout menu, and upstream proxy contract.

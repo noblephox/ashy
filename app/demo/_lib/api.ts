@@ -121,7 +121,7 @@ export const demoApi = {
         q: params.q || undefined,
         severity: params.severity || undefined,
         actor: params.actor || undefined,
-        scope: params.scope && params.scope !== "all" ? params.scope : undefined,
+        scope: params.scope,
         from: params.from || undefined,
         to: params.to || undefined,
         highImpact: params.highImpact ? "1" : undefined,

@@ -5,6 +5,40 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+### Changed
+
+- **Three fills instead of nine (`STEPS` in `scripts/palette/spec.mjs`, R24, `docs/COLOR.md` "Three grounds, three steps")**: what lies inside each other lost its contrast, as most fills were 1.02 to 1.07 from the next and outlines had to tell them apart. Every fill is now quiet, clear or strong off what it lies on, and a role takes a step, never a number of its own; only a badge stands between two. No class to rename; what changes in your own code is said at each point.
+- **A field in a card, a table or a popup is an outline without a fill (`FIELDS`, `--field`)**; on the page it has a fill darker than a button's (`PAGE_FIELD`). It keeps its classes: `bg-control` in a field reads the new token by itself.
+- **A `MultiSelect` in a form shows its picks as text**, "finance, ops", six and then "+N". They were badges in a field.
+- **An option to tick has no line, off or on (`FieldLabel` around a `Field`)**: a faint box while it is off (`CHOICE_OFF` in `scripts/palette/spec.mjs`, 45% of the quiet fill, 72% under the pointer), the quiet fill when it is on. Ticking it only changes the fill. **In your own code** a hand-made option card takes `border-transparent` always, `bg-subtle` when on and `bg-subtle/45 hover:bg-subtle/72` when off, not `border-primary-edge bg-selected`.
+- **Text and placeholders are a little brighter in Dark (`CONTRAST` in `scripts/palette/spec.mjs`)**: 14.2:1 on a card where it was 13.4, placeholders 5.2 where they were 4.6, so they also read well in a popup, which is lighter than a card. Crisp's text stays: on its page it is at the glare limit of 17:1.
+- **A badge has a softer outline (`PILL_LINE`, `STATUS_PILL_LINE` in `scripts/palette/spec.mjs`)**: 6% of the text colour where it was 24%, in Dark 10% of a status's colour where it was 35%. Its fill is halfway between the quiet and the clear step (`badgeStep`). `border-pill-line` stays its class.
+- **Read-only fields and code have no outline.** The foot of a dialog, a sheet, a drawer and the bell has the quiet fill of a card's foot (`bg-subtle`) in both modes; in Dark it was darker than its popup. `bg-overlay-band` stays for the rail beside a calendar. **In your own code** a foot with `border-t bg-overlay-band` becomes `border-t bg-subtle`.
+- **The empty part of a meter, a slider or a ring is see-through (`--track`)**, so it stands off a lit row as off a resting one.
+- **Popups and dialogs are darker in Dark and cast more shadow** (`--popover`, `--popup-shadow`): nearly a card's fill, set off by their line and three layers of shadow.
+- **An open filter list gets narrower again with its pill** (`useOptionList`): it kept the width that a longer value had given it.
+- **A hovered table row and a table's head are as soft as in 4.2.0**.
+- **A ticked option lights up under the pointer too** (`FieldLabel` round a `Field`): only one that was off did.
+- **Tabs and switches have no outline** (`Tabs`, `Segmented`, `ThemeSwitcher`): a brighter rail, as strong as a button, and in it the chosen part as a stronger fill with `2px` of rail all round. `--segment-ground` is gone; `CHOSEN` in the palette spec sets the step, and its text is a little brighter in Dark (`--segment-fg`).
+- **The page stands closer to its header** (`app/kit.css`): `12px` (`8px` on a phone) under the title instead of `16px` (`12px`), the same as between cards.
+- **`ItemList` takes a `badge` for an item**: a state stands right after the name it belongs to; `value` stays for amounts at the row's end.
+- **A card's menu (a bare icon button in `CardAction`) is centred on the title**: it has no outline, so the room over it only made it look too low.
+- **A `SelectField` with a search keeps its list's width while it is open**, as a `MultiSelect` does.
+- **The search in a list popup has no frame (`OptionSearch` in `option-list.tsx`, in `QueryFilters` too)**: the popup is one already. One line parts it from the options, and its icon and words stand over the boxes and names below.
+- **A button in a card's corner no longer pushes the title down (`CardHeader`, `app/kit.css`)**: every title stands 16px from the top, so the ones beside it need not follow (`--card-row-lift` is gone). A line under the header keeps 16px from the button; it had 7px.
+- **A wrapped `CodeBlock` breaks a long key too**: a word without spaces, like a token, ran out of the block and was cut.
+- **A page title and the badges beside it share one middle (`PageHeader`)**: they were in line with the capitals only, so a badge stood too high beside a name in small letters.
+- **A filter's list with a search box fits its options too**: it was 208px wide at least, which left a gap before the counts of short names. It keeps room for the words in the search box.
+- **A set filter pill is as wide as its value (`FilterField`)**: it kept the room of its label as well, which left a gap before the × of a short value.
+- **A filter that can be cleared takes several values**: ESLint wants a `MultiSelect` in a `FilterField` with `onClear`. **In your own code** a `SelectField` there becomes a `MultiSelect` with a list of values, compared with "any of these". The demo's activity scope does.
+- **A `SortableList` with one row keeps no room for a handle**: there is nothing to put in order. The handles and their room come with the second row, and the rows glide aside for them.
+- **A neutral badge in a status box takes the clear step, and a notification under the pointer lights up like a row.**
+- **A fixed category in a table is plain text (demo, `docs/DESIGN_GUIDELINES.md` "What Sits in a Cell")**: region, kind and category were badges beside the status. **In your own code** `<Tag>` in such a column becomes `<span className="text-muted-foreground">`.
+
+### Removed
+
+- `PILL` and `PILL_HELD`: `badgeStep` is a badge's fill and `PILL_LINE` its line.
+
 ## [4.2.0] - 2026-12-31
 
 ### Added

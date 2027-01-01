@@ -511,7 +511,7 @@ test("a badge is as much lighter than a lit row as than a resting one", async ({
         }
         return ctx.getImageData(0, 0, 1, 1).data[1]
       }
-      return [...tr.querySelectorAll('[data-slot="badge"], [data-slot="tag"]:not(.border-transparent)')]
+      return [...tr.querySelectorAll('[data-slot="badge"], [data-slot="tag"].bg-pill')]
         .filter((el) => el.getClientRects().length)
         .map((el) => painted(el) - painted(tr))
     })

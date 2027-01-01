@@ -120,25 +120,25 @@ test("a notice is a link as a whole, with its tick above it", async ({
   await expect(page).toHaveURL(/\/demo\/items\//)
 })
 
-  test("the table's Select and Columns buttons keep their 32px height on keyboard focus", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto("/demo/reports/groups/grp-eu-core", {
-      waitUntil: "networkidle",
-    })
-    const lastLink = page
-      .locator('#fleet-group-streams-table tbody a[data-row-link]')
-      .last()
-    await lastLink.focus()
-    for (const slot of ["table-foot-select", "table-foot-columns"]) {
-      await page.keyboard.press("Tab")
-      const box = await page.locator(`[data-slot="${slot}"]`).boundingBox()
-      expect(box?.height, slot).toBe(32)
-    }
+test("the table's Select and Columns buttons keep their 32px height on keyboard focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/reports/groups/grp-eu-core", {
+    waitUntil: "networkidle",
   })
+  const lastLink = page
+    .locator("#fleet-group-streams-table tbody a[data-row-link]")
+    .last()
+  await lastLink.focus()
+  for (const slot of ["table-foot-select", "table-foot-columns"]) {
+    await page.keyboard.press("Tab")
+    const box = await page.locator(`[data-slot="${slot}"]`).boundingBox()
+    expect(box?.height, slot).toBe(32)
+  }
+})
 
-  test.describe("touch", () => {
+test.describe("touch", () => {
   test.use({ hasTouch: true })
   test("the table's Select and Columns buttons keep their side padding", async ({
     page,
@@ -173,7 +173,9 @@ test("the columns menu opens on its first box and is walked by keyboard", async 
   const opener = page.locator('[data-slot="table-foot-columns"]')
   await opener.focus()
   await page.keyboard.press("Enter")
-  const menu = page.locator('[data-slot="dropdown-menu-content"][data-columns-menu]')
+  const menu = page.locator(
+    '[data-slot="dropdown-menu-content"][data-columns-menu]'
+  )
   const box = (name: string) => menu.getByRole("checkbox", { name })
   await expect(box("Status")).toBeFocused()
   await page.keyboard.press("ArrowDown")
@@ -233,11 +235,13 @@ test("a click outside an open menu or select only closes it", async ({
   await trigger.click()
   await expect(option).toBeVisible()
   await page.waitForTimeout(250)
-  const toggle = dialog.getByRole("switch")
-  const before = await toggle.getAttribute("aria-checked")
-  await clickAt(toggle)
+  // Beside the list, not under it: "+" of the threshold.
+  const amount = dialog.getByLabel("Threshold", { exact: true })
+  const more = dialog.getByRole("button", { name: /increase|more|add/i })
+  const before = await amount.inputValue()
+  await clickAt(more)
   await expect(option).toHaveCount(0)
-  await expect(toggle).toHaveAttribute("aria-checked", before!)
+  await expect(amount).toHaveValue(before)
   await expect(dialog).toBeVisible()
 })
 

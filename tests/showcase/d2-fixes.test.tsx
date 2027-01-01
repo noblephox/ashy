@@ -46,7 +46,7 @@ describe("D2-7: filter Reset keeps ?sort=", () => {
     const defaults = {
       q: "",
       status: "",
-      scope: "all",
+      scope: "",
       tab: "heatmap",
       sort: "-at",
       page: "1",
@@ -54,14 +54,14 @@ describe("D2-7: filter Reset keeps ?sort=", () => {
     expect(filterResetDefaults(defaults)).toEqual({
       q: "",
       status: "",
-      scope: "all",
+      scope: "",
       tab: "heatmap",
       page: "1",
     })
     expect(filterResetDefaults(defaults, ["tab"])).toEqual({
       q: "",
       status: "",
-      scope: "all",
+      scope: "",
       page: "1",
     })
   })

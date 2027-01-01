@@ -36,7 +36,7 @@ const GUIDE = read("docs/COLOR.md")
 
 /** Sizes, fonts and layout vars: not colours with a recipe of their own. */
 const NOT_A_COLOUR =
-  /^--(edge-t$|error-strip-room$|color-|tw-|font-|radius|row-(h|line|pad-)|shell-(bar|foot)-h$|pill-(h|px|text|leading|icon)$|tag-(h|px|text|icon)$|page-area|page-px$|card-gap$|card-spacing$|strip-(p[xy]|[34])$|surface-pad$|card-(title|note)|kpi-figure|transition-duration-|skeleton-delay$|ease-|overlay-px$|popover-pad$|table-row-pad|field-w$|form-bar|bulk-bar|select-col|card-row-lift$|shadow-(surface|control|popup|tooltip|toast|kbd)|_?scroll-fade-)/
+  /^--(edge-t$|error-strip-room$|color-|tw-|font-|radius|row-(h|line|pad-)|shell-(bar|foot)-h$|pill-(h|px|text|leading|icon)$|tag-(h|px|text|icon)$|page-area|page-px$|card-gap$|card-spacing$|strip-(p[xy]|[34])$|surface-pad$|card-(title|note)|kpi-figure|transition-duration-|skeleton-delay$|ease-|overlay-px$|popover-pad$|table-row-pad|field-w$|form-bar|bulk-bar|select-col|card-action-hang$|shadow-(surface|control|popup|tooltip|toast|kbd)|_?scroll-fade-)/
 /** Families the guide documents once. */
 const FAMILY: [RegExp, string][] = [
   [/^--(ok|warn|info|danger)-fg$/, "--*-fg"],
@@ -56,7 +56,7 @@ const FAMILY: [RegExp, string][] = [
   [/^--night-/, "--night-*"],
   [/^--(ok|warn|info|danger)-ink$/, "--{status}-ink"],
   [
-    /^--(ok|warn|info|danger)-(box-hover|box-ctrl-hover|hover|lit|on)-a$/,
+    /^--(ok|warn|info|danger)-(box-hover|box-pill|box-ctrl-hover|hover|lit|on)-a$/,
     "--{status}-box-hover-a",
   ],
   [/^--(ok|warn|info|danger)-a$/, "--{status}-a"],
@@ -146,7 +146,7 @@ describe("the colour guide", () => {
       `| Muted text (Light / Dark) | ${CONTRAST.muted.light.map((v: number, i: number) => `${v} / ${CONTRAST.muted.dark[i]}`).join(" | ")} |`
     )
     expect(GUIDE).toContain(
-      `| Placeholder | ${CONTRAST.placeholder.join(" | ")} |`
+      `| Placeholder (Light / Dark) | ${CONTRAST.placeholder.light.map((v: number, i: number) => `${v} / ${CONTRAST.placeholder.dark[i]}`).join(" | ")} |`
     )
     expect(GUIDE).toContain(
       `| Control outline | ${CONTRAST.control.join(" | ")} |`

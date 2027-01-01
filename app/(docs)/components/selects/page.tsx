@@ -95,8 +95,8 @@ export default function SelectsPage() {
           <>
             A filter facet: an empty value means “any”, <code>multiple</code>{" "}
             picks several (compact “EU West +1” summary inside{" "}
-            <code>FilterField</code>, or removable <code>Tag</code> chips
-            standalone), and each option shows its count. A count of 0 disables
+            <code>FilterField</code>; as a form field its picks are text,
+            “finance, ops”), and each option shows its count. A count of 0 disables
             the option, so a dead filter can’t be picked. Past{" "}
             <code>searchAt</code> options it grows a search box.
           </>

@@ -43,9 +43,12 @@ for (const route of [
                       control.top - box.top - (box.right - control.right)
                     )
                   : 0,
-                offTheLine: control
-                  ? Math.abs((control.top + control.bottom) / 2 - middle)
-                  : 0,
+                // What fits the title's line is centred on it. A full-size
+                // control starts level with the title instead.
+                offTheLine:
+                  control && control.height <= 24
+                    ? Math.abs((control.top + control.bottom) / 2 - middle)
+                    : 0,
               }
             })
         )
@@ -511,14 +514,20 @@ test("an alert group's policy link shows its whole name", async ({ page }) => {
     for (const width of [820, 1366, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await expect(policy).toBeVisible()
-      const cut = await policy.evaluate((link) =>
-        [link, ...link.querySelectorAll("*")].some(
-          (part) =>
-            getComputedStyle(part).textOverflow === "ellipsis" &&
-            part.scrollWidth > part.clientWidth
+      // The columns settle a moment after the window has its new width.
+      await expect
+        .poll(
+          () =>
+            policy.evaluate((link) =>
+              [link, ...link.querySelectorAll("*")].some(
+                (part) =>
+                  getComputedStyle(part).textOverflow === "ellipsis" &&
+                  part.scrollWidth > part.clientWidth
+              )
+            ),
+          { message: `${id} at ${width}px`, timeout: 2000 }
         )
-      )
-      expect(cut, `${id} at ${width}px`).toBe(false)
+        .toBe(false)
     }
   }
 })

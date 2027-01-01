@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from "react"
 import { ActivityIcon, BoxesIcon, SignalIcon, UserIcon } from "lucide-react"
 
+import { activityScopes } from "@/app/demo/_lib/activity-scopes"
 import { demoApi } from "@/app/demo/_lib/api"
 import { demoEntities } from "@/app/demo/_lib/entities"
 import { ACTIVITY_FILTER_DEFAULTS } from "@/app/demo/_lib/filters"
@@ -35,7 +36,6 @@ import { PageHeader } from "@/components/kit/page-header"
 import { PageSizeSelect, Pager } from "@/components/kit/pager"
 import { PhoneRow } from "@/components/kit/phone-row"
 import { SearchInput } from "@/components/kit/search-input"
-import { SelectField } from "@/components/kit/select-field"
 import { EmptyState, ErrorState, NoMatches } from "@/components/kit/states"
 import { StatusBadge, statusOf } from "@/components/kit/status-badge"
 import { Time } from "@/components/kit/time"
@@ -173,10 +173,8 @@ export function ActivityScreen({
     [setParams]
   )
   const sort = params.sort || "-at"
-  const scope: "all" | "errors" | "changes" =
-    params.scope === "errors" || params.scope === "changes"
-      ? params.scope
-      : "all"
+  const selectedScopes = activityScopes(params.scope)
+  const scope = selectedScopes.join(",")
   const table = useServerTable({
     tableKey: "demo-activity",
     key: `${params.q}|${params.severity}|${params.actor}|${scope}|${params.from}|${params.to}|${params.highImpact}|${sort}`,
@@ -191,7 +189,7 @@ export function ActivityScreen({
           q: params.q || undefined,
           severity: params.severity || undefined,
           actor: params.actor || undefined,
-          scope,
+          scope: scope || undefined,
           from: params.from || undefined,
           to: params.to || undefined,
           highImpact: params.highImpact === "1",
@@ -241,7 +239,7 @@ export function ActivityScreen({
   const [fromDay, toDay] = normalizeDayBounds(params.from, params.to)
   const hasWindow = Boolean(fromDay || toDay)
   const activeFilters =
-    (scope !== "all" ? 1 : 0) +
+    (selectedScopes.length ? 1 : 0) +
     (params.q.trim() ? 1 : 0) +
     (selectedSeverities.length ? 1 : 0) +
     (selectedActors.length ? 1 : 0) +
@@ -322,17 +320,15 @@ export function ActivityScreen({
       <FilterField
         id="activity-scope"
         label="Scope"
-        active={scope !== "all"}
-        onClear={() => setParams({ scope: "all", page: "1" })}
+        active={selectedScopes.length > 0}
+        onClear={() => setParams({ scope: "", page: "1" })}
       >
-        <SelectField
+        <MultiSelect
           id="activity-scope"
           labelledBy="activity-scope-label"
           icon={<BoxesIcon aria-hidden />}
-          value={scope === "all" ? null : scope}
-          onValueChange={(next) =>
-            setParams({ scope: next || "all", page: "1" })
-          }
+          value={selectedScopes}
+          onChange={(next) => setParams({ scope: next.join(","), page: "1" })}
           options={SCOPE_OPTIONS}
         />
       </FilterField>

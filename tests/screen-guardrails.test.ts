@@ -138,6 +138,19 @@ describe("ESLint screen guardrails", () => {
     expect(good.filter((m) => m.ruleId === "no-restricted-syntax")).toEqual([])
   })
 
+  it("wants checkboxes in a filter that can be cleared", async () => {
+    const field = (control: string, clear: string) =>
+      lint(
+        `export function Screen() {\n  return (\n    <FilterField id="src" label="Source" active${clear}>\n      <${control} id="src" options={[]} />\n    </FilterField>\n  )\n}\n`
+      )
+    const faults = (messages: Awaited<ReturnType<typeof field>>) =>
+      messages.filter((m) => m.message.includes("takes several values"))
+    expect(faults(await field("SelectField", " onClear={() => {}}"))).toHaveLength(1)
+    expect(faults(await field("MultiSelect", " onClear={() => {}}"))).toEqual([])
+    // A chart's metric always has one.
+    expect(faults(await field("SelectField", ""))).toEqual([])
+  })
+
   it("forbids raw <pre> in screens", async () => {
     const bad = await lint(
       `export function Screen() {\n  return <pre>hello</pre>\n}\n`

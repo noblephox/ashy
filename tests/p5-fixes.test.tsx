@@ -657,7 +657,7 @@ describe("r2/P5 regression guards", () => {
     expect(navValues).not.toContain("nav:/ops")
   })
 
-  it("P5-16: the chosen tab is as high as the rail, and TabsTrigger scrolls into view on keyboard navigation and click", async () => {
+  it("P5-16: the rail is 32px and scrolls sideways, and TabsTrigger scrolls into view on keyboard navigation and click", async () => {
     const scrollSpy = vi.fn()
     Element.prototype.scrollIntoView = scrollSpy
 

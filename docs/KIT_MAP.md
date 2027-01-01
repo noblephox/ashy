@@ -107,7 +107,7 @@ Related: `components/ui/select.tsx`, `components/ui/combobox.tsx`, `components/u
 | A table's filters are a `FilterBar` and nothing else: search and pills, no tabs, toggle groups or segmented switches | `e2e/table-rules.spec.ts` (every route) |
 | What a card shows (a chart's window, its metric) is picked with pills in its header, never a switcher | `e2e/table-rules.spec.ts` (every route but the tables matrix fixture) |
 | An open list lights one row at most, the one Enter picks: the focused one, the one under the mouse once it has moved, or under a search box the first match; the arrows go on from it (`data-lit`, `aria-activedescendant`, `option-list.tsx`) | `e2e/filter-popups.spec.ts` |
-| A filter's option list fits its longest option: no dead space, nothing cut off, never narrower than its pill, 208px at least with a search box, 352px at most | `e2e/filter-popups.spec.ts` |
+| A filter's option list fits its longest option: no dead space, nothing cut off, never narrower than its pill or its search text, 352px at most | `e2e/filter-popups.spec.ts` |
 
 ### Dates
 Files: `components/kit/date-field.tsx`, `components/kit/date-range-field.tsx`, `components/kit/date-field-days.ts`, `components/kit/unified-date-calendar.tsx`
@@ -174,7 +174,7 @@ Files: `components/kit/facts.tsx`, `components/kit/fact-line.tsx`, `components/k
 | A native tooltip never repeats text that is readable in full; it shows cut-off text, or says something else | `e2e/cell-geometry.spec.ts` (`auditRepeatedTitles`, every route), `tests/cut-text.test.tsx` |
 | In a name line the secondary text goes, whole, before the name is cut; a long tag is cut before the name has less than about half the line | `tests/name-line.test.tsx` (classes), `e2e/cell-geometry.spec.ts` (fit), `e2e/no-room.spec.ts` |
 | Two lines in a table cell never run into each other (`NameStack`) | `tests/name-stack.test.tsx` |
-| A `SortableList` row moves by its handle only (mouse, pen, finger) and by the arrows, the focus stays on it, Escape puts it back without closing the dialog around it, the `last` row stays last | `tests/sortable-list.test.tsx` (`lib/sort-drag.ts` holds the sums); touch and page scrolling are unguarded |
+| A `SortableList` row moves by its handle only (mouse, pen, finger) and by the arrows, the focus stays on it, Escape puts it back without closing the dialog around it, the `last` row stays last, and one row has no handle and no room for one; the rows glide when that room comes or goes | `tests/sortable-list.test.tsx` (`lib/sort-drag.ts` holds the sums); touch and page scrolling are unguarded |
 | Time is never formatted during render | `tests/format.test.ts` (formatters only); otherwise unguarded |
 
 ### States and feedback
@@ -209,7 +209,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | The page margin is 24px on every side, the scrollbar's lane counted (16px on a phone) | `e2e/page-margins.spec.ts` |
 | Tabs sit 8px above what they switch | `e2e/tabs.spec.ts` |
 | The page never scrolls sideways | `e2e/layout.spec.ts`, `e2e/fleet-demo.spec.ts` |
-| A full-size control in a card's corner has the same room over it as beside it, its title centred on it, and the titles of a row of cards are level | `e2e/detail-pages.spec.ts` |
+| A full-size control in a card's corner has the same room over it as beside it, a bare icon button (its menu) stands on the title's line, and every card title stands as far from the top, with a control beside it or without | `e2e/detail-pages.spec.ts`, `e2e/dashboard-widgets.spec.ts` |
 | Cards in columns side by side (`MainAside`, `FormGrid`, `SplitRow`, `CardGrid`) end on one line: the last card of the shorter column grows, its content stays at the top | `e2e/column-feet.spec.ts` |
 | `MainAside` defaults `sticky={false}` and `width="md"` (`minmax(20rem,32%)`) for static entity detail rails; opt-in `sticky` (live companions only) caps height at the page area less `--card-gap` (12px) above and below (`ASIDE_CAP`), the gap between the columns; `<Section>` actions share the edge of the block under them, its heading and note are `4px` in, and they stand `8px` above it (line-1 `actions` with `-my-1`) | `tests/layouts-3.test.tsx`, `tests/layouts-4.test.tsx`, `e2e/aside-card.spec.ts`, `e2e/detail-pages.spec.ts`; ESLint (no sized `ScrollArea` or primitive padding overrides in screens) |
 | `prefers-reduced-motion: reduce` collapses animations and turns transitions off, excluding `[data-slot="spinner"]` and autofill while preserving `animate-skeleton-in`'s 150ms delay | `tests/kit-components.test.tsx` |
@@ -217,7 +217,7 @@ Related: `components/ui/sidebar.tsx`, `components/theme-provider.tsx`, `lib/them
 | The theme is right on first paint; `ThemeSwitcher` uses a `w-76` (`pointer-coarse:w-80`) popover with an aligned neutral \| 7-col swatch grid | `e2e/themes.spec.ts` |
 | The fills are laid in one rule of the built CSS, and few rules are tried on every element | `tests/surface-cost.test.ts` |
 | Every accent clears button ink 4.5:1, ring 3:1, and the first two chart greys 3:1 on every base in every mode | `tests/theme-colours.test.ts` |
-| Surfaces, outlines and highlights follow the engine's offsets for any hue (R1–R23, including R22 `kitErrors`), docs recipes stay synced with generated CSS, highlights always take the base, never the accent, and `light` + `balanced` + `graphite` + `ash` is the default | `tests/theme-colours.test.ts`, `tests/color-docs.test.ts`, `tests/themes.test.tsx`, `e2e/fills-on-surfaces.spec.ts`, `e2e/hover-direction.spec.ts` |
+| Surfaces, outlines and highlights follow the engine's offsets for any hue (R1–R24, including R22 `kitErrors`), docs recipes stay synced with generated CSS, highlights always take the base, never the accent, and `light` + `balanced` + `graphite` + `ash` is the default | `tests/theme-colours.test.ts`, `tests/color-docs.test.ts`, `tests/themes.test.tsx`, `e2e/fills-on-surfaces.spec.ts`, `e2e/hover-direction.spec.ts` |
 | A nested `data-theme` element draws its own accent, not the page's | Unguarded (seen in `/foundations/themes`) |
 
 ### Widgets

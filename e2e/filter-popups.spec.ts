@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test"
 /**
  * A filter pill's option list (docs/KIT_MAP.md, "Selects") fits its longest
  * option: no dead space between a label and its count, and nothing cut off.
- * It is never narrower than its pill, has a 208px floor when it holds a
- * search box, and stops at 352px.
+ * It is never narrower than its pill or the words in its search box, and
+ * stops at 352px.
  */
 test.skip(({ isMobile }) => isMobile, "filters open in a sheet on a phone")
 
@@ -73,10 +73,25 @@ for (const route of ROUTES) {
           width: el.getBoundingClientRect().width,
           tightest: Math.min(...slack),
           cut,
-          search: Boolean(el.querySelector("input")),
+          // The popup's own 1px frame is outside its search row.
+          search:
+            Array.from(
+              el.querySelectorAll<HTMLElement>(
+                '[data-slot="select-search-room"]'
+              )
+            ).map((room) => {
+              const style = getComputedStyle(room)
+              return (
+                text(room) +
+                parseFloat(style.paddingLeft) +
+                parseFloat(style.paddingRight) +
+                8 +
+                2
+              )
+            })[0] ?? 0,
         }
       })
-      const floor = Math.max(anchor, fit.search ? 208 : 0)
+      const floor = Math.max(anchor, fit.search)
       if (fit.width < 352 - 1)
         expect(fit.cut, `${route} filter ${i}`).toBe(false)
       // Wider than its floor only as far as its longest option needs.
@@ -165,6 +180,28 @@ test("a tags list means any of its picks: no switch, and the list never shrinks"
   await page.reload({ waitUntil: "networkidle" })
   await expect(pill).toHaveText(/rate-limited/)
   expect(page.url()).not.toMatch(/Match=/)
+})
+
+test("an open list gets wider and narrower with its pill", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/demo/items", { waitUntil: "networkidle" })
+  const pill = page
+    .locator('[data-slot="filter-bar"] [data-slot="filter-field"]')
+    .filter({ hasText: "Category" })
+  await pill.locator("[aria-haspopup]").click()
+  const popup = page.locator('[data-slot="select-content"][data-open]')
+  await page.waitForTimeout(220)
+  const width = async () => Math.round((await popup.boundingBox())!.width)
+  const first = await width()
+  const options = popup.getByRole("option")
+  const count = Math.min(await options.count(), 4)
+  for (let i = 0; i < count; i++) await options.nth(i).click()
+  await page.waitForTimeout(120)
+  const widest = await width()
+  for (let i = 0; i < count; i++) await options.nth(i).click()
+  await page.waitForTimeout(120)
+  expect(widest).toBeGreaterThanOrEqual(first)
+  expect(await width()).toBe(first)
 })
 
 test("a long list ends halfway through a row, at the popup's edge, and whole once scrolled", async ({
@@ -281,7 +318,9 @@ for (const mode of ["dark", "light"] as const) {
     /** The line's painted colour, and its contrast with the fill it lies in. */
     const look = () =>
       card.evaluate((el) => {
-        const ctx = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!
+        const ctx = new OffscreenCanvas(1, 1).getContext("2d", {
+          willReadFrequently: true,
+        })!
         const part = el.querySelector(".border-t")!
         const fills: string[] = []
         for (let up: Element | null = part; up; up = up.parentElement)
@@ -294,13 +333,21 @@ for (const mode of ["dark", "light"] as const) {
           return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
         }
         const light = (rgb: number[]) => {
-          const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+          const [r, g, b] = rgb.map((v) =>
+            v / 255 <= 0.04045
+              ? v / 255 / 12.92
+              : ((v / 255 + 0.055) / 1.055) ** 2.4
+          )
           return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
         }
         const line = painted([...fills, getComputedStyle(part).borderTopColor])
         const fill = painted(fills)
         const [a, b] = [light(line), light(fill)]
-        return { line: line.join(" "), fill: fill.join(" "), contrast: Math.max(a, b) / Math.min(a, b) }
+        return {
+          line: line.join(" "),
+          fill: fill.join(" "),
+          contrast: Math.max(a, b) / Math.min(a, b),
+        }
       })
     const rest = await look()
     await card.hover()
@@ -389,7 +436,7 @@ test("entry cards sort and page like a table, and keep it in the URL", async ({
   await expect.poll(names).not.toEqual(before)
   const sorted = await names()
   await page.reload({ waitUntil: "networkidle" })
-  expect(await names()).toEqual(sorted)
+  await expect.poll(names).toEqual(sorted)
   await expect(page.locator("[data-pager]")).toContainText("1–12 of 12")
 })
 

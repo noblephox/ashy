@@ -62,11 +62,12 @@ export default function BadgesPage() {
         title="StatusBadge"
         description={
           <>
-            An icon and the backend’s own word. A state that asks for a look
-            has a tinted fill with a matching border (
+            An icon and the backend’s own word. A state that asks for a look has
+            a tinted fill with a matching border, softer in Dark (
             <code>border-{"{status}"}-pill-line</code>); one that is well is a
-            neutral pill with a green icon. In-progress states (<code>busy</code>) spin. A badge with
-            children shows a count and takes a <code>title</code> naming it.
+            neutral pill with a green icon. In-progress states (
+            <code>busy</code>) spin. A badge with children shows a count and
+            takes a <code>title</code> naming it.
           </>
         }
       >
@@ -99,19 +100,17 @@ export default function BadgesPage() {
           <>
             <code>Tag</code>, neutral <code>StatusBadge</code>,{" "}
             <code>Badge variant=&quot;secondary&quot;</code>, and folded{" "}
-            <code>OverflowList</code> labels share one rounded bordered pill
-            style (
+            <code>OverflowList</code> labels share one rounded pill with a soft
+            line style (
             <code>rounded-full bg-pill border-pill-line text-foreground</code>,
             see-through, so they stand off a lit row as off a resting one, with
             no stacked-card strips behind folded counts). A value picked in a
-            field (<code>MultiSelect</code>, <code>ComboboxChip</code>) is the
-            same badge, clearer by itself. Status{" "}
-            <code>StatusBadge</code> tones wear{" "}
-            <code>border-{"{status}"}-pill-line</code>.{" "}
-            <code>Tag</code> supports <code>variant=&quot;dashed&quot;</code>{" "}
-            for “not the normal case” (off, expired, removed) and is never a
-            link or a status colour. Plain <code>Badge</code> variants are
-            distinct:{" "}
+            field (<code>MultiSelect</code>) is plain text, never a badge.
+            Status <code>StatusBadge</code> tones wear their colour, with{" "}
+            <code>border-{"{status}"}-pill-line</code>. <code>Tag</code>{" "}
+            supports <code>variant=&quot;dashed&quot;</code> for “not the normal
+            case” (off, expired, removed) and is never a link or a status
+            colour. Plain <code>Badge</code> variants are distinct:{" "}
             <code>secondary</code> wears the filled pill, while{" "}
             <code>outline</code> stays transparent with crisp{" "}
             <code>border-input text-foreground</code> for categories. A state
@@ -131,11 +130,10 @@ export default function BadgesPage() {
           <>
             Two sizes: <code>compact</code> inside table rows and lists,{" "}
             <code>regular</code> beside a title or in a definition. The size
-            comes automatically from container slots in{" "}
-            <code>app/kit.css</code> (<code>page-header</code>,{" "}
-            <code>definition</code>, <code>card-header</code>,{" "}
-            <code>dialog-header</code>, etc.) or an ancestor{" "}
-            <code>data-badge-size</code> override, so you rarely pass{" "}
+            comes automatically from container slots in <code>app/kit.css</code>{" "}
+            (<code>page-header</code>, <code>definition</code>,{" "}
+            <code>card-header</code>, <code>dialog-header</code>, etc.) or an
+            ancestor <code>data-badge-size</code> override, so you rarely pass{" "}
             <code>size</code>.
           </>
         }

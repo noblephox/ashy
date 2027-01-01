@@ -720,7 +720,7 @@ describe("r2 C2 pass-3 regression guards", () => {
     wrap(
       <ActivityScreen
         initial={actFrac}
-        initialQueryKey={`|||all||||-at|1|${actFrac.pageSize}`}
+        initialQueryKey={`|||||||-at|1|${actFrac.pageSize}`}
       />
     )
     await waitFor(() => expect(currentSearch).toBe(""))

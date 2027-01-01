@@ -14,6 +14,7 @@ import {
 } from "@/app/demo/_lib/field-checks"
 import { parseDay } from "@/components/kit/date-field-days"
 import { DEFAULT_OPERATOR_NAME } from "@/lib/ashy-meta"
+import { activityScopes } from "@/app/demo/_lib/activity-scopes"
 import { facet, picksOf } from "@/lib/facets"
 import { plural, withUnit } from "@/lib/format"
 import {
@@ -1777,7 +1778,8 @@ export type ListActivityQuery = {
   q?: string
   severity?: string
   actor?: string
-  scope?: "all" | "errors" | "changes"
+  /** "errors", "changes" or both: any of them. */
+  scope?: string
   from?: string
   to?: string
   highImpact?: boolean
@@ -1802,21 +1804,16 @@ export function listActivity(
   const store = getStore()
   const q = query.q?.trim().toLowerCase() ?? ""
   const [fromDay, toDay] = normalizeDayBounds(query.from, query.to)
+  const inScope: Record<string, (entry: AuditEntry) => boolean> = {
+    errors: (entry) => entry.severity === "danger" || entry.severity === "warn",
+    changes: (entry) =>
+      /updated|created|deleted|paused|resumed/.test(entry.action),
+  }
+  const scopes = activityScopes(query.scope)
 
   const found = store.activity.filter((entry) => {
-    if (
-      query.scope === "errors" &&
-      entry.severity !== "danger" &&
-      entry.severity !== "warn"
-    ) {
+    if (scopes.length && !scopes.some((scope) => inScope[scope]?.(entry)))
       return false
-    }
-    if (
-      query.scope === "changes" &&
-      !/updated|created|deleted|paused|resumed/.test(entry.action)
-    ) {
-      return false
-    }
     if (query.highImpact && !entry.highImpact) return false
     const day = entry.at.slice(0, 10)
     if (fromDay && day < fromDay) return false

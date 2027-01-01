@@ -252,7 +252,9 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
       width: "w-24",
       priority: 2,
     },
-    cell: ({ row }) => <Tag mono>{row.original.region}</Tag>,
+    cell: ({ row }) => (
+      <span className="font-mono text-xs text-muted-foreground">{row.original.region}</span>
+    ),
   },
   {
     accessorKey: "kind",
@@ -261,7 +263,9 @@ const STREAM_COLUMNS: Columns<ReportStream> = [
       width: "w-24",
       priority: 3,
     },
-    cell: ({ row }) => <Tag>{row.original.kind}</Tag>,
+    cell: ({ row }) => (
+      <span className="text-muted-foreground">{row.original.kind}</span>
+    ),
   },
   {
     accessorKey: "healthPct",

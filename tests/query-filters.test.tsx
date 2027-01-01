@@ -478,12 +478,15 @@ describe("QueryFilters UI", () => {
     expect(tabEvt.defaultPrevented).toBe(false)
     fireEvent.keyDown(opList, { key: "Escape" })
 
-    // Searchable OptionsEditor has 13rem floor and ClearButton.
+    // A searchable list fits its options and its search text, and has a ClearButton.
     fireEvent.click(screen.getByRole("button", { name: /^Field 1 value:/ }))
     const valPop = document.querySelector<HTMLElement>(
       '[data-slot="select-content"]'
     )!
-    expect(valPop.className).toContain("min-w-[max(var(--anchor-width),13rem)]")
+    expect(valPop.className).toContain("min-w-(--anchor-width)")
+    expect(
+      valPop.querySelector('[data-slot="select-search-room"]')
+    ).toHaveTextContent("Search field 1...")
     const valSearch = screen.getByRole("searchbox", { name: "Search field 1" })
     fireEvent.change(valSearch, { target: { value: "zzzz" } })
     expect(

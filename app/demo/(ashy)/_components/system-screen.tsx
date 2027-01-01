@@ -250,14 +250,18 @@ export function SystemScreen({
         header: "Kind",
         priority: 3,
         width: "fit",
-        cell: (row) => <Tag>{EVENT_KIND_LABELS[row.kind] ?? row.kind}</Tag>,
+        cell: (row) => (
+          <span className="text-muted-foreground">{EVENT_KIND_LABELS[row.kind] ?? row.kind}</span>
+        ),
       },
       {
         id: "region",
         header: "Region",
         priority: 2,
         width: "fit",
-        cell: (row) => <Tag mono>{row.region}</Tag>,
+        cell: (row) => (
+          <span className="font-mono text-xs text-muted-foreground">{row.region}</span>
+        ),
       },
       {
         id: "durationMs",
@@ -301,7 +305,7 @@ export function SystemScreen({
         priority: 1,
         width: "fit",
         cell: (row) => (
-          <Tag>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</Tag>
+          <span>{AUDIT_ACTION_LABELS[row.action] ?? row.action}</span>
         ),
       },
       {
@@ -310,9 +314,9 @@ export function SystemScreen({
         priority: 2,
         width: "fit",
         cell: (row) => (
-          <Tag>
+          <span className="text-muted-foreground">
             {row.resourceType[0].toUpperCase() + row.resourceType.slice(1)}
-          </Tag>
+          </span>
         ),
       },
       {
