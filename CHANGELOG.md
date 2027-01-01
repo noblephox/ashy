@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Sem
 
 ## [Unreleased]
 
+## [4.3.0] - 2027-01-01
+
 ### Changed
 
 - **Three fills instead of nine (`STEPS` in `scripts/palette/spec.mjs`, R24, `docs/COLOR.md` "Three grounds, three steps")**: what lies inside each other lost its contrast, as most fills were 1.02 to 1.07 from the next and outlines had to tell them apart. Every fill is now quiet, clear or strong off what it lies on, and a role takes a step, never a number of its own; only a badge stands between two. No class to rename; what changes in your own code is said at each point.

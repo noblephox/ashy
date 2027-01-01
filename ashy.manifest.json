@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "ashy",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "repo": "noblephox/ashy",
   "customizable": [
     "lib/ashy-meta.ts",
